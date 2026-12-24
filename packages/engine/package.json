@@ -1,0 +1,10 @@
+{
+  "name": "@spellseed/engine",
+  "version": "1.0.0",
+  "description": "Adapter around the real Hunspell compiled to WebAssembly",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "hunspell-wasm": "0.3.0" }
+}

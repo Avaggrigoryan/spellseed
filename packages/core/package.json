@@ -1,0 +1,10 @@
+{
+  "name": "@spellseed/core",
+  "version": "1.0.0",
+  "description": "Text import, word lists, endings, scoring and the project format",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@spellseed/checker": "*", "fflate": "0.8.4" }
+}

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.dic text eol=lf
+*.aff text eol=lf
+*.tsv text eol=lf
+*.png binary
+*.woff2 binary
+*.wasm binary
+*.docx binary
+*.odt binary

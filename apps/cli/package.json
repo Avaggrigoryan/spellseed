@@ -1,0 +1,13 @@
+{
+  "name": "spellseed",
+  "version": "1.0.0",
+  "description": "Grow a spell checker for any language from text you already have.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": { "spellseed": "dist/spellseed.js" },
+  "files": ["dist", "README.md", "LICENSE", "NOTICE"],
+  "engines": { "node": ">=22" },
+  "keywords": ["spellcheck", "hunspell", "dictionary", "minority languages", "language revitalization", "libreoffice", "firefox"],
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "@spellseed/core": "*", "@spellseed/exporters": "*", "@spellseed/engine": "*", "@spellseed/checker": "*" }
+}

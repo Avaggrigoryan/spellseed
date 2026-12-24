@@ -1,0 +1,37 @@
+{
+  "name": "spellseed-workspace",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Grow a spell checker for any language from text you already have.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run --exclude '**/*.slow.test.ts'",
+    "dev": "npm run dev -w @spellseed/web",
+    "build:web": "npm run build -w @spellseed/web",
+    "build:cli": "npm run build -w spellseed",
+    "build": "npm run build:web && npm run build:cli",
+    "e2e": "playwright test --trace off",
+    "bench": "node scripts/bench.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
+    "ajv": "^8.20.0",
+    "esbuild": "^0.28.2",
+    "fast-check": "^5.0.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

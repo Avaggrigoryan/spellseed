@@ -1,0 +1,10 @@
+{
+  "name": "@spellseed/checker",
+  "version": "1.0.0",
+  "description": "Small dependency-free checker for the Hunspell subset Spellseed writes",
+  "license": "Apache-2.0",
+  "type": "module",
+  "private": true,
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {}
+}
