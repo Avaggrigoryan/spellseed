@@ -141,7 +141,8 @@ Everything that needs a page is in `e2e/`. Its `test` from `support.ts` also fai
 includes everything the content policy refuses. A new screen belongs into three lists there: widths (`front.spec.ts`),
 accessibility (`accessibility.spec.ts`) and untranslated texts (`language.spec.ts`).
 
-If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first.
+If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first, or use
+another port, which also gets a build of its own: `E2E_PORT=4400 npm run e2e`.
 
 ## Offline and new versions
 
