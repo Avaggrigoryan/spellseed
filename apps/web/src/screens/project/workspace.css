@@ -1,0 +1,89 @@
+@layer screens {
+  .workspace {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+  }
+  .workspace-body {
+    flex: 1;
+  }
+  .workspace-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-3) var(--gutter) var(--space-2);
+  }
+  .workspace-home {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--target);
+    min-block-size: var(--target);
+  }
+  .workspace-title {
+    overflow: hidden;
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .workspace-saved {
+    color: var(--ink-soft);
+    font-size: var(--text-small);
+    line-height: 1.4;
+  }
+  /* Saving usually takes a few milliseconds. Only say so when it does not. */
+  .workspace-saved[data-state='saving'] {
+    animation: appear 1ms 500ms backwards;
+  }
+
+  .workspace-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    padding: var(--space-6) var(--gutter) var(--space-9);
+  }
+  .workspace-main > .notice {
+    max-inline-size: 46rem;
+  }
+  .workspace-foot {
+    display: none;
+    padding: var(--space-4) var(--gutter);
+    border-block-start: 1px solid var(--margin-line);
+  }
+
+  @media (min-width: 64rem) {
+    .workspace-body[data-with-page] {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(24rem, 34vw, 34rem);
+    }
+    /* First in the document, so that the count is read before the work; last on the screen. */
+    .workspace-body .page-sheet {
+      grid-column: 2;
+      grid-row: 1;
+      align-self: start;
+    }
+    .workspace-body .workspace-main {
+      grid-column: 1;
+      grid-row: 1;
+      border-inline-end: var(--line) solid var(--ink);
+    }
+  }
+  @media (max-width: 45rem) {
+    .workspace-bar {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: var(--space-3);
+    }
+    .workspace-bar .language-menu {
+      display: none;
+    }
+    .workspace-foot {
+      display: block;
+    }
+    .workspace-main {
+      padding-block-start: var(--space-5);
+    }
+  }
+}

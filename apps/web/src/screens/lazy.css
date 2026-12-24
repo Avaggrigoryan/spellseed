@@ -1,0 +1,8 @@
+@layer screens {
+  /* Most screens are there at once. Only say that one is coming when it is not. */
+  .screen-wait {
+    padding: var(--space-8) var(--gutter);
+    color: var(--ink-soft);
+    animation: appear 1ms 400ms backwards;
+  }
+}

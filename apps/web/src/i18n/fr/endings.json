@@ -1,0 +1,6 @@
+{
+  "title": "Terminaisons",
+  "intro": "Écrivez un mot et les formes qu’il prend. Spellseed cherche d’autres mots qui se comportent de la même façon, pour vous éviter de taper toutes les formes.",
+  "emptyTitle": "Rien à comparer pour l’instant",
+  "emptyBody": "Spellseed a besoin des mots de vos textes pour en trouver d’autres qui se comportent de la même façon. Ajoutez d’abord un texte."
+}

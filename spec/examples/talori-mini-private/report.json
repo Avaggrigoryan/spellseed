@@ -1,0 +1,46 @@
+{
+  "format": "spellseed-report",
+  "version": "1.0",
+  "language": "qaa-x-talori",
+  "grade": "not-enough-text",
+  "textWords": 81,
+  "distinctWords": 21,
+  "heldOut": "passages",
+  "folds": 5,
+  "running": {
+    "value": 0.9505,
+    "low": 0.7588,
+    "high": 1
+  },
+  "distinct": {
+    "value": 0.9463,
+    "low": 0.7417,
+    "high": 1
+  },
+  "falseAlarmsPerPage": 12.4,
+  "typosCaught": 1,
+  "curve": [
+    {
+      "words": 16,
+      "running": 0.652
+    },
+    {
+      "words": 33,
+      "running": 0.8953
+    },
+    {
+      "words": 49,
+      "running": 0.9083
+    },
+    {
+      "words": 65,
+      "running": 0.9505
+    }
+  ],
+  "forecastDouble": null,
+  "dictionary": {
+    "entries": 13,
+    "accepts": 20,
+    "patterns": 3
+  }
+}

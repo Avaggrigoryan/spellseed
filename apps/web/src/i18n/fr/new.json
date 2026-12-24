@@ -1,0 +1,31 @@
+{
+  "title": "Commencer avec ma langue",
+  "language": "Quelle langue ?",
+  "languageHint": "Tapez son nom ou son code, par exemple « wolof » ou « wo ».",
+  "results": {
+    "one": "{count} langue trouvée",
+    "many": "{count} langues trouvées",
+    "other": "{count} langues trouvées"
+  },
+  "noResults": "Absente de notre liste. Vous pouvez utiliser le nom tel que vous l’avez tapé.",
+  "useTyped": "Utiliser « {name} »",
+  "useTypedNote": "Une langue qui n’est pas dans la liste",
+  "useTag": "Utiliser le code « {tag} »",
+  "chosen": "Code : {tag}",
+  "ownName": "Comment l’appellent ceux qui la parlent ?",
+  "ownNameHint": "Dans sa propre orthographe. Ce sera le nom de votre dictionnaire.",
+  "script": "Écriture",
+  "scriptUsual": "{script} (habituelle)",
+  "direction": "Sens de l’écriture",
+  "ltr": "De gauche à droite",
+  "rtl": "De droite à gauche",
+  "tag": "Code de la langue",
+  "tagHint": "Les programmes trouvent le dictionnaire grâce à ce code. Si la langue a un code ISO 639, mettez-le ici. Sinon, laissez-le tel quel.",
+  "tagWrong": "« {tag} » n’est pas un code de langue valable. Il devrait ressembler à « quz » ou « az-Arab ».",
+  "languageMissing": "Choisissez une langue, ou tapez son nom et utilisez-le.",
+  "nameMissing": "Écrivez le nom de la langue.",
+  "poorTitle": "Spellseed convient mal à cette langue",
+  "poorSpaces": "{script} : cette écriture ne met pas d’espaces entre les mots, et Spellseed reconnaît les mots à leurs espaces. La liste serait presque entièrement fausse. Vous pouvez essayer quand même, par exemple si vos textes ont des espaces.",
+  "create": "Créer le projet",
+  "createAnyway": "Le créer quand même"
+}

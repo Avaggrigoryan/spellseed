@@ -1,0 +1,57 @@
+{
+  "format": "spellseed-project",
+  "version": "1.0",
+  "language": {
+    "tag": "qaa-x-talori",
+    "name": "Talori",
+    "englishName": "Talori (invented)",
+    "direction": "ltr",
+    "wordChars": "'-",
+    "edgeChars": "",
+    "ignoreChars": "",
+    "apostrophe": "'",
+    "casing": "default",
+    "splitAtHyphen": true
+  },
+  "info": {
+    "title": "Talori words",
+    "description": "A tiny example. Talori is an invented language.",
+    "authors": [
+      "Spellseed contributors"
+    ],
+    "licence": "CC0-1.0",
+    "version": "0.1.0"
+  },
+  "clean": {
+    "dedupeLines": true,
+    "fixMixedScripts": true,
+    "replacements": [],
+    "excludedLines": []
+  },
+  "review": {
+    "autoAccept": false,
+    "autoMinCount": 3,
+    "autoMaxSuspicion": 0.25,
+    "includeOpen": false
+  },
+  "sources": [
+    {
+      "id": "river",
+      "title": "By the river",
+      "author": "Spellseed contributors",
+      "licence": "CC0-1.0",
+      "shareText": true,
+      "sha256": "f07e164ee8b064b68a0b36ad4aa1c8881f6e1079592e5ccaa7644efd128685e4",
+      "words": 41
+    },
+    {
+      "id": "market",
+      "title": "At the market",
+      "author": "Spellseed contributors",
+      "permission": "The market women asked us to use only the words, not the text.",
+      "shareText": false,
+      "sha256": "e102d1bbee46d1f459c377ce1bdc4cf21da3551f44351e5aedb30292fd55f61c",
+      "words": 40
+    }
+  ]
+}

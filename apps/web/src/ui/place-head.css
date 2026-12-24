@@ -1,0 +1,7 @@
+@layer ui {
+  .place-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "title": "Mots",
+  "intro": "Vous décidez quels mots vont dans le dictionnaire. Les plus fréquents viennent d’abord, pour que chaque réponse compte le plus possible.",
+  "emptyTitle": "Pas encore de mots à vérifier",
+  "emptyBody": "Ils viennent de vos textes. Ajoutez d’abord un texte."
+}

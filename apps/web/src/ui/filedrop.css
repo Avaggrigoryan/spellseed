@@ -1,0 +1,23 @@
+@layer ui {
+  .file-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: 11rem;
+    padding: var(--space-5);
+    border: 3px dashed var(--ink);
+    text-align: center;
+  }
+  .file-drop[data-over] {
+    border-style: solid;
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+  .file-drop-title {
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+}

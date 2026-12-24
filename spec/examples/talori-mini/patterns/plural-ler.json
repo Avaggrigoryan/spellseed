@@ -1,0 +1,19 @@
+{
+  "name": "kemi → kemiler",
+  "example": {
+    "base": "kemi",
+    "forms": [
+      "kemiler"
+    ]
+  },
+  "ops": [
+    {
+      "suf": {
+        "strip": "",
+        "add": "ler"
+      },
+      "label": "several"
+    }
+  ],
+  "enabled": true
+}

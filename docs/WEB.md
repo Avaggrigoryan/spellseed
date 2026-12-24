@@ -1,0 +1,157 @@
+# The web app, for people who build on it
+
+`docs/DESIGN.md` says how the app should look, sound and behave. This page says where things are and how to add to them.
+
+    npm run dev          the app at http://localhost:5173, reloading while you type
+    npm run build:web    the finished app in apps/web/dist
+    npm run e2e          builds it and tests it in Chromium (port 4317)
+    npx vitest run apps/web
+
+Open `#/kit` first. It shows every component in every state. Its language menu has two settings for contributors:
+Arabic turns everything around, and the pseudo language makes texts longer and puts them between ⟦ and ⟧, so that a text
+without brackets is one that translators cannot reach.
+
+## Where things are
+
+    apps/web/
+      index.html                content policy, icons, preloaded fonts
+      build/                    two small Vite plugins: the service worker's file list, the order of the style layers
+      scripts/                  make src/data and public/icons again (run by hand, results are committed)
+      src/
+        main.tsx, app.tsx       start, and which address shows which screen
+        router.ts               addresses: #/new, #/project/<id>/words, ...
+        offline.ts              registers the service worker, offers new versions
+        service-worker.ts       keeps the whole app on the device
+        styles/                 tokens.css (colours, sizes, durations), base.css
+        ui/                     components, imported from ui/index.ts
+        i18n/                   t() and tx(); en/*.json is the source, one file per place
+        state/                  the open project, undo, saving, files
+        worker/                 everything that takes longer than a moment
+        screens/front, new, project/{texts,letters,words,endings,try,home}, repair, about, kit
+      test/                     unit tests, without a browser
+    e2e/                        tests in a real browser
+
+## The project
+
+There is one open project, `store.project.value`. It is never changed in place: every change makes a new object and
+keeps what did not change, so `===` tells whether something is new.
+
+    import { store } from '../../state/index.ts';
+
+    store.decide([{ word: 'ọmọ', verdict: 'yes' }], { key: 'words.stepAccept', values: { word: 'ọmọ' } });
+    store.edit({ set: { info: { ...project.info, title } } }, { key: 'home.stepTitle' });
+
+- `decide` is for verdicts, `edit` for everything else. One call is one step for undo. The label is a message key; it
+  completes "Undone: ...". Write it as a noun phrase: "accepting “ọmọ”".
+- Saving to IndexedDB, undo, and the worker's copy follow by themselves. Do not keep a second copy in a component.
+- `project.report` is dropped as soon as something changes that a measurement depends on. Store it with
+  `store.edit({ set: { report } }, label)` after measuring.
+- A project is open in one window at a time. Opening it in another takes it over.
+
+Reading a signal's `.value` while rendering is all it takes for a component to follow it.
+
+## Add a call to the worker
+
+Add one line to the table of its place in `src/worker/calls/`, which `src/worker/calls.ts` puts together:
+
+    suggestions: ({ view }, { word }: { word: string }) => findNeighbours(view.lexicon, word),
+
+and call it, typed from the table:
+
+    const found = await worker.call('suggestions', { word });
+
+- `project` and `view` are the open project as it was when the call was made. `view` holds what is expensive to work out
+  (word list, suspicions, states, coverage) and works each part out only once per change. If a new part is needed by
+  several calls, add it to `view.ts` in the same way.
+- Arguments and results are copied between threads. Send a slice of a list, never the whole word list.
+- Something long should `await progress(done, total)` every few hundred items. That reports progress and is the moment
+  at which it can be cancelled:
+
+      worker.call('measure', undefined, { signal: abort.signal, onProgress: (done, total) => ... })
+
+  A cancelled call rejects with an `AbortError`. If it does not listen and others wait, the worker is replaced after a
+  second and the waiting calls start again in the new one.
+- For something a screen always shows, use `useLive`. It asks again when the question changes, keeps the last answer
+  meanwhile, and never has more than one call under way:
+
+      const rows = useLive(
+        () => store.project.value && { from: from.value, count: 50 },
+        (question) => worker.call('wordRows', question),
+      );
+      rows.value.value; rows.busy.value; rows.error.value
+
+`overview` in `state/index.ts` is such a value for the whole app: word counts, states and the known share.
+
+## Add to a place, or add a screen
+
+The six places live in `screens/project/<place>/`. Each gets the `project` and starts with `<PlaceHead>`; while there is
+nothing to work on it shows `<NeedsText>`. The bar, the tabs, the standing notes and "The page" come from `Workspace.tsx`.
+
+A new screen outside a project needs three things: a name in `router.ts`, a case in `app.tsx` with `lazyScreen(...)`, and
+a component that renders `<PageHead />` and `<Main>`. `Main` takes the focus when the screen changes; every screen has one,
+with one `h1`.
+
+## Add a text
+
+Texts are in `src/i18n/en/<place>.json`. Add it there and use it; a missing or unused key fails the tests and `tsc`.
+
+    t('words.title')
+    t('common.words', { count: 3 })                             "3 words"
+    tx('words.seenIn', { word: <UserText>{word}</UserText> })   the same with elements inside
+    tx('home.readMore', { link: (children) => <a href="...">{children}</a> })   for "Read <link>how it works</link>."
+
+- Plural forms are an object with the categories of the language: `{ "one": "...", "other": "..." }`, chosen by `count`.
+- Numbers in values are written the way the language writes them. For shares use `formatPercent`.
+- Never put a sentence together from pieces. Other languages have another order.
+- The user's own words go through `<UserText>` (or `translate={false}`, `lang` and `dir`), so that they are read out, set
+  and drawn in their own language and no translation tool touches them.
+- Words of the interface: sentence case, no exclamation marks, "not in the list" and never "wrong". See DESIGN.md.
+
+### Add a language to the interface
+
+Copy `en/` to a folder named after the language code, translate the values, and add a line to `i18n/languages.ts` with
+the name in the language itself and its direction. Leave `draft: true` until a native speaker has read it all in the app.
+Missing files or keys show in English. The tests compare placeholders and plural categories with the language's own rules.
+
+## Add a component
+
+One file in `src/ui/` with its `.css` next to it, an export in `ui/index.ts`, and all its states in `screens/kit/Kit.tsx`.
+
+- Component styles go into `@layer ui { ... }`, styles of one screen into `@layer screens { ... }`. Screens win over
+  components without tricks.
+- Colours, sizes and durations only from `tokens.css`. That is what makes dark mode and forced colours work.
+- Only logical properties: `margin-inline-start`, never `margin-left`. For the few things that have no logical form there
+  is `[dir='rtl'] .thing`.
+- What can be pressed is at least `var(--target)` high, 44 px.
+- Colour never says something alone. In forced colours backgrounds and shadows vanish: look at it once with
+  "Emulate CSS media feature forced-colors" in the browser's tools.
+- No inline `<style>` or `style="..."` in HTML: the content policy refuses it. Preact's `style={{ }}` is fine.
+
+Messages: `<Notice>` stays as long as it is true, `toast()` passes and can offer an action, `announce()` is only read out.
+Lists of more than a few hundred rows go into `<LongList>`.
+
+## Tests
+
+Unit tests run in Node, without a page: state, worker, texts, addresses, language search, service worker. Give the store a
+`memoryStorage()` and the worker client a fake worker, as `test/store.test.ts` and `test/worker.test.ts` do.
+
+With fast-check 5, `fc.assert` always returns a promise. Without `await` a failing property does not fail its test.
+
+Everything that needs a page is in `e2e/`. Its `test` from `support.ts` also fails when the page logs an error, which
+includes everything the content policy refuses. A new screen belongs into three lists there: widths (`front.spec.ts`),
+accessibility (`accessibility.spec.ts`) and untranslated texts (`language.spec.ts`).
+
+If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first.
+
+## Offline and new versions
+
+The build lists every file with its content hash in `sw.js`. The service worker stores all of them on the first visit.
+Later it fetches only files whose hash changed, keeps the old version complete until then, and asks before it switches.
+Nothing has to be done when files are added. `npm run dev` runs without it.
+
+## Settings
+
+`VITE_SOURCE_URL` at build time, for example `https://github.com/you/spellseed`, adds the links to the source code and the
+file format in the footer. Without it they are left out.
+
+Browsers: Firefox 125, Chrome and Edge 109, Safari 16.4 or newer. Firefox sets the limit with `Intl.Segmenter`.

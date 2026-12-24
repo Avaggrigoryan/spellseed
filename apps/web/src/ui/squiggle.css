@@ -1,0 +1,48 @@
+@layer ui {
+  /*
+   * The red line under a word nobody knows. It is a background, so it wraps with the text and looks the
+   * same in every browser. When the word becomes known the wave is pulled straight and thins out.
+   */
+  .squiggle {
+    --wave-size: 0.56em 0.27em;
+    background-image: var(--wave);
+    background-repeat: repeat-x;
+    background-size: var(--wave-size);
+    background-position: 0 100%;
+    /* Below dots and tails: in ẹ and ọ the dot is part of the letter and must stay readable. */
+    padding-block-end: 0.13em;
+    text-decoration: none;
+    transition:
+      background-size var(--release) cubic-bezier(0.3, 0, 0.6, 1),
+      background-position var(--release) cubic-bezier(0.3, 0, 0.6, 1);
+  }
+  .squiggle[data-known] {
+    background-size: 2.4em 0;
+    /* Half a wave higher: the line stays where the middle of the wave was. */
+    background-position: 0 calc(100% - 0.135em);
+  }
+  [dir='rtl'] .squiggle {
+    background-position-x: 100%;
+  }
+
+  .on-field .squiggle {
+    background-image: var(--field-wave);
+  }
+
+  @media (forced-colors: active) {
+    .squiggle {
+      background-image: none;
+      text-decoration: underline wavy;
+      text-underline-offset: 0.2em;
+    }
+    .squiggle[data-known] {
+      text-decoration: none;
+    }
+  }
+
+  @media print {
+    .squiggle {
+      print-color-adjust: exact;
+    }
+  }
+}

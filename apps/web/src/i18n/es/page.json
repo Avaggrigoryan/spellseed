@@ -1,0 +1,22 @@
+{
+  "title": "La página",
+  "underlined": {
+    "one": "{count} de {total} palabras sigue subrayada",
+    "many": "{count} de {total} palabras siguen subrayadas",
+    "other": "{count} de {total} palabras siguen subrayadas"
+  },
+  "allKnown": {
+    "one": "La única palabra de esta página es conocida",
+    "many": "Las {count} palabras de esta página son conocidas",
+    "other": "Las {count} palabras de esta página son conocidas"
+  },
+  "from": "De «{source}»",
+  "show": "Mostrar la página",
+  "hide": "Ocultar la página",
+  "another": "Mostrar otro pasaje",
+  "empty": "Cuando haya texto, aquí aparecerá una página de él, con una línea roja bajo cada palabra que el diccionario todavía no conoce.",
+  "noText": "Este proyecto llegó sin sus textos, así que no hay página que mostrar.",
+  "coverage": "Se conoce el {share} de todo tu texto",
+  "reading": "Leyendo tus textos…",
+  "failed": "No se pudo preparar la página: {reason}"
+}

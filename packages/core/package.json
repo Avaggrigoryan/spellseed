@@ -5,6 +5,7 @@
   "license": "Apache-2.0",
   "type": "module",
   "private": true,
+  "sideEffects": false,
   "exports": { ".": "./src/index.ts" },
   "dependencies": { "@spellseed/checker": "*", "fflate": "0.8.4" }
 }

@@ -1,0 +1,14 @@
+{
+  "title": "The page",
+  "underlined": { "one": "{count} of {total} words still underlined", "other": "{count} of {total} words still underlined" },
+  "allKnown": { "one": "The one word on this page is known", "other": "All {count} words on this page are known" },
+  "from": "From “{source}”",
+  "show": "Show the page",
+  "hide": "Hide the page",
+  "another": "Show another passage",
+  "empty": "When there is text, a page of it appears here, with a red line under every word the dictionary does not know yet.",
+  "noText": "This project came without its texts, so there is no page to show.",
+  "coverage": "{share} of all your running text is known",
+  "reading": "Reading your texts…",
+  "failed": "The page could not be prepared: {reason}"
+}

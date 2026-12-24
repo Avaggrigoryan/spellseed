@@ -1,0 +1,10 @@
+@layer screens {
+  .new-project {
+    --gap: var(--space-5);
+    /* Room for the list of languages, so that the dialog does not have to scroll for it. */
+    min-block-size: 24rem;
+  }
+  .new-project .dialog-actions {
+    margin-block-start: auto;
+  }
+}

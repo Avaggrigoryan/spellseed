@@ -1,0 +1,35 @@
+{
+  "appName": "Spellseed",
+  "skip": "Aller au contenu",
+  "interfaceLanguage": "Langue de cette application",
+  "draftLanguage": "{language} (traduction provisoire)",
+  "cancel": "Annuler",
+  "close": "Fermer",
+  "undo": "Défaire",
+  "redo": "Refaire",
+  "optional": "facultatif",
+  "loading": "Chargement…",
+  "words": {
+    "one": "{count} mot",
+    "many": "{count} de mots",
+    "other": "{count} mots"
+  },
+  "texts": {
+    "one": "{count} texte",
+    "many": "{count} de textes",
+    "other": "{count} textes"
+  },
+  "note": "Remarque",
+  "problem": "Problème",
+  "done": "Fait",
+  "chooseFiles": "Choisir des fichiers",
+  "dropHere": "ou déposez-les ici",
+  "newVersion": "Une nouvelle version de Spellseed est prête.",
+  "newVersionReload": "Recharger pour l’utiliser",
+  "languageFailed": "Les textes de cette langue n’ont pas pu être chargés. La connexion est peut-être coupée. Réessayez quand elle sera revenue.",
+  "screenFailedTitle": "Cette partie de Spellseed n’a pas pu être chargée",
+  "screenFailedBody": "La connexion est peut-être coupée, ou il existe une version plus récente. Vos projets n’ont pas changé.",
+  "reload": "Recharger la page",
+  "openFailed": "« {file} » n’a pas pu être ouvert. {reason}",
+  "unexpected": "Quelque chose a échoué dans le programme : {reason}"
+}

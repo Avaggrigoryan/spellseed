@@ -1,0 +1,6 @@
+{
+  "title": "Try it",
+  "intro": "Write something and see what is underlined. Below that, the honest numbers: how well the dictionary does on text it has not seen.",
+  "emptyTitle": "There is no dictionary to try yet",
+  "emptyBody": "It grows from your texts and your answers. Put in a text first."
+}

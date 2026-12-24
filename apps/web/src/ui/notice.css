@@ -1,0 +1,67 @@
+@layer ui {
+  .notice {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    padding: var(--space-4);
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+  }
+  .notice > .icon {
+    inline-size: 1.6em;
+    block-size: 1.6em;
+  }
+  .notice-problem {
+    border-width: 4px;
+  }
+  .notice-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .notice > .cross-button {
+    margin: -0.5rem;
+  }
+  .notice-title {
+    font-weight: 700;
+  }
+
+  /* Messages that pass by, at the foot of the window. */
+  .toasts {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    pointer-events: none;
+  }
+  .toast {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-5);
+    max-inline-size: 34rem;
+    padding: var(--space-2) var(--space-4);
+    background: var(--ink);
+    color: var(--paper);
+    border: var(--line) solid var(--paper);
+    pointer-events: auto;
+    animation: toast-in var(--quick) ease-out;
+  }
+  .toast .button-quiet {
+    color: inherit;
+    font-weight: 700;
+    --focus: var(--paper);
+  }
+  @keyframes toast-in {
+    from {
+      transform: translateY(1rem);
+    }
+  }
+}

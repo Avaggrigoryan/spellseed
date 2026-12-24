@@ -1,0 +1,82 @@
+import * as fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { applyChange } from '../src/state/change.ts';
+import { overview } from '../src/worker/overview.ts';
+import { pageAt, spread } from '../src/worker/passage.ts';
+import { createViews } from '../src/worker/view.ts';
+import { no, projectWith, source, yes } from './helpers.ts';
+
+const viewOf = createViews();
+const ARTICLE = 'Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba.';
+
+describe('view', () => {
+  it('works out again only what a change touches', () => {
+    const start = projectWith([source('a', ARTICLE)]);
+    const before = viewOf(start);
+    const { lexicon, suspicions, states } = before;
+    const decided = viewOf(applyChange(start, { decisions: [['iyì', yes('iyì')]] }).project);
+    expect(decided.lexicon).toBe(lexicon);
+    expect(decided.suspicions).toBe(suspicions);
+    expect(decided.states).not.toBe(states);
+    const more = viewOf(applyChange(start, { set: { sources: [source('a', 'ilé')] } }).project);
+    expect(more.lexicon).not.toBe(lexicon);
+  });
+
+  it('counts what is known, without the refused words', () => {
+    const start = projectWith([source('a', 'ọmọ ọmọ ọmọ ọmọ ilé ìyá')], { decisions: new Map([['ilé', yes('ilé')], ['ìyá', no('ìyá')]]) });
+    const project = { ...start, review: { ...start.review, autoAccept: false } };
+    expect(overview(viewOf(project))).toEqual({
+      textWords: 6, distinctWords: 3, known: 1 / 5, states: { yes: 1, no: 1, later: 0, auto: 0, open: 1 },
+    });
+  });
+});
+
+describe('page', () => {
+  it('puts the text back together, with every word marked', () => {
+    const start = projectWith([source('a', ARTICLE)]);
+    const project = applyChange(start, { decisions: ['gbogbo', 'ẹ̀tọ́'].map((word) => [word, yes(word)]) }).project;
+    const page = pageAt(project, viewOf(project), 0);
+    expect(page.pieces.map(([text]) => text).join('')).toBe(ARTICLE);
+    expect(page.pieces.filter(([, known]) => known).map(([text]) => text)).toEqual(['Gbogbo', 'ẹ̀tọ́']);
+    expect(page).toMatchObject({ pages: 1, source: 'Text a', words: 13, underlined: 11 });
+  });
+
+  it('shows every part of all texts once, one after the other', () => {
+    const long = Array.from({ length: 300 }, (_, index) => `Ọ̀rọ̀ kan wà níbí ${'abcdefghij'[index % 10]}${index % 7 ? 'bẹ́' : 'yí'}.`).join(' ');
+    const project = projectWith([source('a', long), source('b', ARTICLE), source('c', '1984. — 12:30!')]);
+    const view = viewOf(project);
+    const { pages } = pageAt(project, view, 0);
+    const seen = Array.from({ length: pages }, (_, at) => pageAt(project, view, at));
+    expect(new Set(seen.map(({ source }) => source))).toEqual(new Set(['Text a', 'Text b']));
+    expect(seen.reduce((sum, { words }) => sum + words, 0)).toBe(view.lexicon.totalTokens);
+    // Further on it starts again.
+    expect(pageAt(project, view, pages + 2)).toEqual(seen[2]);
+  });
+
+  it('has no pages without texts', () => {
+    const project = projectWith([], { sharedCounts: new Map([['ilé', 4]]) });
+    expect(pageAt(project, viewOf(project), 3)).toEqual({ pages: 0, source: '', pieces: [], words: 0, underlined: 0 });
+  });
+
+  it('breaks anywhere without losing or cutting a word', async () => {
+    const text = fc.array(fc.constantFrom('ọmọ', 'ẹ̀tọ́', '. ', '\n', ' ', '; ', "n'ilé", '“', '𞤀𞤣'), { maxLength: 900 }).map((parts) => parts.join(''));
+    await fc.assert(
+      fc.property(text, (words) => {
+        const project = projectWith([source('a', words)]);
+        const view = createViews()(project);
+        const { pages } = pageAt(project, view, 0);
+        const all = Array.from({ length: pages }, (_, at) => pageAt(project, view, at));
+        expect(all.reduce((sum, page) => sum + page.words, 0)).toBe(view.lexicon.totalTokens);
+      }),
+      { numRuns: 60 },
+    );
+  });
+
+  it('visits every page before it repeats one', async () => {
+    await fc.assert(
+      fc.property(fc.integer({ min: 1, max: 400 }), (total) => {
+        expect(new Set(Array.from({ length: total }, (_, at) => spread(at, total))).size).toBe(total);
+      }),
+    );
+  });
+});

@@ -1,0 +1,31 @@
+{
+  "title": "Empezar con mi lengua",
+  "language": "¿Qué lengua?",
+  "languageHint": "Escribe su nombre o su código, por ejemplo «Wólof» o «wo».",
+  "results": {
+    "one": "{count} lengua encontrada",
+    "many": "{count} lenguas encontradas",
+    "other": "{count} lenguas encontradas"
+  },
+  "noResults": "No está en nuestra lista. Puedes usar el nombre tal como lo escribiste.",
+  "useTyped": "Usar «{name}»",
+  "useTypedNote": "Una lengua que no está en la lista",
+  "useTag": "Usar el código «{tag}»",
+  "chosen": "Código: {tag}",
+  "ownName": "¿Cómo la llaman sus hablantes?",
+  "ownNameHint": "Con su propia ortografía. Será el nombre de tu diccionario.",
+  "script": "Se escribe en",
+  "scriptUsual": "{script} (lo habitual)",
+  "direction": "Dirección de la escritura",
+  "ltr": "De izquierda a derecha",
+  "rtl": "De derecha a izquierda",
+  "tag": "Código de la lengua",
+  "tagHint": "Los programas encuentran el diccionario por este código. Si la lengua tiene un código ISO 639, ponlo aquí. Si no, déjalo como está.",
+  "tagWrong": "«{tag}» no es un código de lengua válido. Debería parecerse a «quz» o «az-Arab».",
+  "languageMissing": "Elige una lengua, o escribe su nombre y úsalo.",
+  "nameMissing": "Escribe el nombre de la lengua.",
+  "poorTitle": "Spellseed no es adecuado para esta lengua",
+  "poorSpaces": "{script}: esta escritura no pone espacios entre las palabras, y Spellseed encuentra las palabras por sus espacios. La lista saldría casi toda mal. Puedes intentarlo de todos modos, por ejemplo si tus textos sí usan espacios.",
+  "create": "Crear el proyecto",
+  "createAnyway": "Crearlo de todos modos"
+}

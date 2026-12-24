@@ -1,0 +1,27 @@
+{
+  "name": "tolu → tolular",
+  "example": {
+    "base": "tolu",
+    "forms": [
+      "tolular",
+      "tolukan"
+    ]
+  },
+  "ops": [
+    {
+      "suf": {
+        "strip": "",
+        "add": "lar"
+      },
+      "label": "several"
+    },
+    {
+      "suf": {
+        "strip": "",
+        "add": "kan"
+      },
+      "label": "with"
+    }
+  ],
+  "enabled": true
+}

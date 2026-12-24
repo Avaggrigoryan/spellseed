@@ -1,0 +1,22 @@
+{
+  "title": "La page",
+  "underlined": {
+    "one": "{count} mot sur {total} est encore souligné",
+    "many": "{count} mots sur {total} sont encore soulignés",
+    "other": "{count} mots sur {total} sont encore soulignés"
+  },
+  "allKnown": {
+    "one": "Le seul mot de cette page est connu",
+    "many": "Les {count} mots de cette page sont connus",
+    "other": "Les {count} mots de cette page sont connus"
+  },
+  "from": "Extrait de « {source} »",
+  "show": "Montrer la page",
+  "hide": "Cacher la page",
+  "another": "Montrer un autre passage",
+  "empty": "Quand il y aura du texte, une page s’affichera ici, avec une ligne rouge sous chaque mot que le dictionnaire ne connaît pas encore.",
+  "noText": "Ce projet est arrivé sans ses textes, il n’y a donc pas de page à montrer.",
+  "coverage": "{share} de tout votre texte est connu",
+  "reading": "Lecture de vos textes…",
+  "failed": "La page n’a pas pu être préparée : {reason}"
+}

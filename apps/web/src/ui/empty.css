@@ -1,0 +1,15 @@
+@layer ui {
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-3);
+    max-inline-size: var(--reading);
+    padding-block: var(--space-5);
+  }
+  .empty-title {
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+}

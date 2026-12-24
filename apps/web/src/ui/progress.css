@@ -1,0 +1,45 @@
+@layer ui {
+  .progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  /* A line that is written from one side to the other. */
+  .progress-track {
+    block-size: 0.75rem;
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .progress-bar {
+    block-size: 100%;
+    background: var(--action);
+    transition: inline-size var(--quick) linear;
+  }
+  /* How long it takes is unknown: a piece of the line walks along. */
+  .progress-track:not([aria-valuenow]) .progress-bar {
+    inline-size: 30%;
+    animation: progress-walk 1.6s linear infinite;
+  }
+  @keyframes progress-walk {
+    from {
+      margin-inline-start: -30%;
+    }
+    to {
+      margin-inline-start: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-track:not([aria-valuenow]) .progress-bar {
+      inline-size: 100%;
+      animation: none;
+      opacity: 0.4;
+    }
+  }
+  @media (forced-colors: active) {
+    .progress-bar {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+}

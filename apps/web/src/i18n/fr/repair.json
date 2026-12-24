@@ -1,0 +1,6 @@
+{
+  "title": "Réparer un dictionnaire",
+  "intro": "Ouvrez un dictionnaire qui existe déjà, voyez en mots simples ce qui ne va pas et corrigez-le.",
+  "needTitle": "Ce qu’il vous faut",
+  "needBody": "Les deux fichiers d’un dictionnaire Hunspell, qui se terminent par .aff et .dic, ou le paquet LibreOffice (.oxt) ou Firefox (.xpi) qui les contient."
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spellseed:schema:pattern:1.0",
+  "title": "patterns/<id>.json",
+  "description": "One rule for making the forms of words. See project-format.md, section 6. The words that follow it are in the .tsv file beside it.",
+  "type": "object",
+  "required": ["example"],
+  "properties": {
+    "name": { "type": "string" },
+    "example": {
+      "description": "The word this rule was learned from",
+      "type": "object",
+      "required": ["base"],
+      "properties": {
+        "base": { "type": "string" },
+        "forms": { "type": "array", "items": { "type": "string" }, "default": [] }
+      }
+    },
+    "ops": {
+      "description": "One entry for every form. The order matters: the column \"except\" counts these from 0.",
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "properties": {
+          "pre": { "description": "What happens at the start of the word", "$ref": "#/$defs/edit" },
+          "suf": { "description": "What happens at the end of the word", "$ref": "#/$defs/edit" },
+          "label": { "type": "string" }
+        }
+      }
+    },
+    "enabled": { "type": "boolean", "default": true },
+    "id": false,
+    "members": false
+  },
+  "$defs": {
+    "edit": {
+      "type": "object",
+      "properties": {
+        "strip": { "description": "Taken off first", "type": "string", "default": "" },
+        "add": { "description": "Then put there", "type": "string", "default": "" }
+      }
+    }
+  }
+}

@@ -1,0 +1,282 @@
+@layer screens {
+  /* For people who come back */
+  .projects {
+    padding-block: var(--space-4) var(--space-7);
+  }
+  .projects-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-6);
+    margin-block-end: var(--space-3);
+  }
+  .projects-head h2 {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+  }
+  .projects > p {
+    margin-block-start: var(--space-3);
+  }
+  .project {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
+    gap: 0 var(--space-5);
+    align-items: center;
+  }
+  .project-link {
+    padding-block: var(--space-2);
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .project-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+  }
+
+  /* First screen */
+  .opening {
+    padding-block: clamp(1rem, 3vh, 2.5rem) var(--space-8);
+  }
+  .hero {
+    --leading: 1.05;
+    --tracking: -0.025em;
+    max-inline-size: 15em;
+    font-size: var(--text-hero);
+  }
+  .hero .squiggle {
+    --wave-size: 0.42em 0.17em;
+  }
+
+  .sample {
+    margin-block-start: clamp(2rem, 5vh, 3.5rem);
+  }
+  .sample-languages {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-block-end: var(--line) solid var(--ink);
+  }
+  .sample-languages::-webkit-scrollbar {
+    display: none;
+  }
+  .sample-language {
+    flex: none;
+    min-block-size: var(--target);
+    padding: var(--space-2) 0.9rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .sample-language:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .sample-language:focus-visible {
+    outline-offset: -4px;
+  }
+  .sample-language[aria-pressed='true'] {
+    background: var(--marker);
+    color: var(--on-marker);
+    box-shadow: inset 0 -4px 0 var(--ink);
+  }
+  @media (forced-colors: active) {
+    .sample-language[aria-pressed='true'] {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+  .sample .sheet {
+    --sheet-size: clamp(1.375rem, 0.95rem + 1.75vw, 2.375rem);
+    --sheet-head: 1.25rem;
+  }
+  .sample-text {
+    text-wrap: wrap;
+  }
+
+  .sample-foot {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2) var(--space-6);
+    align-items: baseline;
+    padding-block: var(--space-4) 0;
+  }
+  .sample-count {
+    min-inline-size: 15rem;
+    font-size: var(--text-large);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Both captions share one place, so nothing jumps when one follows the other. */
+  .sample-caption {
+    display: grid;
+    align-items: baseline;
+    max-inline-size: 46rem;
+    color: var(--ink-soft);
+  }
+  .sample-caption > * {
+    grid-area: 1 / 1;
+  }
+  .sample-caption > [data-hidden] {
+    visibility: hidden;
+  }
+
+  .opening-foot {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-5) var(--space-7);
+    align-items: center;
+    margin-block-start: var(--space-6);
+  }
+  /* The two ways in side by side, the third below them. */
+  @media (min-width: 45rem) {
+    .opening-actions {
+      display: grid;
+      grid-template-columns: auto auto;
+      justify-content: start;
+      justify-items: start;
+    }
+    .opening-actions > :nth-child(3) {
+      grid-column: 1 / -1;
+    }
+  }
+  .lead {
+    max-inline-size: 36rem;
+    font-size: var(--text-large);
+    line-height: 1.5;
+  }
+
+  /* The honest numbers */
+  .numbers {
+    background: var(--field);
+    color: var(--on-field);
+    padding-block: var(--space-8);
+  }
+  .numbers-title {
+    --leading: 1.12;
+    max-inline-size: 17em;
+    font-size: clamp(2.25rem, 5.2vw, 4.25rem);
+  }
+  .numbers-count {
+    color: var(--marker);
+  }
+  .numbers-body {
+    max-inline-size: var(--reading);
+    margin-block-start: var(--space-5);
+    font-size: var(--text-large);
+  }
+  .numbers-figure {
+    margin-block-start: var(--space-7);
+  }
+  .marks {
+    inline-size: 100%;
+    block-size: auto;
+  }
+  [dir='rtl'] .marks {
+    transform: scaleX(-1);
+  }
+  .marks-narrow {
+    display: none;
+  }
+  .mark-unknown {
+    fill: none;
+    stroke: var(--field-squiggle);
+    stroke-width: 0.12;
+  }
+  .mark-known {
+    fill: none;
+    stroke: var(--on-field);
+    stroke-width: 0.26;
+  }
+  .numbers figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-6);
+    margin-block-start: var(--space-4);
+  }
+
+  /* Limits and privacy */
+  .limits {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-8) clamp(3rem, 8vw, 8rem);
+    padding-block: var(--space-9);
+  }
+  .limits-list {
+    margin-block-start: var(--space-6);
+    border-block-start: var(--line) solid var(--ink);
+  }
+  .limits-list > div {
+    padding-block: var(--space-4);
+    border-block-end: 1px solid var(--margin-line);
+  }
+  .limits dt {
+    font-size: var(--text-large);
+    font-weight: 700;
+  }
+  .private {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    font-size: var(--text-large);
+  }
+
+  /* Other ways in, and the foot */
+  .others {
+    padding-block-end: var(--space-8);
+  }
+  .others-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: var(--space-6) var(--space-7);
+    margin-block-start: var(--space-6);
+  }
+  .others-list p {
+    margin-block-start: var(--space-2);
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-6);
+    padding-block: var(--space-5);
+    border-block-start: var(--line) solid var(--ink);
+  }
+  .foot a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+
+  @media (max-width: 60rem) {
+    .opening-foot,
+    .limits {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 45rem) {
+    .project {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .project-facts {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      font-size: var(--text-small);
+    }
+    .sample-foot {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .marks-wide {
+      display: none;
+    }
+    .marks-narrow {
+      display: block;
+    }
+  }
+}

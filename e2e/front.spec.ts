@@ -1,0 +1,95 @@
+import { EXAMPLE, expect, expectNoSidewaysScroll, test } from './support.ts';
+
+const sample = (page: import('@playwright/test').Page) => page.locator('.sample');
+
+test('squiggles let go word by word, and can be seen again', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your language is not a spelling mistake.');
+  const count = page.locator('.sample-count');
+  await expect(count).toHaveText('36 of 36 words underlined');
+  await expect(count).toHaveText(/^(1?\d|2[0-9]) of 36 words underlined$/);
+  await expect(count).toHaveText('No words underlined');
+  await expect(sample(page).locator('.squiggle:not([data-known])')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show it again' }).click();
+  await expect(count).toHaveText('36 of 36 words underlined');
+});
+
+test('shows a right-to-left language from right to left', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'ئۇيغۇرچە' }).click();
+  const text = page.locator('.sample-text');
+  await expect(text).toHaveAttribute('lang', 'ug');
+  await expect(text).toContainText('ھەممە ئادەم');
+  const { first, second, margin, box } = await text.evaluate((element) => {
+    const words = element.querySelectorAll('.squiggle');
+    const sheet = element.closest('.sheet')!;
+    return {
+      first: words[0]!.getBoundingClientRect().left,
+      second: words[1]!.getBoundingClientRect().left,
+      margin: parseFloat(getComputedStyle(sheet, '::before').right),
+      box: getComputedStyle(element).direction,
+    };
+  });
+  expect(box).toBe('rtl');
+  expect(first).toBeGreaterThan(second);
+  // The margin line of the page is on the side where the lines begin.
+  expect(margin).toBeLessThan(100);
+});
+
+test('the pieces of the story work', async ({ page }) => {
+  await page.goto('./');
+  const story = page.locator('.story');
+  await story.getByRole('button', { name: 'Yes' }).click();
+  await expect(story.locator('.odd-word-answer')).toContainText('is in the list now.');
+  await expect(story.locator('.word .squiggle')).toHaveAttribute('data-known', 'true');
+  await story.getByRole('button', { name: 'No', exact: true }).click();
+  await expect(story.locator('.word .squiggle')).not.toHaveAttribute('data-known', 'true');
+  const form = story.locator('.form').last();
+  await expect(form).toHaveAttribute('aria-pressed', 'true');
+  await form.click();
+  await expect(form).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('leads into the example project, and back to the same one', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toHaveCount(0);
+  await page.getByRole('button', { name: EXAMPLE }).click();
+  await expect(page).toHaveURL(/#\/project\/\w+\/words$/);
+  const address = page.url();
+  await page.getByRole('link', { name: 'Spellseed, all projects' }).click();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
+  await page.getByRole('button', { name: EXAMPLE }).click();
+  await expect(page).toHaveURL(address);
+});
+
+test('still for people who asked for less motion', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', baseURL: baseURL! });
+  const page = await context.newPage();
+  await page.goto('./');
+  const count = page.locator('.sample-count');
+  await expect(count).toHaveText('36 of 36 words underlined');
+  const seen = await page.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        const target = document.querySelector('.sample-count')!;
+        const texts: string[] = [];
+        new MutationObserver(() => {
+          texts.push(target.textContent!);
+          if (/^No /.test(target.textContent!)) resolve(texts);
+        }).observe(target, { subtree: true, childList: true, characterData: true });
+      }),
+  );
+  expect(seen).toEqual(['No words underlined']);
+  await context.close();
+});
+
+for (const width of [320, 390, 820, 1440]) {
+  test(`fits at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const address of ['./', './#/new', './#/kit', './#/about', './#/repair']) {
+      await page.goto(address);
+      await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toHaveCount(1);
+      await expectNoSidewaysScroll(page);
+    }
+  });
+}

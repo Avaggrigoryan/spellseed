@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spellseed:schema:project:1.0",
+  "title": "spellseed.json",
+  "description": "The main file of a Spellseed project. See project-format.md, section 3. Unknown keys are allowed and have to be kept.",
+  "type": "object",
+  "required": ["format", "version", "language"],
+  "properties": {
+    "format": { "const": "spellseed-project" },
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "language": {
+      "type": "object",
+      "required": ["tag", "name"],
+      "properties": {
+        "tag": { "description": "BCP 47 language tag", "type": "string", "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$" },
+        "name": { "description": "The language's name for itself", "type": "string", "minLength": 1 },
+        "englishName": { "type": "string" },
+        "direction": { "enum": ["ltr", "rtl"], "default": "ltr" },
+        "wordChars": { "description": "Characters besides letters and marks that may stand inside a word", "type": "string", "default": "'-" },
+        "edgeChars": { "description": "Those of wordChars that may also stand at the start or end", "type": "string", "default": "" },
+        "ignoreChars": { "description": "Marks that do not belong to the spelling", "type": "string", "default": "" },
+        "apostrophe": { "description": "All apostrophe look-alikes become this one; null leaves them alone", "type": ["string", "null"], "default": "'" },
+        "casing": { "enum": ["default", "turkic", "none"], "default": "default" },
+        "splitAtHyphen": { "type": "boolean", "default": true }
+      }
+    },
+    "info": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "default": "" },
+        "description": { "type": "string", "default": "" },
+        "authors": { "type": "array", "items": { "type": "string" }, "default": [] },
+        "licence": { "description": "SPDX identifier or free text; empty when nothing has been chosen", "type": "string", "default": "" },
+        "homepage": { "type": "string" },
+        "version": { "description": "Version of the dictionary", "type": "string", "default": "0.1.0" }
+      }
+    },
+    "clean": {
+      "type": "object",
+      "properties": {
+        "dedupeLines": { "type": "boolean", "default": true },
+        "fixMixedScripts": { "type": "boolean", "default": true },
+        "replacements": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "object",
+            "required": ["from", "to"],
+            "properties": { "from": { "type": "string", "minLength": 1 }, "to": { "type": "string" } }
+          }
+        },
+        "excludedLines": {
+          "description": "<source id>:<line number>, counted from 1",
+          "type": "array",
+          "uniqueItems": true,
+          "default": [],
+          "items": { "type": "string", "pattern": "^[\\s\\S]+:[1-9][0-9]*$" }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "properties": {
+        "autoAccept": { "type": "boolean", "default": true },
+        "autoMinCount": { "type": "integer", "minimum": 1, "default": 3 },
+        "autoMaxSuspicion": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.25 },
+        "includeOpen": { "type": "boolean", "default": false }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "properties": {
+          "id": { "description": "Unique in the project", "type": "string", "minLength": 1, "maxLength": 200 },
+          "title": { "type": "string" },
+          "author": { "type": "string" },
+          "licence": { "description": "Licence of this text", "type": "string" },
+          "permission": { "description": "Who gave permission, or what the community asks of people who use this material", "type": "string" },
+          "shareText": { "description": "false: the text must not be saved with the project", "type": "boolean", "default": true },
+          "sha256": { "type": "string", "pattern": "^([0-9a-f]{64})?$", "default": "" },
+          "words": { "type": "integer", "minimum": 0, "default": 0 },
+          "text": false
+        }
+      }
+    },
+    "decisions": false,
+    "patterns": false,
+    "sharedCounts": false,
+    "report": false
+  }
+}

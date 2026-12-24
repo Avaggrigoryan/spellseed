@@ -1,0 +1,18 @@
+@layer ui {
+  .mark {
+    flex: none;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+  }
+  .mark-paper {
+    fill: #2438c9;
+  }
+  .mark-stem {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 3.2;
+  }
+  .mark-leaf {
+    fill: #ffe45c;
+  }
+}

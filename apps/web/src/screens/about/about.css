@@ -1,0 +1,16 @@
+@layer screens {
+  .about {
+    padding-block: var(--space-6) var(--space-9);
+  }
+  .about > * {
+    max-inline-size: 44rem;
+  }
+  .about h1 {
+    margin-block-end: var(--space-5);
+  }
+  .about h2 {
+    margin-block: var(--space-7) var(--space-3);
+    font-size: var(--text-title);
+    letter-spacing: 0;
+  }
+}

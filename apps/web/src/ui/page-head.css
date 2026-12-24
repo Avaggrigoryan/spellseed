@@ -1,0 +1,19 @@
+@layer ui {
+  .page-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-4);
+  }
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--target);
+    color: var(--ink);
+    font-size: var(--text-large);
+    font-weight: 700;
+    text-decoration: none;
+  }
+}

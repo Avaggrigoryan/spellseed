@@ -1,0 +1,41 @@
+@layer ui {
+  .menu {
+    position: relative;
+  }
+  .menu-list {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: calc(100% + 0.25rem);
+    z-index: 5;
+    min-inline-size: 15rem;
+    max-inline-size: calc(100vw - 2rem);
+    padding: var(--space-1);
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+  }
+  .menu-item {
+    display: block;
+    inline-size: 100%;
+    min-block-size: var(--target);
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    background: none;
+    text-align: start;
+    cursor: pointer;
+  }
+  .menu-item:is(:hover, :focus) {
+    background: var(--marker);
+    color: var(--on-marker);
+    outline-offset: -3px;
+  }
+  .menu-item:disabled {
+    background: none;
+    color: var(--ink-soft);
+    cursor: not-allowed;
+  }
+  .menu-line {
+    margin-block: var(--space-1);
+    border: 0;
+    border-block-start: 1px solid var(--margin-line);
+  }
+}

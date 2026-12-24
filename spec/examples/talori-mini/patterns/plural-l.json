@@ -1,0 +1,19 @@
+{
+  "name": "isul → isular",
+  "example": {
+    "base": "isul",
+    "forms": [
+      "isular"
+    ]
+  },
+  "ops": [
+    {
+      "suf": {
+        "strip": "l",
+        "add": "lar"
+      },
+      "label": "several"
+    }
+  ],
+  "enabled": true
+}

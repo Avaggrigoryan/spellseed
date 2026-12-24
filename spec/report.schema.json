@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spellseed:schema:report:1.0",
+  "title": "report.json",
+  "description": "How well a dictionary does on text it has not seen. See report-card.md for how each number is worked out.",
+  "type": "object",
+  "required": [
+    "format", "version", "language", "grade", "textWords", "distinctWords", "heldOut", "folds",
+    "running", "distinct", "falseAlarmsPerPage", "typosCaught", "curve", "forecastDouble", "dictionary"
+  ],
+  "properties": {
+    "format": { "const": "spellseed-report" },
+    "version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "language": { "description": "BCP 47 language tag", "type": "string", "pattern": "^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$" },
+    "grade": { "enum": ["not-enough-text", "draft", "usable", "strong"] },
+    "textWords": { "description": "Running words it was measured on", "type": "integer", "minimum": 0 },
+    "distinctWords": { "type": "integer", "minimum": 0 },
+    "heldOut": { "enum": ["sources", "passages"] },
+    "folds": { "type": "integer", "minimum": 0 },
+    "running": { "description": "Share of running words that are known", "$ref": "#/$defs/range" },
+    "distinct": { "description": "Share of different words that are known", "$ref": "#/$defs/range" },
+    "falseAlarmsPerPage": { "description": "Correct words underlined on a page of 250 words", "type": "number", "minimum": 0, "maximum": 250 },
+    "typosCaught": { "$ref": "#/$defs/share" },
+    "curve": {
+      "description": "Running recognition after learning from a growing part of the text",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["words", "running"],
+        "properties": { "words": { "type": "integer", "minimum": 0 }, "running": { "$ref": "#/$defs/share" } }
+      }
+    },
+    "forecastDouble": { "description": "Expected running recognition with twice the text; null when it cannot be told", "anyOf": [{ "$ref": "#/$defs/share" }, { "type": "null" }] },
+    "dictionary": {
+      "type": "object",
+      "required": ["entries", "accepts", "patterns"],
+      "properties": {
+        "entries": { "description": "Lines in the .dic file", "type": "integer", "minimum": 0 },
+        "accepts": { "description": "Different words accepted, not counting capitalised variants", "type": "integer", "minimum": 0 },
+        "patterns": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "share": { "type": "number", "minimum": 0, "maximum": 1 },
+    "range": {
+      "description": "The mean over the folds, with the worst and the best fold",
+      "type": "object",
+      "required": ["value", "low", "high"],
+      "properties": { "value": { "$ref": "#/$defs/share" }, "low": { "$ref": "#/$defs/share" }, "high": { "$ref": "#/$defs/share" } }
+    }
+  }
+}

@@ -1,0 +1,134 @@
+@layer ui {
+  .icon {
+    flex: none;
+    inline-size: 1.15em;
+    block-size: 1.15em;
+  }
+
+  .button {
+    --button-paper: var(--paper);
+    --button-ink: var(--ink);
+    --button-line: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+    padding: 0.45em 1.1em;
+    border: var(--line) solid var(--button-line);
+    border-radius: 0;
+    background: var(--button-paper);
+    color: var(--button-ink);
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    /* It lies on the page and can be pressed down onto it. */
+    box-shadow: 0 var(--edge) 0 var(--button-line);
+    margin-block-end: var(--edge);
+    transition:
+      transform var(--quick),
+      box-shadow var(--quick);
+  }
+  .button:hover {
+    --button-paper: var(--marker);
+    --button-ink: var(--on-marker);
+    text-decoration: none;
+  }
+  .button:active,
+  .button[aria-pressed='true'] {
+    transform: translateY(var(--edge));
+    box-shadow: 0 0 0 var(--button-line);
+  }
+  .button[aria-pressed='true'] {
+    --button-paper: var(--marker);
+    --button-ink: var(--on-marker);
+  }
+  .button:disabled {
+    --button-ink: var(--ink-soft);
+    --button-line: var(--margin-line);
+    --button-paper: var(--paper);
+    box-shadow: none;
+    transform: translateY(var(--edge));
+    cursor: not-allowed;
+  }
+
+  .button-primary {
+    --button-paper: var(--action);
+    --button-ink: var(--on-action);
+    --button-line: var(--ink);
+  }
+  .button-primary:hover:not(:disabled) {
+    --button-paper: var(--ink);
+    --button-ink: var(--paper);
+  }
+  .button-large {
+    padding: 0.7em 1.4em;
+    font-size: var(--text-large);
+  }
+
+  /* An action inside a sentence or a crowded row: looks like the links do. */
+  .button-quiet {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--action);
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  .button-quiet:hover {
+    text-decoration-thickness: 4px;
+  }
+  .button-quiet:disabled {
+    color: var(--ink-soft);
+    text-decoration: none;
+    cursor: not-allowed;
+  }
+
+  .cross-button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--target);
+    block-size: var(--target);
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .cross-button:hover {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+
+  .on-field .button {
+    --button-paper: var(--field);
+    --button-ink: var(--on-field);
+    --button-line: var(--on-field);
+  }
+  .on-field .button:hover {
+    --button-paper: var(--on-field);
+    --button-ink: var(--field);
+  }
+
+  @media (forced-colors: active) {
+    .button[aria-pressed='true'] {
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+    .button:disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+  }
+}

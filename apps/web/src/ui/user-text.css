@@ -1,0 +1,16 @@
+@layer ui {
+  .user-text {
+    font-size: var(--text-user);
+    line-height: 1.6;
+  }
+  .word {
+    font-size: var(--text-word);
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  mark {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+}

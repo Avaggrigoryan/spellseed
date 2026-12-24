@@ -1,0 +1,6 @@
+{
+  "title": "Essayer",
+  "intro": "Écrivez quelque chose et voyez ce qui est souligné. En dessous, les chiffres sans fard : ce que vaut le dictionnaire sur un texte qu’il n’a pas vu.",
+  "emptyTitle": "Pas encore de dictionnaire à essayer",
+  "emptyBody": "Il pousse à partir de vos textes et de vos réponses. Ajoutez d’abord un texte."
+}

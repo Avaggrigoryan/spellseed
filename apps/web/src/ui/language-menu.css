@@ -1,0 +1,30 @@
+@layer ui {
+  .language-menu {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--target);
+  }
+  .language-menu:hover > span {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .language-menu select {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+  .language-menu select option {
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .language-menu:has(select:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+}

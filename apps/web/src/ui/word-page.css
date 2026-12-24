@@ -1,0 +1,19 @@
+@layer ui {
+  .word-page {
+    inline-size: 100%;
+    block-size: auto;
+  }
+  [dir='rtl'] .word-page {
+    transform: scaleX(-1);
+  }
+  .word-page-words {
+    fill: none;
+    stroke: var(--margin-line);
+    stroke-width: 1.3;
+  }
+  .word-page-squiggles {
+    fill: none;
+    stroke: var(--squiggle);
+    stroke-width: 0.5;
+  }
+}
