@@ -1,5 +1,5 @@
 import { createProject, writingFit } from '@spellseed/core';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { locale, t } from '../../i18n/index.ts';
 import { go } from '../../router.ts';
 import { store } from '../../state/index.ts';
@@ -19,7 +19,8 @@ interface Choice {
 
 /** Asks for the language and makes an empty project. Lives at #/new, on top of the front page. */
 export function NewProject() {
-  const entries = useLanguages(locale.value);
+  const languages = useLanguages(locale.value);
+  const entries = languages ?? [];
   const [query, setQuery] = useState('');
   const [choice, setChoice] = useState<Choice | null>(null);
   const [ownName, setOwnName] = useState('');
@@ -28,8 +29,11 @@ export function NewProject() {
   const [code, setCode] = useState('');
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
+  const isCreating = useRef(false);
+  const isShown = useRef(true);
+  useEffect(() => () => void (isShown.current = false), []);
 
-  const found = useMemo(() => searchLanguages(entries, query), [entries, query]);
+  const found = useMemo(() => searchLanguages(entries, query), [languages, query]);
   const typedTag = readTag(query);
   const typed = query.trim();
   const isKnownTag = found.some((entry) => entry.tag === typedTag?.toLowerCase());
@@ -48,8 +52,9 @@ export function NewProject() {
       </>
     ),
   }));
-  if (typedTag && !isKnownTag && /^[a-z]{2,3}(-|$)/.test(typed)) options.push({ id: '#tag', label: t('new.useTag', { tag: typedTag }) });
-  if (typed && !choice && (found.length === 0 || found.every((entry) => entry.name.toLowerCase() !== typed.toLowerCase()))) {
+  // While the list is on its way nobody can say that a language is not in it.
+  if (languages && typedTag && !isKnownTag && /^[a-z]{2,3}(-|$)/.test(typed)) options.push({ id: '#tag', label: t('new.useTag', { tag: typedTag }) });
+  if (languages && typed && !choice && (found.length === 0 || found.every((entry) => entry.name.toLowerCase() !== typed.toLowerCase()))) {
     options.push({ id: '#name', label: t('new.useTyped', { name: typed }), note: t('new.useTypedNote') });
   }
 
@@ -90,12 +95,16 @@ export function NewProject() {
   const create = async (event: Event) => {
     event.preventDefault();
     setTried(true);
-    if (!choice || !tag || nameMissing || busy) return;
+    // Two quick presses come before `busy` is on the screen.
+    if (!choice || !tag || nameMissing || isCreating.current) return;
+    isCreating.current = true;
     setBusy(true);
     const language = { ...settingsFor(tag), name: ownName.trim(), englishName: choice.englishName || undefined, direction };
     // Asks the browser not to clear the storage when space runs low. It may say no, and nothing depends on it.
     void navigator.storage?.persist?.();
     const id = await store.add(createProject(language));
+    // Closed meanwhile: the project is in the list, and the address belongs to somebody else now.
+    if (!isShown.current) return;
     go({ name: 'project', id, place: 'texts' }, { replace: true });
   };
 
@@ -113,7 +122,7 @@ export function NewProject() {
           }}
           options={options}
           onChoose={choose}
-          status={found.length > 0 ? t('new.results', { count: found.length }) : t('new.noResults')}
+          status={!languages ? t('common.loading') : found.length > 0 ? t('new.results', { count: found.length }) : t('new.noResults')}
         />
 
         {choice && (

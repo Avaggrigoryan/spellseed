@@ -1,0 +1,162 @@
+@layer screens {
+  .repair {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-7);
+    padding-block: var(--space-6) var(--space-8);
+  }
+  .repair-open {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: var(--space-6) var(--space-7);
+    align-items: start;
+  }
+  .repair-open h2 {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+  }
+  .repair-private {
+    font-size: var(--text-large);
+    font-weight: 700;
+  }
+  .repair-choice {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .repair-choice li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .repair-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .repair-head h1 {
+    overflow-wrap: anywhere;
+  }
+  .repair-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-5);
+    font-variant-numeric: tabular-nums;
+  }
+  .repair-language {
+    /* The list of languages opens inside the dialog. */
+    min-block-size: 24rem;
+  }
+
+  .repair-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .repair-part > h2 {
+    scroll-margin-block-start: var(--space-4);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--line) solid var(--ink);
+    font-size: var(--text-title);
+    letter-spacing: 0;
+  }
+  .repair-part h3 {
+    font-size: var(--text-large);
+  }
+  .repair-effect {
+    max-inline-size: var(--reading);
+    font-size: var(--text-large);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .repair-severity {
+    margin-block-start: var(--space-4);
+  }
+  .repair-issue {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-3) var(--space-7);
+    align-items: start;
+    padding-block: var(--space-4) var(--space-5);
+  }
+  .repair-what {
+    --gap: var(--space-2);
+  }
+  .repair-issue h4 {
+    line-height: 1.35;
+  }
+  .repair-issue summary {
+    inline-size: fit-content;
+    min-block-size: var(--target);
+    padding-block: 0.5em;
+    color: var(--action);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .repair-places {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-block-size: 24rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .repair-places .user-text {
+    font-size: var(--text-large);
+  }
+  .repair-places bdi {
+    font-size: var(--text-body);
+  }
+  .repair-line {
+    margin-inline-end: var(--space-2);
+  }
+  .repair-done {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: calc(var(--target) + var(--space-3));
+  }
+
+  .repair-known {
+    font-size: var(--text-title);
+    font-weight: 700;
+  }
+  .repair-numbers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-inline-size: var(--reading);
+    font-variant-numeric: tabular-nums;
+  }
+  .repair-words > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-4);
+    max-inline-size: 52rem;
+    padding-block: var(--space-2) var(--space-3);
+  }
+  .repair-word {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .repair-edit {
+    max-inline-size: var(--reading);
+  }
+
+  @media (max-width: 60rem) {
+    .repair-open,
+    .repair-issue {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

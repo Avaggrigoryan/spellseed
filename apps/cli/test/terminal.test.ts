@@ -51,6 +51,11 @@ describe('Terminal', () => {
     expect(written({ isTTY: true }, { TERM: 'dumb' }, show)).toBe('x\n');
   });
 
+  it('takes a terminal that does not know its size for a usual one', () => {
+    const line = 'word '.repeat(15).trim();
+    expect(written({ isTTY: true, columns: 0 }, {}, (terminal) => terminal.text(line))).toBe(`${line}\n`);
+  });
+
   it('aligns columns by what is seen, and breaks the last one', () => {
     const rows = [['ẹ̀tọ́', '1', 'aaaa bbbb cccc dddd eeee'], ['abcdef', '1,000', 'x']];
     expect(written({ isTTY: true, columns: 40 }, { NO_COLOR: '1' }, (terminal) => terminal.table(rows, [{}, { right: true }]))).toBe(

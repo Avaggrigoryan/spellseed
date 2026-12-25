@@ -1,6 +1,4 @@
 {
   "title": "Reparar un diccionario",
-  "intro": "Abre un diccionario que ya existe, mira en palabras sencillas qué le pasa y corrígelo.",
-  "needTitle": "Qué necesitas",
-  "needBody": "Los dos archivos de un diccionario de Hunspell, terminados en .aff y .dic, o el paquete de LibreOffice (.oxt) o de Firefox (.xpi) que los contiene."
+  "intro": "Abre un diccionario que ya existe, mira en palabras sencillas qué le pasa y corrígelo."
 }

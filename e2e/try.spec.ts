@@ -129,7 +129,7 @@ test.describe('writing', () => {
       };
     });
     await openProject(page, yoruba(), 'try');
-    await box(page).fill('Tóbi ni ilé náà.');
+    await box(page).fill('Tóbi ni ilé náà. TÓBI!');
     await clickOn(page, 'Tóbi');
     await page.evaluate(() => Object.assign(window, { isSlow: true }));
     await popover(page).getByRole('button', { name: 'Add “tóbi” to the word list', exact: true }).click();

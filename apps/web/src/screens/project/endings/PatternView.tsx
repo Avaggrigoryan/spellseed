@@ -91,7 +91,7 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
   return (
     <>
       <section class="alike" ref={box} tabIndex={-1} aria-labelledby={`${help}-title`}>
-        <h3 id={`${help}-title`}>{tx('endings.alike', { word: theirs })}</h3>
+        <h2 id={`${help}-title`}>{tx('endings.alike', { word: theirs })}</h2>
         <div class="row" role="status">
           {checked.value > 0 && (
             <>
@@ -157,7 +157,7 @@ function Rest({ project, pattern, found }: Omit<Props, 'facts'> & { found: Patte
   const count = members.length;
   return (
     <section class="rest">
-      <h3>{t('endings.bulkTitle')}</h3>
+      <h2>{t('endings.bulkTitle')}</h2>
       {looked.length < ENOUGH_CHECKED ? (
         <p class="reading">{t('endings.bulkSoon', { done: looked.length, needed: ENOUGH_CHECKED })}</p>
       ) : right < looked.length * ENOUGH_RIGHT ? (

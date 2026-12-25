@@ -114,6 +114,12 @@
     overflow-y: auto;
     overflow-wrap: anywhere;
   }
+  .lines > li {
+    padding-block: var(--space-1);
+  }
+  .lines > li + li {
+    border-block-start: 1px solid var(--margin-line);
+  }
 
   .intake-list {
     --gap: var(--space-3);

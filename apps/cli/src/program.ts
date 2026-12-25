@@ -10,6 +10,7 @@ import { lintCommand } from './commands/lint.ts';
 import { measureCommand } from './commands/measure.ts';
 import { mergeCommand } from './commands/merge.ts';
 import { newCommand } from './commands/new.ts';
+import { settleCommand } from './commands/settle.ts';
 import { statusCommand } from './commands/status.ts';
 import { teachCommand } from './commands/teach.ts';
 import { wordsCommand } from './commands/words.ts';
@@ -23,7 +24,7 @@ import { VERSION } from './version.ts';
 export const GROUPS: readonly CommandGroup[] = [
   { title: 'Begin here', commands: [appCommand, exampleCommand] },
   { title: 'Make a dictionary', commands: [newCommand, addCommand, statusCommand, wordsCommand, teachCommand, measureCommand, buildCommand] },
-  { title: 'Work together', commands: [copyCommand, mergeCommand] },
+  { title: 'Work together', commands: [copyCommand, mergeCommand, settleCommand] },
   { title: 'Look at a dictionary you already have', commands: [auditCommand, lintCommand] },
 ];
 

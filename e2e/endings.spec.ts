@@ -29,10 +29,10 @@ test('shows what each form adds and takes off while it is typed', async ({ page 
   await openEndings(page);
   await word(page).fill('tala');
   await form(page, 1).fill('talano');
-  await expect(page.locator('.teach-made ins')).toHaveText('no');
+  await expect(page.locator('.teach-made mark')).toHaveText('no');
   await form(page, 2).fill('talori');
   await expect(page.locator('.teach-made').nth(1).locator('del')).toHaveText('a');
-  await expect(page.locator('.teach-made').nth(1).locator('ins')).toHaveText('ori');
+  await expect(page.locator('.teach-made').nth(1).locator('mark')).toHaveText('ori');
   await form(page, 3).fill('went');
   await expect(page.locator('.teach-made').nth(2)).toContainText('Kept as a word of its own.');
   await form(page, 4).fill('two words');
@@ -209,7 +209,7 @@ test('arrow keys follow the direction of the writing', async ({ page }) => {
   const text = stems.flatMap((stem) => [stem, `${stem}لار`]).join(' ');
   await openProject(page, { ...createProject(language, { title: 'ئۇيغۇرچە' }), sources: [newSource({ title: 'بىر', text }, language)] }, 'endings');
   await teach(page, 'كىتاب', ['كىتابلار', 'كىتابنىڭ']);
-  await expect(page.locator('.teach-made, .taught-forms ins').first()).toHaveText('لار');
+  await expect(page.locator('.taught-forms mark').first()).toHaveText('لار');
   await cell(page, 0, 0).focus();
   await page.keyboard.press('ArrowLeft');
   await expect(cell(page, 0, 1)).toBeFocused();

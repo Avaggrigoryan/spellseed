@@ -55,7 +55,7 @@ describe('a file becomes a text', () => {
 
 describe('a file becomes a list of words', () => {
   const start = { ...project, decisions: new Map([['ilé', no('ilé')]]) };
-  const inTexts = (word: string) => viewOf(start).lexicon.byKey.has(wordKey(word));
+  const inTexts = (word: string) => viewOf(start).lexicon.byKey.has(wordKey(word, start.language.casing));
   const read = (name: string, text: string) => readList(start, inTexts, { name, bytes: bytes(text), encoding: undefined });
 
   it('says what goes in and what does not', () => {

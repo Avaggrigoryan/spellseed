@@ -27,11 +27,13 @@ export function Alphabet({ project, facts }: { project: Project; facts: LetterFa
               type="button"
               class="letter"
               aria-pressed={char === chosen.value}
-              aria-label={t('letters.letterTimes', { count, letter: nameOf(char) ?? visible(char) })}
               onClick={() => (chosen.value = char === chosen.value ? null : char)}
             >
-              <Glyph char={char} language={language} />
-              <span class="soft small letter-count">{formatNumber(count)}</span>
+              <span class="visually-hidden">{t('letters.letterTimes', { count, letter: nameOf(char) ?? visible(char) })}</span>
+              <span class="letter-shown" aria-hidden="true">
+                <Glyph char={char} language={language} />
+                <span class="soft small letter-count">{formatNumber(count)}</span>
+              </span>
             </button>
           </li>
         ))}

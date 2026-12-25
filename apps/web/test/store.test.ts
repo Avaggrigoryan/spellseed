@@ -14,6 +14,10 @@ function setUp(storage: ProjectStorage = memoryStorage()) {
   return { store, storage, worker, claims, claimed };
 }
 
+const refuseToList = async () => {
+  throw new Error('closed');
+};
+
 const step = { key: 'shell.mergeStep' } as const;
 const word = (text: string) => ({ ...step, values: { file: text } });
 
@@ -118,9 +122,10 @@ describe('changing', () => {
     const storage = memoryStorage();
     const { store, id } = await opened(storage);
     const { append, write } = storage;
-    storage.append = async () => {
+    const refuse = async () => {
       throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
     };
+    Object.assign(storage, { append: refuse, write: refuse });
     store.decide([yes('ọmọ')], step);
     expect(store.saveState.value).toEqual({ state: 'saving' });
     await settle();
@@ -132,6 +137,102 @@ describe('changing', () => {
     expect(storage.write).toHaveBeenCalledTimes(1);
     expect(store.saveState.value).toEqual({ state: 'saved' });
     expect(verdicts((await storage.load(id))!.project)).toEqual({ ọmọ: 'yes', ilé: 'no' });
+  });
+
+  describe('when the browser refuses to store', () => {
+    const refuse = async () => {
+      throw new Error('full');
+    };
+
+    async function full() {
+      const storage = memoryStorage();
+      const setup = await opened(storage);
+      const { append, write } = storage;
+      Object.assign(storage, { append: refuse, write: refuse });
+      return { ...setup, storage, recover: () => Object.assign(storage, { append, write }) };
+    }
+
+    it('keeps the work when the project is closed, and stores it when it can', async () => {
+      const { store, id, storage, recover } = await full();
+      store.decide([yes('ọmọ')], step);
+      // Left before the storage has answered.
+      store.close();
+      await settle();
+      expect(store.wouldLose.value).toBe(true);
+      await store.open(id);
+      expect(store.saveState.value).toEqual({ state: 'failed', reason: 'full' });
+      expect(verdicts(store.project.value)).toEqual({ ọmọ: 'yes' });
+      await store.saveAgain();
+      expect(store.saveState.value.state).toBe('failed');
+      recover();
+      await store.saveAgain();
+      expect(store.saveState.value).toEqual({ state: 'saved' });
+      expect(store.unsaved.value.size).toBe(0);
+      expect(verdicts((await storage.load(id))!.project)).toEqual({ ọmọ: 'yes' });
+    });
+
+    it('lets a new project live in the page', async () => {
+      const { store } = setUp({ ...memoryStorage(), lasting: true, write: refuse });
+      expect(store.wouldLose.value).toBe(false);
+      const id = await store.add(projectWith());
+      expect(store.list.value).toMatchObject([{ id, title: 'Ìwé' }]);
+      expect(store.wouldLose.value).toBe(true);
+      await store.open(id);
+      expect(store.status.value).toBe('open');
+      await store.remove(id);
+      expect(store.list.value).toEqual([]);
+      expect(store.wouldLose.value).toBe(false);
+    });
+
+    it('does not write over what another window did in the meantime', async () => {
+      const { store, id, claimed, storage, recover } = await full();
+      store.decide([yes('ọmọ')], step);
+      await settle();
+      claimed.at(-1)!.onLost();
+      expect(store.status.value).toBe('elsewhere');
+      expect(verdicts(store.unsaved.value.get(id)!.project)).toEqual({ ọmọ: 'yes' });
+      recover();
+      const { summary, project } = (await storage.load(id))!;
+      await storage.write({ ...summary, changedAt: 1e9 }, { ...project, decisions: new Map([['ilé', { word: 'ilé', verdict: 'no' }]]) });
+      await store.open(id);
+      expect(verdicts(store.project.value)).toEqual({ ilé: 'no' });
+      expect(store.unsaved.value.size).toBe(0);
+      expect(store.saveState.value).toEqual({ state: 'saved' });
+    });
+  });
+
+  it('writes the whole project when the storage was emptied behind its back', async () => {
+    const { store, id, storage } = await opened();
+    await storage.remove(id);
+    store.decide([yes('ọmọ')], step);
+    await settle();
+    expect(store.saveState.value).toEqual({ state: 'saved' });
+    expect(verdicts((await storage.load(id))!.project)).toEqual({ ọmọ: 'yes' });
+  });
+
+  it('says that a stored project is damaged, and finds what can still be read', async () => {
+    const { store, storage } = setUp();
+    const id = await store.add(projectWith());
+    await storage.append((await storage.load(id))!.summary, { patterns: [null] } as never);
+    storage.load = async () => {
+      throw new TypeError('damaged');
+    };
+    await store.open(id);
+    expect(store.status.value).toBe('damaged');
+    expect((await store.rescue(id))!.info.title).toBe('Ìwé');
+    const whole = memoryStorage();
+    const other = setUp(whole).store;
+    const broken = await other.add({ ...projectWith(), decisions: {} } as never);
+    await other.open(broken);
+    expect(other.status.value).toBe('damaged');
+    expect(await other.rescue(broken)).toBeNull();
+  });
+
+  it('says why the list of projects cannot be read', async () => {
+    const { store } = setUp({ ...memoryStorage(), list: refuseToList });
+    await store.refreshList();
+    expect(store.list.value).toEqual([]);
+    expect(store.listProblem.value).toBe('closed');
   });
 
   it('writes single changes, and now and then the whole project', async () => {

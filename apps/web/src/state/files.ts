@@ -1,3 +1,4 @@
+import type { Project } from '@spellseed/core';
 import { t } from '../i18n/index.ts';
 import { go } from '../router.ts';
 import { toast } from '../ui/index.ts';
@@ -24,13 +25,13 @@ export function fileName(title: string, ending: string): string {
   return `${[...plain].slice(0, 60).join('') || 'spellseed'}${ending}`;
 }
 
-/** Saves the open project as a .spellseed file and says what is not in it. */
-export async function saveAsFile(): Promise<void> {
-  const project = store.project.value;
+/** Saves a project as a .spellseed file and says what is not in it. Without an argument: the open one. */
+export async function saveAsFile(other?: Project): Promise<void> {
+  const project = other ?? store.project.value;
   if (!project) return;
   const file = fileName(project.info.title || project.language.name, '.spellseed');
   try {
-    download(file, await worker.call('pack'), 'application/zip');
+    download(file, await worker.call('pack', other && { project: other }), 'application/zip');
   } catch (error) {
     toast(t('common.unexpected', { reason: errorText(error) }));
     return;

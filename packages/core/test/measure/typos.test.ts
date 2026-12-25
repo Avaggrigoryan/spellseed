@@ -71,6 +71,14 @@ describe('typosCaught', () => {
     expect(typosCaught(uneven, letters, (w) => w.includes('b'), 'default', 1)).toBeCloseTo(0.9, 1);
   });
 
+  test('tries as often as it says where accents are characters of their own', () => {
+    // "ẹ̀tọ́" has five characters but only three letters. Drawing it would be a try for nothing.
+    const accented = [{ word: 'ẹ̀tọ́', key: 'ẹ̀tọ́', count: 1000 }, ...text('lẹ́tà', 'gbogbo')];
+    let tries = 0;
+    typosCaught(accented, accented, () => Boolean(++tries), 'default', 1);
+    expect(tries).toBeGreaterThan(9900);
+  });
+
   test('an empty dictionary earns nothing', () => {
     expect(typosCaught([], known, () => false, 'default', 1)).toBe(0);
   });

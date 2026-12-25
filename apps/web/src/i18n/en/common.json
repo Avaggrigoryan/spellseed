@@ -21,6 +21,11 @@
   "languageFailed": "The texts for this language could not be loaded. The connection may be down. Try again when it is back.",
   "screenFailedTitle": "This part of Spellseed could not be loaded",
   "screenFailedBody": "The connection may be down, or there is a newer version. Your projects are not affected.",
+  "crashedTitle": "Spellseed came to a halt here",
+  "crashedBody": "That is a mistake in the program ({reason}). Everything you did before is stored, if nothing else was said. Load the page again to go on.",
+  "crashedUnsaved": "Some of your work is not stored. Save it as a file first.",
+  "tooOldTitle": "This browser cannot run Spellseed",
+  "tooOldBody": "It needs at least Firefox 125, Chrome 109, Edge 109 or Safari 16.4. If yours is newer, a setting for more safety may be in the way, such as Lockdown Mode on an iPhone.",
   "reload": "Reload the page",
   "openFailed": "“{file}” could not be opened. {reason}",
   "unexpected": "Something went wrong in the program: {reason}"

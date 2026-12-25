@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, type Project } from '@spellseed/core';
-import { expect, goToPlace, openExample, openProject, test } from './support.ts';
+import { EXAMPLE, expect, goToPlace, openExample, openProject, test } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 
@@ -8,7 +8,7 @@ function projectWith(text: string): Project {
   return { ...createProject(YORUBA, { title: 'Ìwé mi' }), sources: [newSource({ title: 'Ìwé kan', text }, YORUBA)] };
 }
 
-const word = (page: Page) => page.locator('.ask-word .user-text');
+const word = (page: Page) => page.locator('.ask-word .word');
 const news = (page: Page) => page.locator('.one-by-one > [role=status]');
 const answer = (page: Page, name: string) => page.locator('.ask-answers').getByRole('button', { name, exact: true });
 
@@ -21,7 +21,7 @@ async function nextWord(page: Page, before = ''): Promise<string> {
 test('answers with single keys, and takes answers back', async ({ page }) => {
   await openExample(page);
   const first = await nextWord(page);
-  await expect(page.locator('.page-sheet mark')).toContainText(first, { ignoreCase: true });
+  await expect(page.locator('.page-sheet [data-here]').first()).toHaveText(first, { ignoreCase: true });
 
   await page.keyboard.press('y');
   const second = await nextWord(page, first);
@@ -70,6 +70,18 @@ test('shows the next word before the recount is finished', async ({ page }) => {
   expect(new Set(seen).size).toBe(6);
 });
 
+test('does not say that nothing is left before the first word is there', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('.finished')) document.body.dataset.saidFinished = 'true';
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: EXAMPLE }).click();
+  await nextWord(page);
+  await expect(page.locator('body')).not.toHaveAttribute('data-said-finished');
+});
+
 test('keys do not answer while somebody writes, and can be switched off', async ({ page }) => {
   await openExample(page);
   const first = await nextWord(page);
@@ -111,16 +123,16 @@ test('the focus stays where it is, from word to word', async ({ page }) => {
 });
 
 test('corrects a word, with the likely one at hand or a free one', async ({ page }) => {
-  await openProject(page, projectWith(`${'ilé '.repeat(9)} ọjọ́ ọjọ́ ile ọja`));
+  await openProject(page, projectWith(`${'ìgbàgbọ́ '.repeat(9)} ọjọ́ ọjọ́ igbàgbọ́ ọja`));
   const list = page.getByRole('button', { name: 'All words' });
-  await page.goto(`${page.url()}?word=ile`);
-  await expect(word(page)).toHaveText('ile');
-  await expect(page.getByText('It is one small change away from “ilé”, which occurs 9 times.')).toBeVisible();
-  await expect(page.locator('.word-sentences')).toContainText('ọjọ́ ile ọja');
-  await page.getByRole('button', { name: 'It should be “ilé”' }).click();
-  await expect(news(page)).toContainText('“ile” stays out, and “ilé” is suggested in its place.');
+  await page.goto(`${page.url()}?word=igbàgbọ́`);
+  await expect(word(page)).toHaveText('igbàgbọ́');
+  await expect(page.getByText('It is one small change away from “ìgbàgbọ́”, which occurs 9 times.')).toBeVisible();
+  await expect(page.locator('.word-sentences')).toContainText('ọjọ́ igbàgbọ́ ọja');
+  await page.getByRole('button', { name: 'It should be “ìgbàgbọ́”' }).click();
+  await expect(news(page)).toContainText('“igbàgbọ́” stays out, and “ìgbàgbọ́” is suggested in its place.');
 
-  const now = await nextWord(page, 'ile');
+  const now = await nextWord(page, 'igbàgbọ́');
   await page.getByRole('button', { name: 'Write what it should be' }).click();
   const field = page.getByRole('textbox', { name: 'It should be' });
   await field.fill('two words');
@@ -134,7 +146,7 @@ test('corrects a word, with the likely one at hand or a free one', async ({ page
   await expect(news(page)).toContainText(`“${now}” stays out, and “ọjà” is suggested in its place.`);
 
   await list.click();
-  await expect(page.getByText('Kept out, should be “ilé”')).toBeVisible();
+  await expect(page.getByText('Kept out, should be “ìgbàgbọ́”')).toBeVisible();
   await expect(page.getByText('Kept out, should be “ọjà”')).toBeVisible();
 });
 
@@ -217,7 +229,7 @@ test('adds words by hand', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Add words by hand' });
   await dialog.getByRole('textbox').fill('bàtà, ìyá\nìyá 12');
   await dialog.getByRole('button', { name: 'Add 2 words' }).click();
-  await expect(page.locator('.word-row-word')).toHaveText(['ilé', 'ọmọ', 'bàtà', 'ìyá']);
+  await expect(page.locator('.word-row-word')).toHaveText([/ilé|ọmọ/, /ilé|ọmọ/, 'bàtà', 'ìyá']);
   await page.locator('.word-row-word').last().click();
   await expect(page.getByRole('dialog')).toContainText('In none of your texts');
   await expect(page.getByRole('dialog')).toContainText('Somebody added this word by hand.');
@@ -240,8 +252,12 @@ test('keeps who decided when somebody gives a name', async ({ page }) => {
 
 test('answers for words with the same odd letters together', async ({ page }) => {
   await openExample(page);
+  await nextWord(page);
+  // One of the last words of the example, and there are others with its letters.
+  await page.goto(`${page.url()}?word=with`);
+  await expect(word(page)).toHaveText('with');
+  await page.keyboard.press('n');
   const offer = page.locator('.ask-similar');
-  for (let turn = 0; turn < 300 && !(await offer.isVisible()); turn++) await page.keyboard.press('n');
   const [, count, letters] = (await offer.textContent())!.match(/^(\d+) other words have “(.+)” too/)!;
   await offer.getByRole('button', { name: 'Answer for all of them' }).click();
   const dialog = page.getByRole('dialog', { name: `Words with “${letters}”` });

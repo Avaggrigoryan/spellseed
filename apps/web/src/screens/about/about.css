@@ -8,6 +8,23 @@
   .about h1 {
     margin-block-end: var(--space-5);
   }
+  .about > p + p,
+  .about > p + ul {
+    margin-block-start: var(--space-3);
+  }
+  .about-list > li {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    padding-block: var(--space-3);
+  }
+  .about-list a,
+  .about-notices a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+    font-weight: 700;
+  }
   .about h2 {
     margin-block: var(--space-7) var(--space-3);
     font-size: var(--text-title);

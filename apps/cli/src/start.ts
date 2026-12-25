@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs';
 import type { Assets } from './assets.ts';
 import { UsageError } from './errors.ts';
+import { readPiped } from './files/read.ts';
 import { run } from './program.ts';
 import type { Surroundings } from './surroundings.ts';
 
 function readInput(): Uint8Array {
   if (process.stdin.isTTY) throw new UsageError('Nothing is piped in.', 'Name a file instead of -, or put another program in front: other-program | spellseed ...');
-  return readFileSync(0);
+  return readPiped(0);
 }
 
 /** Lets "spellseed words ... | head" end quietly: nobody reads the rest. */

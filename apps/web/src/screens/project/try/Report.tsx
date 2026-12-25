@@ -1,10 +1,9 @@
-import { ENOUGH_TEXT, type Project, type ReportCard } from '@spellseed/core';
+import { ENOUGH_TEXT, inHundred, type Project, type ReportCard } from '@spellseed/core';
 import { formatNumber, t } from '../../../i18n/index.ts';
 import { href, type Place } from '../../../router.ts';
 import { overview, store } from '../../../state/index.ts';
 import { Button, ButtonLink, Notice, Progress, WordPage } from '../../../ui/index.ts';
 import { Curve } from './Curve.tsx';
-import { ofHundred } from './numbers.ts';
 import { Part } from './Part.tsx';
 import { useReport, type Measurement } from './use-report.ts';
 import './report.css';
@@ -73,10 +72,10 @@ function TooEarly({ report: { textWords } }: { report: ReportCard }) {
 
 function Numbers({ measurement, report }: { measurement: Measurement; report: ReportCard }) {
   const { running, falseAlarmsPerPage, typosCaught, forecastDouble } = report;
-  const known = ofHundred(running.value);
-  const [low, high] = [ofHundred(running.low), ofHundred(running.high)];
+  const known = inHundred(running.value);
+  const [low, high] = [inHundred(running.low), inHundred(running.high)];
   const underlined = Math.round(falseAlarmsPerPage);
-  const before = measurement.previous && ofHundred(measurement.previous.running.value);
+  const before = measurement.previous && inHundred(measurement.previous.running.value);
   return (
     <>
       <div class="report-field on-field">
@@ -103,12 +102,12 @@ function Numbers({ measurement, report }: { measurement: Measurement; report: Re
 
       <Part title={t('try.slipsTitle')}>
         {/* Exactly 0 means that there was no word to make a slip in. */}
-        <p class="part-value">{typosCaught === 0 ? t('try.slipsUnknown') : t('try.slips', { count: ofHundred(typosCaught) })}</p>
+        <p class="part-value">{typosCaught === 0 ? t('try.slipsUnknown') : t('try.slips', { count: inHundred(typosCaught) })}</p>
         <p class="reading">{t(typosCaught === 0 ? 'try.slipsUnknownWhy' : 'try.slipsMean')}</p>
       </Part>
       <Part title={t('try.curveTitle')}>
         <p class="part-value">
-          {forecastDouble === null ? t('try.noForecast') : t(ofHundred(forecastDouble) > known ? 'try.forecast' : 'try.forecastSame', { count: ofHundred(forecastDouble) })}
+          {forecastDouble === null ? t('try.noForecast') : t(inHundred(forecastDouble) > known ? 'try.forecast' : 'try.forecastSame', { count: inHundred(forecastDouble) })}
         </p>
         {report.curve.length > 1 && <Curve report={report} />}
       </Part>
@@ -140,7 +139,7 @@ function NextStep() {
   const needsAnswers = numbers.known < WELL_ANSWERED;
   return (
     <Part title={t('try.nextTitle')}>
-      <p class="reading">{needsAnswers ? t('try.nextAnswers', { count: ofHundred(numbers.known) }) : t('try.nextTexts')}</p>
+      <p class="reading">{needsAnswers ? t('try.nextAnswers', { count: inHundred(numbers.known) }) : t('try.nextTexts')}</p>
       <div class="row">
         <ButtonLink href={linkTo(needsAnswers ? 'words' : 'texts')}>{t(needsAnswers ? 'try.goToWords' : 'try.moreText')}</ButtonLink>
       </div>

@@ -39,6 +39,11 @@ function firstAbove(ascending: ArrayLike<number>, x: number): number {
   return low;
 }
 
+/** Counts letters and not characters: "ẹ̀tọ́" has five characters and three letters. */
+function isLongEnough(word: string): boolean {
+  return (word.match(/\p{L}/gu)?.length ?? 0) >= MIN_LETTERS;
+}
+
 /**
  * Makes one-letter mistakes of the kind fingers make: two neighbours swapped, a letter dropped,
  * added or changed, each equally often. Letters come up as often as in the text. An accent that is a
@@ -79,12 +84,12 @@ export function typoMaker(entries: Iterable<Pick<WordEntry, 'key' | 'count'>>, c
   };
 
   return (word) => {
+    if (!isLongEnough(word)) return null;
     const lower = lowerCase(word, casing);
     // The capital of a name is put back afterwards, or "aPris" would be an easy catch.
     const capital = word !== lower && word === titleCase(lower, casing);
     const right = capital ? lower : word;
     const units = right.match(WITH_MARKS) ?? [];
-    if (units.filter((unit) => LETTER.test(unit)).length < MIN_LETTERS) return null;
     // Swapping "ll" or changing a letter to itself is no mistake, so try again.
     for (let attempt = 0; attempt < 20; attempt++) {
       const wrong = slip(units)?.join('').normalize('NFC');
@@ -109,7 +114,7 @@ export function typosCaught(
   const random = seededRandom(seed);
   const misspell = typoMaker(alphabet, casing, random);
   // Short words are left out before drawing, or half of the draws would be wasted on them.
-  const words = known.filter((entry) => entry.key.length >= MIN_LETTERS);
+  const words = known.filter(({ word }) => isLongEnough(word));
   const upTo = new Float64Array(words.length);
   let sum = 0;
   words.forEach((entry, i) => (upTo[i] = sum += entry.count));

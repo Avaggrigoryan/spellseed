@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 720" width="860" height="720" role="img" aria-labelledby="title desc">
+<title id="title">Known words of 100 in unseen text, by amount of text</title>
+<desc id="desc">One line for each of 19 languages. All rise from left to right. The numbers are in the second table of RESULTS.md.</desc>
+<style>
+  svg { --paper: #ffffff; --ink: #17257a; --line: #2438c9; --rule: #d5d9ee; }
+  @media (prefers-color-scheme: dark) { svg { --paper: #0d1338; --ink: #e8ebff; --line: #9fb0ff; --rule: #2c3568; } }
+  text { font: 15px Andika, "Noto Sans", system-ui, sans-serif; fill: var(--ink); }
+  .title { font-size: 20px; font-weight: 700; }
+  .name { font-size: 14.5px; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+  .line { fill: none; stroke: var(--line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .lead { stroke: var(--ink); stroke-width: 1; }
+  .end { fill: var(--line); stroke: var(--paper); stroke-width: 2; }
+  .rule { stroke: var(--rule); stroke-width: 1; }
+</style>
+<rect width="860" height="720" rx="8" fill="var(--paper)"/>
+<text class="title" x="24" y="38">The more text, the more words a new dictionary knows</text>
+<text x="24" y="64">Known words of 100 in text it has never seen, before anybody has checked a word</text>
+<path class="rule" d="M58 640H836"/><text x="48" y="645" text-anchor="end">0</text>
+<path class="rule" d="M58 530.4H836"/><text x="48" y="535.4" text-anchor="end">20</text>
+<path class="rule" d="M58 420.8H836"/><text x="48" y="425.8" text-anchor="end">40</text>
+<path class="rule" d="M58 311.2H836"/><text x="48" y="316.2" text-anchor="end">60</text>
+<path class="rule" d="M58 201.6H836"/><text x="48" y="206.6" text-anchor="end">80</text>
+<path class="rule" d="M58 92H836"/><text x="48" y="97" text-anchor="end">100</text>
+<text x="58" y="666" text-anchor="middle">1,000</text>
+<text x="190.1" y="666" text-anchor="middle">3,000</text>
+<text x="334.9" y="666" text-anchor="middle">10,000</text>
+<text x="467.1" y="666" text-anchor="middle">30,000</text>
+<text x="611.9" y="666" text-anchor="middle">100,000</text>
+<text x="744" y="666" text-anchor="middle">300,000</text>
+<text x="401" y="694" text-anchor="middle">Words of text the dictionary was grown from (each step is about three times as much)</text>
+<path class="line" d="M58 548.8L190.1 499.9L334.9 418L467.1 328.1L611.9 240.3L675.2 209.9"/>
+<path class="line" d="M58 552.2L190.1 506.6L334.9 442.2L467.1 361.8L559.3 304.3"/>
+<path class="line" d="M58 534.2L190.1 476.6L334.9 398L467.1 317.8L550.8 268"/>
+<path class="line" d="M58 552.4L190.1 499.8L334.9 434.6L467.1 374.7L611.9 304.1L736.5 245.7"/>
+<path class="line" d="M58 377.6L190.1 311.5L334.9 254.6L409.7 228"/>
+<path class="line" d="M58 559.6L190.1 513.2L334.9 454.8L467.1 392.4L611.9 316.4L648.4 299"/>
+<path class="line" d="M58 582.7L190.1 533.9L334.9 459.4L469 378"/>
+<path class="line" d="M58 428.9L190.1 362.8L334.9 282.6L467.1 214.6L611.9 162.4L726.7 135.7"/>
+<path class="line" d="M58 514.7L190.1 473.5L334.9 413.4L399.1 382.4"/>
+<path class="line" d="M58 414.8L190.1 353.7L334.9 283L467.1 226.9L542.6 199.5"/>
+<path class="line" d="M58 503.1L190.1 436.4L334.9 348.3L467.1 277.4L583.6 223"/>
+<path class="line" d="M58 421.6L190.1 367.1L334.9 302.5L467.1 249.5L592.8 203.7"/>
+<path class="line" d="M58 503.3L190.1 439.5L334.9 375.5L398 340.7"/>
+<path class="line" d="M58 513.8L190.1 449.5L334.9 374.6L375.5 350.7"/>
+<path class="line" d="M58 590.1L190.1 511.3L251.9 469.7"/>
+<path class="line" d="M58 561.8L190.1 513.8L334.9 451.3L466.4 376.2"/>
+<path class="line" d="M58 572.4L190.1 511L334.9 420.7L388.5 388"/>
+<path class="line" d="M58 450.7L190.1 376.9L334.9 291.6L440.1 233.4"/>
+<path class="line" d="M58 413.2L190.1 340.8L334.9 264.6L417.7 227.1"/>
+<path class="lead" d="M542.6 199.5L562.6 187.5"/>
+<path class="lead" d="M409.7 228L429.7 216"/>
+<path class="lead" d="M388.5 388L408.5 397"/>
+<path class="lead" d="M469 378L489 396"/>
+<path class="lead" d="M375.5 350.7L395.5 323.7"/>
+<path class="lead" d="M399.1 382.4L419.1 358.4"/>
+<path class="lead" d="M417.7 227.1L437.7 251.10000000000002"/>
+<circle class="end" cx="559.3" cy="304.3" r="5"/>
+<circle class="end" cx="440.1" cy="233.4" r="5"/>
+<circle class="end" cx="648.4" cy="299" r="5"/>
+<circle class="end" cx="542.6" cy="199.5" r="5"/>
+<circle class="end" cx="736.5" cy="245.7" r="5"/>
+<circle class="end" cx="409.7" cy="228" r="5"/>
+<circle class="end" cx="398" cy="340.7" r="5"/>
+<circle class="end" cx="550.8" cy="268" r="5"/>
+<circle class="end" cx="466.4" cy="376.2" r="5"/>
+<circle class="end" cx="726.7" cy="135.7" r="5"/>
+<circle class="end" cx="388.5" cy="388" r="5"/>
+<circle class="end" cx="469" cy="378" r="5"/>
+<circle class="end" cx="375.5" cy="350.7" r="5"/>
+<circle class="end" cx="251.9" cy="469.7" r="5"/>
+<circle class="end" cx="399.1" cy="382.4" r="5"/>
+<circle class="end" cx="675.2" cy="209.9" r="5"/>
+<circle class="end" cx="417.7" cy="227.1" r="5"/>
+<circle class="end" cx="592.8" cy="203.7" r="5"/>
+<circle class="end" cx="583.6" cy="223" r="5"/>
+<text class="name" x="570.3" y="309.3">Armenian</text>
+<text class="name" x="451.1" y="238.4">Welsh</text>
+<text class="name" x="659.4" y="304">Finnish</text>
+<text class="name" x="564.6" y="192.5">Icelandic</text>
+<text class="name" x="747.5" y="250.7">Estonian</text>
+<text class="name" x="431.7" y="221">Faroese</text>
+<text class="name" x="409" y="345.7">Maltese</text>
+<text class="name" x="561.8" y="273">Basque</text>
+<text class="name" x="477.4" y="381.2">Turkish</text>
+<text class="name" x="737.7" y="140.7">Hindi</text>
+<text class="name" x="410.5" y="402">Uyghur</text>
+<text class="name" x="491" y="401">Georgian</text>
+<text class="name" x="397.5" y="328.7">Northern Sami</text>
+<text class="name" x="262.9" y="474.7">Tamil</text>
+<text class="name" x="421.1" y="363.4">Hungarian</text>
+<text class="name" x="686.2" y="214.9">Arabic</text>
+<text class="name" x="439.7" y="256.1">Wolof</text>
+<text class="name" x="603.8" y="211.7">Irish</text>
+<text class="name" x="594.6" y="231">Indonesian</text>
+</svg>

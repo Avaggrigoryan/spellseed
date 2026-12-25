@@ -66,7 +66,7 @@ describe('teach', () => {
   it('adds forms to what was taught before, and does not take them for granted elsewhere', () => {
     const p = project();
     const { pattern } = teach(p, 'ev', ['evler', 'evde']);
-    addMembers(p, pattern, [{ word: 'göl', seen: [], forms: [], score: 1 }], ['kitap']);
+    addMembers(p, pattern, { chosen: [], bulk: ['göl'], refused: ['kitap'] });
     const again = teach(p, 'ev', ['evler', 'evden']);
     expect(again.isNew).toBe(false);
     expect(p.patterns).toHaveLength(1);
@@ -82,8 +82,8 @@ describe('teach', () => {
   it('moves a word that was accepted before out when it is refused', () => {
     const p = project();
     const { pattern } = teach(p, 'ev', ['evler']);
-    const next = addMembers(p, pattern, [{ word: 'et', seen: [], forms: [], score: 1 }], []);
-    expect(addMembers(p, next, [], ['et']).members.map(({ word, verdict }) => [word, verdict])).toEqual([['ev', 'yes'], ['et', 'no']]);
+    const next = addMembers(p, pattern, { chosen: [], bulk: ['et'], refused: [] });
+    expect(addMembers(p, next, { chosen: [], bulk: [], refused: ['et'] }).members.map(({ word, verdict }) => [word, verdict])).toEqual([['ev', 'yes'], ['et', 'no']]);
   });
 
   it('does not offer refused words again', () => {
@@ -92,7 +92,7 @@ describe('teach', () => {
     const { pattern } = teach(p, 'ev', ['evler']);
     const words = () => findCandidates(p.patterns[0]!, new View(p).lexicon, { casing: 'default' }).map(({ word }) => word);
     expect(words()).toContain('kol');
-    addMembers(p, pattern, [], ['kol']);
+    addMembers(p, pattern, { chosen: [], bulk: [], refused: ['kol'] });
     expect(words()).not.toContain('kol');
   });
 });

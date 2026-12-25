@@ -82,7 +82,7 @@ export class Terminal {
   constructor(stream: Stream, env: Record<string, string | undefined>) {
     this.#stream = stream;
     this.#styled = stream.isTTY === true && !env['NO_COLOR'] && env['TERM'] !== 'dumb';
-    this.width = Math.max(20, Math.min(WIDEST, stream.isTTY ? (stream.columns ?? USUAL) : USUAL));
+    this.width = Math.max(20, Math.min(WIDEST, stream.isTTY ? (stream.columns || USUAL) : USUAL));
   }
 
   bold(text: string): string {

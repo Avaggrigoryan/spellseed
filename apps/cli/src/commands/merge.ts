@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { isProjectPath, mergeProjects, ProjectError, type MergeConflict, type Project } from '@spellseed/core';
+import { isProjectPath, mergeProjects, openDifferences, ProjectError, type MergeConflict, type Project } from '@spellseed/core';
 import type { Arguments, Command, Outcome } from '../command.ts';
 import { CliError, FINE, PROBLEM_FOUND, UsageError } from '../errors.ts';
 import { locate, look } from '../files/paths.ts';
@@ -8,7 +8,7 @@ import { readBytes } from '../files/read.ts';
 import { writeFileSafely } from '../files/write.ts';
 import { conflictInWords, mergeFile, type MergedFile } from '../project/merge-file.ts';
 import type { Surroundings } from '../surroundings.ts';
-import { count, harmless, number, type Terminal } from '../terminal.ts';
+import { count, harmless, number, quoted, type Terminal } from '../terminal.ts';
 
 interface Sides<T> {
   base: T | undefined;
@@ -52,7 +52,7 @@ function mergeWhole(names: Sides<string>, args: Arguments, around: Surroundings)
 
   let merged: { project: Project; conflicts: MergeConflict[] };
   try {
-    merged = mergeProjects(ours.project, theirs.project, base);
+    merged = mergeProjects(ours.project, theirs.project, base, args.has('path') ? {} : { b: path.basename(names.theirs) });
   } catch (error) {
     throw complaint(error);
   }
@@ -62,17 +62,25 @@ function mergeWhole(names: Sides<string>, args: Arguments, around: Surroundings)
 
   const before = { words: ours.project.decisions.size, endings: ours.project.patterns.length, texts: ours.project.sources.length };
   const now = { words: project.decisions.size, endings: project.patterns.length, texts: project.sources.length };
+  const toSettle = openDifferences(project).length;
+  // Git calls the file by a name that is gone in a moment.
+  const shown = args.text('path') ?? out;
   return {
     exitCode: conflicts.length > 0 ? PROBLEM_FOUND : FINE,
-    data: { out, conflicts, before, now },
+    data: { out, conflicts, before, now, toSettle },
     print(terminal) {
-      terminal.line(`Merged ${names.theirs} into ${out}`);
+      terminal.line(args.has('path') ? `Merged ${shown}` : `Merged ${names.theirs} into ${out}`);
       terminal.table([
         [number(now.words), `answers about words, before ${number(before.words)}`],
         [number(now.endings), `words with endings taught, before ${number(before.endings)}`],
         [number(now.texts), `texts, before ${number(before.texts)}`],
       ], [{ right: true }]);
       printConflicts(terminal, conflicts, []);
+      if (toSettle > 0) {
+        terminal.line();
+        terminal.line(`${count(toSettle, 'question')} to settle:`);
+        terminal.line(`  spellseed settle ${quoted(shown)}`);
+      }
       if (base === undefined) {
         terminal.line();
         terminal.text('There was no common version to compare with, so nothing that only one copy has was taken out.');
@@ -127,7 +135,7 @@ export const mergeCommand: Command = {
   about: [
     'Takes over the texts, answers and endings that the other copy has. The result goes into <ours>, unless you name another place with --out.',
     'Without <base> nothing gets lost that either copy has. With <base>, the last version that both copies had in common, things that were taken out in one copy stay out.',
-    'Where one copy says yes to a word and the other no, the word is left open with a note, and the command ends with exit code 1. Everything else is merged all the same.',
+    'Where one copy says yes to a word and the other no, the question is left open with both answers, and the command ends with exit code 1. Everything else is merged all the same. Then settle what is open with: spellseed settle <project>',
     'With --path it merges a single file of a project folder. That is how git uses it: docs/CLI.md has the setup for teams.',
   ],
   options: [

@@ -6,6 +6,7 @@ import { isProjectPath } from '@spellseed/core';
 import { CliError } from '../errors.ts';
 import { explainFileError, mayBeLocked } from './errors.ts';
 import { look } from './paths.ts';
+import { pause } from './pause.ts';
 
 /**
  * Writing without ever leaving half a file or half a project behind. A single file is written under another
@@ -20,8 +21,6 @@ const PLAN = 'plan.json';
 /** Virus scanners and search indexes on Windows hold on to a new file for a moment. */
 const TRIES = 10;
 const PAUSE = 60;
-
-const pause = (milliseconds: number): void => void Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 
 function patiently(platform: NodeJS.Platform, action: () => void): void {
   for (let attempt = 1; ; attempt++) {

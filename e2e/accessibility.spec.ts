@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { openDisagreeing } from './disagreeing.ts';
 import { expect, goToPlace, openExample, switchLanguage, test } from './support.ts';
+import { everyRepair } from './troubled-dictionaries.ts';
+import { openLetterDetails, openTroubledLetters, openTroubledTexts } from './troubled-texts.ts';
+import { everyState } from './words-and-endings.ts';
 
 /** axe brings its own, newer copy of Playwright's types. */
 type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
@@ -54,6 +57,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await check(page, 'in Arabic');
     });
 
+    test('all there is in Words and Endings', async ({ page }) => {
+      test.slow();
+      await openExample(page);
+      await everyState(page, (state) => check(page, state));
+    });
+
     test('settling differences', async ({ page }) => {
       await openDisagreeing(page);
       for (let settled = 0; settled < 6; settled++) {
@@ -63,6 +72,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
       }
       await expect(page.getByRole('heading', { name: 'Everything is settled' })).toBeVisible();
       await check(page, 'differences, all settled');
+    });
+
+    test('repairing a dictionary', async ({ page }) => {
+      await everyRepair(page, (state) => check(page, state));
+    });
+
+    test('texts and letters with everything there is to say about them', async ({ page }) => {
+      await openTroubledTexts(page);
+      await check(page, 'texts');
+      const dialog = page.getByRole('dialog');
+      for (const button of ['Edit details of “mix”', 'Paste text', 'Open it as a list of words']) {
+        await page.getByRole('button', { name: button }).first().click();
+        await expect(dialog.getByRole('button', { name: /^(Save|Add this text|Accept \d+ words?)$/ })).toBeVisible();
+        await check(page, button);
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+      }
+      await openTroubledLetters(page);
+      await openLetterDetails(page);
+      await check(page, 'letters');
     });
 
     test('trying words, and taking the dictionary home', async ({ page }) => {
@@ -120,4 +149,13 @@ test('things to press are large enough for a finger', async ({ page }) => {
   expect(await small(), 'home').toEqual([]);
   await openDisagreeing(page);
   expect(await small(), 'differences').toEqual([]);
+  await everyRepair(page, async (state) => expect(await small(), state).toEqual([]));
+  await page.goto('./');
+  await openExample(page);
+  await everyState(page, async (state) => expect(await small(), state).toEqual([]));
+  await openTroubledTexts(page);
+  expect(await small(), 'texts').toEqual([]);
+  await openTroubledLetters(page);
+  await openLetterDetails(page);
+  expect(await small(), 'letters').toEqual([]);
 });

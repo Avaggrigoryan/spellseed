@@ -1,5 +1,5 @@
 import {
-  derivePattern, irregularForms, makeId, type FormOp, type Pattern, type PatternCandidate, type PatternMember, type Project,
+  derivePattern, irregularForms, makeId, type FormOp, type Pattern, type PatternMember, type Project,
 } from '@spellseed/core';
 
 const same = (a: FormOp, b: FormOp): boolean =>
@@ -36,11 +36,21 @@ export function teach(project: Project, base: string, forms: string[]): Taught {
   return { pattern, irregular: irregularForms(pattern), isNew: false };
 }
 
-/** Adds words to a pattern that were accepted together, and those that were looked at and left out. */
-export function addMembers(project: Project, pattern: Pattern, accepted: readonly PatternCandidate[], refused: readonly string[]): Pattern {
+export interface MemberAnswers {
+  /** Words named one by one. */
+  chosen: readonly string[];
+  /** Words accepted together. */
+  bulk: readonly string[];
+  refused: readonly string[];
+}
+
+/** Writes down which words take the endings of a pattern and which do not. A new answer replaces an earlier one. */
+export function addMembers(project: Project, pattern: Pattern, { chosen, bulk, refused }: MemberAnswers): Pattern {
+  const answered = new Set([...chosen, ...bulk, ...refused]);
   const members: PatternMember[] = [
-    ...pattern.members.filter(({ word }) => !refused.includes(word)),
-    ...accepted.map(({ word }): PatternMember => ({ word, verdict: 'yes', except: [], via: 'bulk' })),
+    ...pattern.members.filter(({ word }) => !answered.has(word)),
+    ...chosen.map((word): PatternMember => ({ word, verdict: 'yes', except: [] })),
+    ...bulk.map((word): PatternMember => ({ word, verdict: 'yes', except: [], via: 'bulk' })),
     ...refused.map((word): PatternMember => ({ word, verdict: 'no', except: [] })),
   ];
   const next = { ...pattern, members };

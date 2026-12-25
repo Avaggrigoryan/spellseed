@@ -1,3 +1,4 @@
+import { shuffled } from './chance.ts';
 import type { LanguageResult } from './experiments.ts';
 import { amount } from './wording.ts';
 
@@ -68,11 +69,26 @@ interface Label extends Point {
 const LINE_HEIGHT = 17;
 const LETTER_WIDTH = 8;
 
+/** Who is placed first gets the best place, so many orders are tried. */
+const ORDERS = 500;
+
 /**
  * Puts each name to the right of its line's end, or as near to that as there is room: names must not
- * lie on one another or on the end of another line.
+ * lie on one another or on the end of another line, and their leaders should not run through names.
  */
 export function placeLabels(ends: readonly (Point & { name: string })[]): Label[] {
+  const fromAbove = [...ends].sort((a, b) => a.y - b.y);
+  let best: Label[] = [];
+  let least = Infinity;
+  for (let order = 0; order < ORDERS; order++) {
+    const placed = placeInOrder(order === 0 ? fromAbove : shuffled(fromAbove, order));
+    const trouble = troubleWith(placed);
+    if (trouble < least) [best, least] = [placed, trouble];
+  }
+  return best;
+}
+
+function placeInOrder(ends: readonly (Point & { name: string })[]): Label[] {
   const placed: Label[] = [];
   const isFree = (name: string, labelX: number, labelY: number, own: Point): boolean => {
     const width = name.length * LETTER_WIDTH;
@@ -83,10 +99,22 @@ export function placeLabels(ends: readonly (Point & { name: string })[]): Label[
       || end.x < labelX - 8 || end.x > labelX + width + 8 || end.y < labelY - LINE_HEIGHT || end.y > labelY + 9);
   };
   const shifts = [0, ...Array.from({ length: 40 }, (_, i) => [-3 * (i + 1), 3 * (i + 1)]).flat()];
-  for (const end of [...ends].sort((a, b) => a.y - b.y)) {
+  for (const end of ends) {
     const shift = shifts.find((dy) => isFree(end.name, end.x + (Math.abs(dy) > 6 ? 22 : 11), end.y + 5 + dy, end)) ?? 0;
     const moved = Math.abs(shift) > 6;
     placed.push({ ...end, labelX: tenth(end.x + (moved ? 22 : 11)), labelY: tenth(end.y + 5 + shift), moved });
   }
   return placed;
+}
+
+/** How far the names are from their lines. A leader that runs through another name is worse than any distance. */
+function troubleWith(labels: readonly Label[]): number {
+  return labels.reduce((sum, label) => {
+    const far = label.labelY - label.y - 5;
+    const crossed = label.moved ? labels.filter((other) => other !== label && [0.25, 0.5, 0.75, 1].some((part) => {
+      const [x, y] = [label.x + part * (label.labelX - label.x), label.y + part * (label.labelY - 5 - label.y)];
+      return x > other.labelX - 2 && x < other.labelX + other.name.length * LETTER_WIDTH && y > other.labelY - 13 && y < other.labelY + 4;
+    })).length : 0;
+    return sum + far ** 2 + crossed * 10_000;
+  }, 0);
 }

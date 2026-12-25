@@ -60,6 +60,8 @@ both dictionaries are tried on the same drawn texts, so that only the difference
 
 **What the benchmark has changed.** On the training parts, the forecast for twice as much text turned out too low in all
 languages, and its formula was changed before the test parts were opened. Nothing else in the program was fitted to these texts.
+After the first run on the test parts, some sentences in the results were written more clearly. No text, setting or way of
+counting was changed.
 
 **Two checks on ourselves.** Known words are counted twice, by the program and by the benchmark, and the run stops when the two
 differ. And the grown dictionaries are tried in real Hunspell as well as in our own checker.
@@ -76,6 +78,13 @@ differ. And the grown dictionaries are tried in real Hunspell as well as in our 
   they hear, and machines that read old books make their own mistakes.
 - **These are not the languages Spellseed was made for.** A language with a treebank already has linguists and
   usually a newspaper. We know of no better text that everybody can download and that somebody else has divided into parts.
+
+## The tests of the benchmark
+
+    npx vitest run bench/test
+
+They need no network. They check the counting, the planted mistakes and the simulated people, and that the page and the
+figure belong to `results.json`.
 
 ## Adding a language
 

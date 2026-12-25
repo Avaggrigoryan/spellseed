@@ -1,7 +1,7 @@
 import { newSource, type Decision, type Project, type ReportCard } from '@spellseed/core';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { curvePoints, ofHundred, scaleFor } from '../src/screens/project/try/numbers.ts';
+import { curvePoints, scaleFor } from '../src/screens/project/try/numbers.ts';
 import { tryCalls } from '../src/worker/calls/try.ts';
 import type { Context } from '../src/worker/context.ts';
 import { createViews } from '../src/worker/view.ts';
@@ -104,10 +104,6 @@ describe('measuring', () => {
 });
 
 describe('the numbers on the screen', () => {
-  it('never says 100 of 100 when something was missed', () => {
-    expect([0, 0.004, 0.5, 0.934, 0.995, 0.9999, 1].map(ofHundred)).toEqual([0, 0, 50, 93, 99, 99, 100]);
-  });
-
   it('puts the estimate at twice the words', () => {
     const report = { curve: [{ words: 100, running: 0.5 }, { words: 800, running: 0.8 }], forecastDouble: 0.9 } as ReportCard;
     expect(curvePoints(report)).toEqual([

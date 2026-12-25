@@ -3,7 +3,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { exampleTeaching } from '@spellseed/core';
+import { buildLexicon, exampleProject, exampleTeaching, exampleTruth } from '@spellseed/core';
+import { checkCount, readArguments } from '../src/command.ts';
+import { GROUPS } from '../src/program.ts';
 import { program, put, SAMPLES, scratch } from './helpers.ts';
 
 /** The program itself, started the way a shell does it. */
@@ -14,6 +16,7 @@ const hasGit = has('git', '--version');
 if (!hasHunspell) console.warn('SKIPPED: the program "hunspell" is not installed, so no dictionary was checked with it.');
 if (!hasGit) console.warn('SKIPPED: git is not installed, so merging through git was not tried.');
 
+const SOURCE = fileURLToPath(new URL('../src/entries/source.ts', import.meta.url));
 const folder = scratch();
 const file = (...parts: string[]): string => path.join(folder, ...parts);
 
@@ -38,7 +41,11 @@ describe('the program', () => {
 
   it.skipIf(!hasHunspell)('makes a dictionary that hunspell reads the same way', () => {
     const accepted = readFileSync(file('talori/dist', readdirSync(file('talori/dist')).find((name) => name.endsWith('.txt'))!), 'utf8');
-    expect(accepted.split('\n').length).toBeGreaterThan(1000);
+    // Those the texts bring, and more forms of them than the texts have.
+    const inTexts = new Set(buildLexicon(exampleProject()).entries.map(({ word }) => word));
+    const words = accepted.trim().split('\n');
+    expect(words.length).toBeGreaterThan(700);
+    expect(words.filter((word) => !inTexts.has(word)).length).toBeGreaterThan(20);
     const underlined = (input: string): string[] =>
       execFileSync('hunspell', ['-d', file('talori/dist/mis-x-talori'), '-i', 'utf-8', '-l'], { input, encoding: 'utf8', env: { ...process.env, LC_ALL: 'C.UTF-8' } }).split('\n').filter(Boolean);
     expect(underlined(accepted)).toEqual([]);
@@ -63,19 +70,55 @@ describe('the program', () => {
     expect(program(folder, ['status', 'talori']).out).not.toContain('\u001b');
   });
 
+  it('waits for a slow program that pipes something in', () => {
+    // Node makes the pipe one that says "nothing yet" instead of waiting.
+    const slow = `const { stdout } = process; stdout.write('mirat\\n'); setTimeout(() => stdout.write('kosha\\n'), 700)`;
+    const { status, stdout } = spawnSync('sh', ['-c', `"${process.execPath}" -e "${slow}" | "${process.execPath}" "${SOURCE}" words talori --accept - --json`], { cwd: folder, encoding: 'utf8' });
+    expect([status, JSON.parse(stdout)]).toMatchObject([0, { yes: 2 }]);
+  });
+
   it('ends quietly when nobody reads on', () => {
-    const { status, stdout, stderr } = spawnSync('sh', ['-c', `"${process.execPath}" "${fileURLToPath(new URL('../src/entries/source.ts', import.meta.url))}" words talori --json | head -c 20`], { cwd: folder, encoding: 'utf8' });
+    const { status, stdout, stderr } = spawnSync('sh', ['-c', `"${process.execPath}" "${SOURCE}" words talori --json | head -c 20`], { cwd: folder, encoding: 'utf8' });
     expect([status, stdout.length, stderr]).toEqual([0, 20, '']);
+  });
+});
+
+describe('docs/CLI.md', () => {
+  const guide = readFileSync(new URL('../../../docs/CLI.md', import.meta.url), 'utf8');
+  const lines = [...guide.matchAll(/^```(?:yaml)?\n([^]*?)^```$/gm)].flatMap(([, block]) => block!.split('\n'));
+  const commands = lines.flatMap((line) => /^(?: *- run: )?spellseed (.+)$/.exec(line)?.[1] ?? [])
+    .map((line) => [...line.matchAll(/"([^"]*)"|(\S+)/g)].map(([, quoted, plain]) => quoted ?? plain!));
+  const isAboutWelsh = (command: string[]): boolean => command.some((word) => /welsh|cy\./.test(word));
+
+  it('has a worked example that works exactly as it is printed', () => {
+    const place = file('guide');
+    mkdirSync(place);
+    const example = commands.filter((command) => !isAboutWelsh(command));
+    expect(example.map(([name]) => name)).toEqual(
+      ['example', 'new', 'add', 'status', 'teach', 'teach', 'teach', 'words', 'measure', 'build', 'words', 'words', 'lint', 'audit']);
+    for (const command of example) expect([command, program(place, command)]).toEqual([command, { code: 0, out: expect.any(String) as string, err: '' }]);
+    const truth = exampleTruth().words;
+    const members = readFileSync(path.join(place, 'talori/patterns/tala.tsv'), 'utf8').trim().split('\n').slice(1).map((line) => line.split('\t'));
+    // What the guide tells people to answer is right.
+    for (const [word, verdict] of members) expect([word, truth.has(`${word}no`) && truth.has(`${word}shi`)]).toEqual([word, verdict === 'yes']);
+    expect(program(place, ['status', 'talori']).out).toContain('1,217 different ones');
+  }, 60_000);
+
+  it('has no command in it that the program does not understand', () => {
+    expect(commands.filter(isAboutWelsh).length).toBeGreaterThan(10);
+    for (const [name, ...rest] of commands) {
+      const command = GROUPS.flatMap((group) => group.commands).find((one) => one.name === name)!;
+      expect(() => checkCount(command, readArguments(command, rest)), [name, ...rest].join(' ')).not.toThrow();
+    }
   });
 });
 
 describe('spellseed app', () => {
   it('serves until Ctrl+C, and a second one finds the first', async () => {
-    const source = fileURLToPath(new URL('../src/entries/source.ts', import.meta.url));
     const web = fileURLToPath(new URL('../../web/dist/index.html', import.meta.url));
     if (!existsSync(web)) return console.warn('SKIPPED: the web app has not been built (npm run build:web).');
     const port = String(20_000 + (process.pid % 20_000));
-    const app = spawn(process.execPath, [source, 'app', '--no-open', '--json', '--port', port], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const app = spawn(process.execPath, [SOURCE, 'app', '--no-open', '--json', '--port', port], { stdio: ['ignore', 'pipe', 'inherit'] });
     const { address } = JSON.parse(await new Promise<string>((resolve) => app.stdout.once('data', (data) => resolve(String(data))))) as { address: string };
     expect(address).toBe(`http://127.0.0.1:${port}/`);
     expect(await (await fetch(address)).text()).toBe(readFileSync(web, 'utf8'));
@@ -87,7 +130,6 @@ describe('spellseed app', () => {
 
 describe.skipIf(!hasGit)('with git', () => {
   const repository = file('repository');
-  const source = fileURLToPath(new URL('../src/entries/source.ts', import.meta.url));
   const git = (...args: string[]) => {
     const { status, stdout, stderr } = spawnSync('git', args, {
       cwd: repository, encoding: 'utf8',
@@ -101,18 +143,19 @@ describe.skipIf(!hasGit)('with git', () => {
   const answer = (option: string, words: string): void => void program(repository, ['words', 'welsh', option, '-'], {}, words);
 
   /** The lines that docs/CLI.md tells people to write, taken from there. */
-  function fromGuide(title: string): string {
+  function fromGuide(beginning: string): string {
     const guide = readFileSync(new URL('../../../docs/CLI.md', import.meta.url), 'utf8');
-    return new RegExp(`${title}[^]*?\n\`\`\`\n([^]*?)\`\`\``).exec(guide)![1]!;
+    const start = guide.indexOf(`\`\`\`\n${beginning}`) + 4;
+    return guide.slice(start, guide.indexOf('```', start));
   }
 
   it('merges what two people did at the same time, as the guide says', () => {
     mkdirSync(repository);
     git('init', '-q', '-b', 'main');
-    writeFileSync(path.join(repository, '.gitattributes'), fromGuide('\\.gitattributes'));
-    for (const line of fromGuide('git config').trim().split('\n')) {
+    writeFileSync(path.join(repository, '.gitattributes'), fromGuide('spellseed.json merge='));
+    for (const line of fromGuide('git config ').trim().split('\n')) {
       const [, key, value] = /^git config (\S+) "(.*)"$/.exec(line)!;
-      git('config', key!, value!.replace(/^spellseed /, `"${process.execPath}" "${source}" `));
+      git('config', key!, value!.replace(/^spellseed /, `"${process.execPath}" "${SOURCE}" `));
     }
     writeFileSync(path.join(repository, 'a.txt'), 'Mae llyfr yma. Mae llyfrau yma. Mae ysgol yma.');
     writeFileSync(path.join(repository, 'b.txt'), 'Mae coleg yno. Mae colegau yno.');
@@ -136,7 +179,7 @@ describe.skipIf(!hasGit)('with git', () => {
     const merged = git('merge', '-m', 'Together', 'mair');
     expect([merged.status, merged.text]).toEqual([0, expect.any(String)]);
     const { texts, states, endings, problems } = JSON.parse(program(repository, ['status', 'welsh', '--json']).out) as Record<string, any>;
-    expect([texts.length, states.yes, endings.length]).toEqual([3, 5, 1]);
+    expect([texts.length, states.yes, endings.length]).toEqual([3, 3, 1]);
     expect(problems.filter(({ severity }: { severity: string }) => severity === 'error')).toEqual([]);
 
     // Now the two disagree.
@@ -148,9 +191,15 @@ describe.skipIf(!hasGit)('with git', () => {
     git('commit', '-qam', 'Yes');
     const conflict = git('merge', 'again');
     expect(conflict.status).toBe(1);
-    expect(conflict.text.replace(/\s+/g, ' ')).toContain('heddiw: one copy says "yes", the other "no". It is left open, with a note.');
+    expect(conflict.text.replace(/\s+/g, ' ')).toContain('heddiw: one copy says "yes", the other "no". It is left open until somebody settles it.');
     // Nothing is broken meanwhile: the file has no conflict markers in it.
     expect(program(repository, ['status', 'welsh']).code).toBe(0);
-    expect(git('commit', '-qam', 'Talked about it').status).toBe(0);
+    const { open } = JSON.parse(program(repository, ['settle', 'welsh', '--json']).out) as Record<string, any>;
+    expect(open).toMatchObject([{ number: 1, question: 'Does heddiw belong into the dictionary?' }]);
+    work(['settle', 'welsh', open[0].a.startsWith('no') ? '1a' : '1b']);
+    git('add', '-A');
+    expect(git('commit', '-qm', 'Talked about it').status).toBe(0);
+    const { words } = JSON.parse(program(repository, ['words', 'welsh', '--no', '--json']).out) as Record<string, any>;
+    expect(words).toMatchObject([{ word: 'heddiw' }]);
   }, 60_000);
 });

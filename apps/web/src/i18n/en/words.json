@@ -88,6 +88,7 @@
   "ruleNumber": "Accept words without asking from this many occurrences",
   "ruleOn": "Accept frequent words without asking",
   "ruleCount": { "one": "{count} word got in this way. Nobody has checked it.", "other": "{count} words got in this way. Nobody has checked them." },
+  "ruleNone": "No word in your texts got in this way so far.",
   "ruleHonest": "A mistake that was made often enough gets in as well.",
   "ruleShow": { "one": "Show this word", "other": "Show these {count} words" },
   "ruleOff": "Every word waits for your answer, however often it occurs.",

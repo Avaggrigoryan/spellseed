@@ -171,7 +171,7 @@ export function OneByOne({ project }: { project: Project }) {
           </div>
           <KeyList />
         </>
-      ) : next.busy.value ? (
+      ) : next.busy.value || !review.hasReceived(counts.cards) ? (
         <Progress label={t('words.reading')} />
       ) : (
         <Finished

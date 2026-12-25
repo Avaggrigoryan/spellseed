@@ -1,4 +1,4 @@
-import { isDraft, leadingScript, reportToJson, scriptCounts, type Project, type ReportCard } from '@spellseed/core';
+import { inHundred, isDraft, leadingScript, reportToJson, scriptCounts, type Project, type ReportCard } from '@spellseed/core';
 import { licenceOf, licenceText } from './licences.ts';
 import type { PackageInput } from './types.ts';
 
@@ -65,11 +65,7 @@ export function scriptOfDictionary(dic: string): string {
   return leadingScript(counts) ?? 'Latn';
 }
 
-/** "94 of 100", never "100 of 100" when something was missed. */
-function ofHundred(share: number): string {
-  const rounded = Math.round(share * 100);
-  return `${rounded === 100 && share < 1 ? 99 : rounded} of 100`;
-}
+const ofHundred = (share: number): string => `${inHundred(share)} of 100`;
 
 export const DRAFT_NOTICE = 'DRAFT. This dictionary is not finished. It will underline many words that are written correctly.';
 
@@ -85,7 +81,10 @@ export function reportInWords(report: ReportCard | null): string[] {
   return [
     `In text it has never seen, it knows about ${ofHundred(report.running.value)} words.`,
     `On a page of 250 words it underlines ${alarms < 1 ? 'fewer than one correct word' : alarms === 1 ? 'about 1 correct word' : `about ${alarms} correct words`}.`,
-    `It notices about ${ofHundred(report.typosCaught)} one-letter typing mistakes.`,
+    // Exactly 0 means that there was no word to try a mistake in.
+    report.typosCaught === 0
+      ? 'It cannot be said yet how many typing mistakes it notices, because it knows no word of four letters or more.'
+      : `It notices about ${ofHundred(report.typosCaught)} one-letter typing mistakes.`,
     `Measured on ${report.textWords} words of text.`,
   ];
 }

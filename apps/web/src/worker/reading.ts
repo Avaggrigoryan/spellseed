@@ -67,6 +67,15 @@ export function readText(
   });
 }
 
+/** The text of a file that belongs to no project. */
+export function readPlainText({ name, bytes, encoding }: { name: string; bytes: Uint8Array; encoding?: string | undefined }): { text: string } | NeedsEncoding | { problem: ReadProblem } {
+  return attempt(name, bytes, () => {
+    const file = importFile(name, bytes, encoding === undefined ? {} : { encoding });
+    if (file.needsEncoding) return { previews: file.previews };
+    return /\p{L}/u.test(file.text) ? { text: file.text } : { problem: 'no-letters' as const };
+  });
+}
+
 const LEAST_LINES = 50;
 
 function looksLikeList(text: string): boolean {

@@ -172,9 +172,23 @@ describe('teach', () => {
     expect(accepted.accepted).toEqual(words.slice(1));
     expect((await data(folder, ['build', 'endings', '--format', 'hunspell'])).dictionary.accepts).toBeGreaterThan(before);
     expect(read('endings/patterns/tala.tsv')).toMatch(new RegExp(`^${words[0]}\tno`, 'm'));
-    // More words look similar now, and they are what comes next.
-    expect(accepted.next.length).toBeGreaterThan(0);
+    // Words that nobody looked at are no evidence that still others are similar.
+    expect(accepted.next).toEqual([]);
     expect((await data(folder, args)).similar).toEqual(accepted.next);
+  });
+
+  it('takes answers about the words it is not sure about, and learns from them', async () => {
+    await cli(folder, ['example', 'unsure']);
+    const [, hevi] = exampleTeaching;
+    const { out } = await cli(folder, ['teach', 'unsure', hevi!.base, ...hevi!.forms]);
+    expect(out).toMatch(/words the program is not sure about, here are 12\n {2}kuperi /);
+    const result = await data(folder, ['teach', 'unsure', 'hevi', '--also', 'nuri,poti', '--also', 'kuperi', '--except', 'tala,manomi']);
+    expect(result.accepted).toEqual(['nuri', 'poti', 'kuperi']);
+    expect(read('unsure/patterns/hevi.tsv').split('\n').filter((line) => !line.startsWith('hevi')).map((line) => line.split('\t').slice(0, 2).join(' ')))
+      .toEqual(['word verdict', 'kuperi yes', 'manomi no', 'nuri yes', 'poti yes', 'tala no', '']);
+    const offered = [...result.next, ...result.unsure].map(({ word }: { word: string }) => word);
+    for (const word of ['nuri', 'poti', 'kuperi', 'tala', 'manomi']) expect(offered).not.toContain(word);
+    expect((await cli(folder, ['teach', 'unsure', 'hevi', '--also', 'nuri', '--except', 'nuri'])).code).toBe(2);
   });
 
   it('suggests endings without a word, and forgets on request', async () => {
@@ -340,13 +354,47 @@ describe('merge and copy', () => {
     await cli(folder, ['teach', 'sian', 'hevi', 'hevimi']);
     const { code, out } = await cli(folder, ['merge', 'start.spellseed', 'mair', 'sian', '--out', 'both.spellseed']);
     expect(code).toBe(1);
-    expect(out.replace(/\s+/g, ' ')).toContain('goshi: one copy says "yes", the other "no". It is left open, with a note.');
+    expect(out.replace(/\s+/g, ' ')).toContain('goshi: one copy says "yes", the other "no". It is left open until somebody settles it.');
     const both = unpackProject(readFileSync(file('both.spellseed')));
     expect([both.decisions.get('vordi')?.verdict, both.decisions.get('goshi')?.verdict, both.patterns.map(({ id }) => id)]).toEqual(['yes', 'later', ['hevi']]);
     expect(read('mair/words.tsv')).toMatch(/^goshi\tyes/m);
     // Two copies without a common version, and the result goes into the first.
     expect((await cli(folder, ['merge', 'mair', 'start.spellseed'])).code).toBe(0);
     expect(read('mair/words.tsv')).toMatch(/^goshi\tyes/m);
+  });
+
+  it('keeps what people disagree about until somebody settles it', async () => {
+    const open = async (project: string) => (await data(folder, ['settle', project])).open as { a: string; b: string }[];
+    expect(await data(folder, ['status', 'both.spellseed'])).toMatchObject({ toSettle: 1 });
+    expect((await cli(folder, ['status', 'both.spellseed'])).out).toMatch(/spellseed settle both\.spellseed +1 question/);
+    // The copy that was merged into comes first, and the other one is called by its name.
+    expect(await open('both.spellseed')).toMatchObject([{ number: 1, a: 'yes (2026-03-01)', b: 'no (2026-03-01), from sian' }]);
+    await cli(folder, ['copy', 'both.spellseed', 'kept']);
+    expect(await data(folder, ['settle', 'kept', '1keep'])).toMatchObject({ settled: 1, left: 0 });
+    expect(unpackProject(readFileSync(file('both.spellseed'))).decisions.get('goshi')?.verdict).toBe('later');
+
+    expect((await cli(folder, ['settle', 'both.spellseed', '1b', '--by', 'Ana'])).out).toContain('Nothing is left to settle.');
+    expect(unpackProject(readFileSync(file('both.spellseed'))).decisions.get('goshi')).toMatchObject({ verdict: 'no', by: 'Ana' });
+    // The same copy once more does not ask again.
+    expect((await cli(folder, ['merge', 'both.spellseed', 'mair'])).code).toBe(0);
+    expect(await open('both.spellseed')).toEqual([]);
+  });
+
+  it('settles everything at once, and understands only answers to questions there are', async () => {
+    await cli(folder, ['copy', 'mair', 'a']);
+    for (const [project, title, words] of [['a', 'One', '--accept'], ['b', 'Two', '--reject']] as const) {
+      if (project === 'b') await cli(folder, ['copy', 'a', 'b']);
+      await cli(folder, ['words', project, words, '-'], { stdin: 'kosha\nrestat' });
+      put(folder, `${project}/spellseed.json`, read(project, 'spellseed.json').replace(/"title": "(Talori \(example\)|One)"/, `"title": "${title}"`));
+    }
+    await cli(folder, ['merge', 'a', 'b']);
+    expect((await data(folder, ['settle', 'a'])).open.map(({ a, b }: { a: string; b: string }) => [a, b])).toEqual([
+      ['yes (2026-03-01)', 'no (2026-03-01), from b'], ['yes (2026-03-01)', 'no (2026-03-01), from b'], ['"One"', '"Two", from b'],
+    ]);
+    for (const answers of [['4a'], ['0a'], ['1c'], ['1a', '1b'], ['--all', 'c']]) expect((await cli(folder, ['settle', 'a', ...answers])).code).toBe(2);
+    expect(await data(folder, ['settle', 'a', '2b', '--all', 'a'])).toMatchObject({ settled: 3, left: 0 });
+    expect(JSON.parse(read('a/spellseed.json')).info.title).toBe('One');
+    expect(read('a/words.tsv')).toMatch(/^kosha\tyes[^]*^restat\tno/m);
   });
 
   it('refuses copies of different languages', async () => {

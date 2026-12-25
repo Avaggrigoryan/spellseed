@@ -27,7 +27,14 @@ export function EncodingChoice({ title, language, previews, others, onChoose, on
       <ul class="encoding-samples">
         {previews.map(({ encoding, text }) => (
           <li key={encoding}>
-            <button type="button" class="encoding-sample" onClick={() => onChoose(encoding, forAll.value && others > 0)}>
+            <button
+              type="button"
+              class="encoding-sample"
+              onClick={({ detail }) => {
+                // The second half of a double click would answer for the next file, which is in the same place by then.
+                if (detail < 2) onChoose(encoding, forAll.value && others > 0);
+              }}
+            >
               <UserText language={language} block>
                 {text}
               </UserText>

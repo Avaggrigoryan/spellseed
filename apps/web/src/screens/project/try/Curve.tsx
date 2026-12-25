@@ -1,6 +1,6 @@
-import type { ReportCard } from '@spellseed/core';
+import { inHundred, type ReportCard } from '@spellseed/core';
 import { formatNumber, t } from '../../../i18n/index.ts';
-import { curvePoints, ofHundred, scaleFor, type CurvePoint } from './numbers.ts';
+import { curvePoints, scaleFor, type CurvePoint } from './numbers.ts';
 
 /** How the dictionary got better with every text, and where it is heading. A line of ballpoint on ruled paper. */
 export function Curve({ report }: { report: ReportCard }) {
@@ -14,7 +14,7 @@ export function Curve({ report }: { report: ReportCard }) {
   return (
     <figure class="curve">
       <div class="curve-plot" role="img" aria-label={t('try.curveLabel', {
-        from: ofHundred(first.share), fromWords: formatNumber(first.words), to: ofHundred(last.share), toWords: formatNumber(last.words),
+        from: inHundred(first.share), fromWords: formatNumber(first.words), to: inHundred(last.share), toWords: formatNumber(last.words),
       })}>
         {/* Stretched to the space there is. Lines and dots keep their width all the same. */}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -35,7 +35,7 @@ export function Curve({ report }: { report: ReportCard }) {
             data-place={place}
             style={{ insetInlineStart: `${x(words)}%`, insetBlockStart: `${y(share)}%` }}
           >
-            {formatNumber(ofHundred(share))}
+            {formatNumber(inHundred(share))}
           </span>
         ))}
         <span class="curve-words" style={{ insetInlineStart: `${x(last.words)}%` }}>
@@ -57,7 +57,7 @@ export function Curve({ report }: { report: ReportCard }) {
               {points.map(({ words, share, isForecast }) => (
                 <tr key={words}>
                   <td class="number">{formatNumber(words)}</td>
-                  <td class="number">{isForecast ? t('try.estimated', { count: ofHundred(share) }) : formatNumber(ofHundred(share))}</td>
+                  <td class="number">{isForecast ? t('try.estimated', { count: inHundred(share) }) : formatNumber(inHundred(share))}</td>
                 </tr>
               ))}
             </tbody>

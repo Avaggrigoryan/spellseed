@@ -1,10 +1,5 @@
 import type { ReportCard } from '@spellseed/core';
 
-/** "94" for "94 of 100". 100 is only ever said when it is true, as in the packages. */
-export function ofHundred(share: number): number {
-  return share < 1 ? Math.min(99, Math.round(share * 100)) : 100;
-}
-
 export interface CurvePoint {
   words: number;
   share: number;

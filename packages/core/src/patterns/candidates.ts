@@ -15,7 +15,8 @@ export interface CandidateOptions {
 /**
  * Words that behave like the pattern's example, most promising first. Each has at least one form in the text
  * besides itself, and none has been answered yet. The score is the estimated chance (0 to 1) that the word
- * belongs to the pattern and all its forms are right; it takes in every answer given so far.
+ * belongs to the pattern and all its forms are right; it takes in every answer given so far. Words that were
+ * accepted together, without looking, are no answers: they would only confirm the guesses that let them in.
  */
 export function findCandidates(
   pattern: Pick<Pattern, 'ops' | 'members'>,
@@ -24,12 +25,13 @@ export function findCandidates(
 ): PatternCandidate[] {
   const { casing = 'default', states, limit = Infinity } = options;
   const { entries } = lexicon;
-  const answers = answersOf(pattern, lexicon, casing);
+  const answers = answersOf(pattern.members.filter(({ via }) => via !== 'bulk'), lexicon, casing);
+  const known = answersOf(pattern.members, lexicon, casing);
   const { rows, forms: found, scores } = learn(pattern.ops, lexicon, casing, answers, refusedEntries(states));
 
   const order: number[] = [];
   rows.forEach((id, row) => {
-    if (!answers.has(id)) order.push(row);
+    if (!known.has(id)) order.push(row);
   });
   order.sort((a, b) => {
     const x = entries[rows[a]!]!;
@@ -44,9 +46,9 @@ export function findCandidates(
   });
 }
 
-function answersOf(pattern: Pick<Pattern, 'members'>, lexicon: Lexicon, casing: Casing): Map<number, Answer> {
+function answersOf(members: Pattern['members'], lexicon: Lexicon, casing: Casing): Map<number, Answer> {
   const answers = new Map<number, Answer>();
-  for (const { word, verdict, except } of pattern.members) {
+  for (const { word, verdict, except } of members) {
     const id = lexicon.byKey.get(lowerCase(word, casing));
     if (id !== undefined) answers.set(id, { right: verdict === 'yes', except });
   }

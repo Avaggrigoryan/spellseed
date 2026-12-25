@@ -47,6 +47,8 @@ keeps what did not change, so `===` tells whether something is new.
 - `project.report` is dropped as soon as something changes that a measurement depends on. Store it with
   `store.edit({ set: { report } }, label)` after measuring.
 - A project is open in one window at a time. Opening it in another takes it over.
+- When the browser refuses to store a project, it stays in `store.unsaved`, also after it was closed, until it could be
+  stored. `store.wouldLose` is what makes the browser ask before the page is closed.
 
 Reading a signal's `.value` while rendering is all it takes for a component to follow it.
 
@@ -81,6 +83,10 @@ and call it, typed from the table:
       rows.value.value; rows.busy.value; rows.error.value
 
 `overview` in `state/index.ts` is such a value for the whole app: word counts, states and the known share.
+
+"Repair a dictionary" works without a project. `screens/repair/state.ts` holds the opened files, which never change, and
+the list of what was done to them; the worker works out the new files from both (`worker/dictionary.ts`). So undo is the
+list without its last step.
 
 ## Lead to a word
 
@@ -141,6 +147,9 @@ Messages: `<Notice>` stays as long as it is true, `toast()` passes and can offer
 Lists of more than a few hundred rows go into `<LongList>`.
 
 ## Tests
+
+`public/licences.txt` holds the notices of everything the app contains. Run `node scripts/build-licences.ts` after changing a
+package; a test compares.
 
 Unit tests run in Node, without a page: state, worker, texts, addresses, language search, service worker. Give the store a
 `memoryStorage()` and the worker client a fake worker, as `test/store.test.ts` and `test/worker.test.ts` do.

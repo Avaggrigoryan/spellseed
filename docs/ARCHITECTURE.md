@@ -82,6 +82,8 @@ Accepted words are **exactly**: included words; for each enabled pattern, every 
 Five folds. With 5 or more sources that each hold at least 2 % of the words, whole sources are held out; otherwise blocks, dealt out in turn. For each fold, a word is known only if it would be known without that fold: a reviewed word must still occur in the rest; an auto-accepted word must still reach `autoMinCount` in the rest; a pattern form counts when its base word occurs in the rest and the member is confirmed. Tokens whose word was refused (`no`) are left out: catching those is the point. Undecided words stay in and count against us.
 `running`, `distinct`: mean over folds, `low`/`high` the worst and best fold. `falseAlarmsPerPage = (1 - running) * 250`. `typosCaught`: seeded one-edit mistakes (swap, drop, add, change; letters by frequency) in held-out words of 4+ letters, share not accepted by the whole dictionary. `curve`: the same measure with 1/8, 1/4, 1/2, 3/4 and all of the training blocks. `forecastDouble`: straight-line fit of log(unknown share) against log(words) through the last three points, clamped to improve on the last point by at most the last observed step's rate.
 Grades: `not-enough-text` below 5,000 running words; `strong` running ≥ 97 % and typos ≥ 90 %; `usable` running ≥ 90 % and typos ≥ 85 %; otherwise `draft`.
+`readDictionaryPackage(files)` finds the dictionaries in loose `.aff` and `.dic` files, an `.oxt`, an `.xpi` or a `.zip`; `writeDictionaryPackage(package, dictionary, changed)` puts one back and keeps everything else (the signature of an `.xpi` goes, since it no longer holds). `languageOfDictionary(model, tag?)` → how to cut a text into the words this dictionary has.
+
 `auditText(check, text, language)` → the same numbers for any checker on fresh text (used in repair mode and by `spellseed audit`).
 
 ## Project format (`core/project`, `spec/project-format.md`)
@@ -110,13 +112,15 @@ All take `{ project, compiled, report, date }` and return `{ name, mime, bytes }
     spellseed new <folder> --language <tag> [--name <own name>]
     spellseed add <folder> <files...> [--title] [--licence] [--permission] [--private]
     spellseed status <folder>
-    spellseed words <folder> [--open|--yes|--no] [--accept <file>] [--reject <file>]
-    spellseed teach <folder> <base> <forms...> [--accept-similar]
+    spellseed words <folder> [--open|--yes|--no] [--export <table>] [--import <table>] [--accept <file>] [--reject <file>]
+    spellseed teach <folder> [<base> <forms...>] [--accept-similar] [--also <words>] [--except <words>] [--forget]
     spellseed build <folder> [--out dir] [--format all|oxt|xpi|zip|html|txt|keyman]
     spellseed measure <folder>
     spellseed audit <aff> <dic> <texts...>         how well does an existing dictionary do on this text?
     spellseed lint <aff> <dic>
-    spellseed merge <base> <ours> <theirs> [--out]
+    spellseed copy <folder> <new> [--without-texts]
+    spellseed merge [<base>] <ours> <theirs> [--out] [--path <file>]
+    spellseed settle <folder> [<answers...>] [--all a|b|keep] [--by <name>]   what two merged copies disagree about
     spellseed example <folder>
 Every command takes `--json`. Exit codes: 0 fine, 1 problem found (lint errors, merge conflicts, grade below `--min-grade`), 2 wrong usage, 3 unexpected error. A folder and a `.spellseed` file both work wherever a project is expected.
 

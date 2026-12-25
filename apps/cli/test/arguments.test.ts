@@ -77,7 +77,7 @@ describe('the command line as a whole', () => {
   it('explains every command, with an example that the command understands', async () => {
     const { out: overview } = await cli(folder, ['--help']);
     const names = [...overview.matchAll(/^ {2}spellseed (\w+)/gm)].map((match) => match[1]!);
-    expect(names.sort()).toEqual(['add', 'app', 'audit', 'build', 'copy', 'example', 'lint', 'measure', 'merge', 'new', 'status', 'teach', 'words']);
+    expect(names.sort()).toEqual(['add', 'app', 'audit', 'build', 'copy', 'example', 'lint', 'measure', 'merge', 'new', 'settle', 'status', 'teach', 'words']);
     for (const name of names) {
       const { code, out } = await cli(folder, [name, '--help']);
       expect(code).toBe(0);

@@ -52,17 +52,6 @@ function useUndoKeys(): void {
   }, []);
 }
 
-/** The browser asks before it closes the page while something would be lost. */
-function useUnloadGuard(): void {
-  useEffect(() => {
-    const guard = (event: BeforeUnloadEvent) => {
-      if (store.saveState.value.state !== 'saved' || (!store.lasting && store.canUndo.value)) event.preventDefault();
-    };
-    addEventListener('beforeunload', guard);
-    return () => removeEventListener('beforeunload', guard);
-  }, []);
-}
-
 /** The frame around the six places of an open project. */
 export function Workspace({ project, place }: { project: Project; place: Place }) {
   const summary = store.summary.value!;
@@ -71,7 +60,6 @@ export function Workspace({ project, place }: { project: Project; place: Place }
   const Screen = SCREENS[place];
   const open = openDifferences(project).length;
   useUndoKeys();
-  useUnloadGuard();
 
   useEffect(() => {
     document.title = t('shell.documentTitle', { place: placeName, project: summary.title });
@@ -157,7 +145,14 @@ function StandingNotes({ differences }: { differences: number }) {
     return (
       <Notice kind="problem" title={t('shell.saveFailed')}>
         <p>{save.state === 'failed' ? t('shell.saveFailedBody', { reason: save.reason }) : t('shell.notStored')}</p>
-        <div class="row">{saveButton}</div>
+        <div class="row">
+          {saveButton}
+          {store.lasting && (
+            <Button kind="quiet" onClick={() => void store.saveAgain()}>
+              {t('shell.saveAgain')}
+            </Button>
+          )}
+        </div>
       </Notice>
     );
   }
@@ -182,7 +177,11 @@ function StandingNotes({ differences }: { differences: number }) {
   if (texts > 0 && !reminded.value) {
     const close = () => {
       reminded.value = true;
-      localStorage.setItem(REMINDED, '1');
+      try {
+        localStorage.setItem(REMINDED, '1');
+      } catch {
+        // Then it is said once more at the next visit.
+      }
     };
     return (
       <Notice onClose={close}>

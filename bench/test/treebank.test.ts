@@ -12,7 +12,7 @@ const conllu = [
   token('2', 'rim', 'rima', 'VERB', 'Mood=Ind|Typo=Yes'),
   token('3', 'on', 'on', 'PRON'),
   token('4', ',', ',', 'PUNCT'),
-  token('4.1', 'missing', 'missing', 'VERB'),
+  token('4.1', 'missing', 'missing', 'VERB', 'Typo=Yes'),
   token('5', 'cap', 'kap', 'NOUN', 'Typo=Yes'),
   token('6', '.', '.', 'PUNCT'),
   '',

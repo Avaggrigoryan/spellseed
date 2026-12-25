@@ -17,6 +17,7 @@ export class Review {
   /** Place of the word on the screen among the seen ones; just behind them when there is none. */
   readonly #at = signal(0);
   readonly #ahead = signal<WordCard[]>([]);
+  readonly #received = signal<readonly WordCard[] | null>(null);
   readonly #project: () => Project;
 
   constructor(project: () => Project) {
@@ -40,10 +41,16 @@ export class Review {
   /** Takes in the next cards. They may have been put together before the last answers. */
   receive(cards: readonly WordCard[]): void {
     batch(() => {
+      this.#received.value = cards;
       const seen = new Set(this.#seen.value.map(({ word }) => word));
-      this.#ahead.value = cards.filter(({ word }) => !seen.has(word) && this.#waits(word));
+      this.#ahead.value = cards.filter(({ word }) => !seen.has(word));
       if (!this.current.value) this.next();
     });
+  }
+
+  /** Whether these are the cards it goes on with. Until then, no word on the screen does not mean that none is left. */
+  hasReceived(cards: readonly WordCard[]): boolean {
+    return this.#received.value === cards;
   }
 
   next(): void {

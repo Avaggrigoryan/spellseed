@@ -4,6 +4,7 @@ import { inflateSync, strFromU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error A plain script without types.
 import { generate, target } from '../../../scripts/gen-html-runtime.mjs';
+import { reportInWords } from '../src/common.ts';
 import { toHtmlChecker, type HtmlCheckerOptions, type PackageInput } from '../src/index.ts';
 import { fixtures, input, usable } from './fixtures.ts';
 
@@ -29,6 +30,12 @@ describe('toHtmlChecker', () => {
 
   it('gives the same bytes for the same input', () => {
     expect(toHtmlChecker(input(fixtures.azeri)).bytes).toEqual(toHtmlChecker(input(fixtures.azeri)).bytes);
+  });
+
+  it('does not depend on the order in which the settings of the language are kept', () => {
+    const value = input(fixtures.cy);
+    const language = Object.fromEntries(Object.entries(value.project.language).reverse()) as typeof value.project.language;
+    expect(toHtmlChecker({ ...value, project: { ...value.project, language } }).bytes).toEqual(toHtmlChecker(value).bytes);
   });
 
   it('allows its own script and styles and nothing else', () => {
@@ -64,6 +71,14 @@ describe('toHtmlChecker', () => {
     expect(html).toContain('<li>Words it knows in text it has never seen: about 99 of 100</li>');
     expect(html).toContain('<li>Correct words it underlines on a page of 250 words: about 15</li>');
     expect(html).toContain('<li>Measured on this many words of text: 41,200</li>');
+  });
+
+  it('has no share of mistakes when there was no word to try one in', () => {
+    const report = { ...usable, grade: 'draft' as const, typosCaught: 0 };
+    expect(page(input(fixtures.cy, { report }))).not.toContain('<li>One-letter typing mistakes it notices');
+    expect(page(input(fixtures.cy))).toContain('<li>One-letter typing mistakes it notices: about 93 of 100');
+    expect(reportInWords(report).join(' ')).toContain('It cannot be said yet how many typing mistakes it notices');
+    expect(reportInWords(report).join(' ')).not.toContain(' 0 of 100');
   });
 
   it('names the makers, the licence and the sources', () => {

@@ -13,4 +13,8 @@ export {
   type HunspellFile,
   type HunspellModel,
 } from './format.ts';
+export { languageOfDictionary } from './language.ts';
 export { lintHunspell, type LintCode, type LintIssue, type LintValues } from './lint.ts';
+export {
+  isXpiSignature, readDictionaryPackage, writeDictionaryPackage, type DictionaryPackage, type FoundDictionary, type NamedFile,
+} from './package.ts';

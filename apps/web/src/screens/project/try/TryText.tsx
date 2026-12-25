@@ -1,5 +1,5 @@
 import { useSignal } from '@preact/signals';
-import type { Project } from '@spellseed/core';
+import { passingSpellings, type Project } from '@spellseed/core';
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatNumber, t, tx } from '../../../i18n/index.ts';
 import { errorText } from '../../../state/errors.ts';
@@ -111,7 +111,8 @@ export function TryText({ project }: { project: Project }) {
   };
 
   const add = (word: string) => {
-    for (const listed of [word, open.value!.place.word]) marked.current!.expect(listed);
+    // "Tóbi" and "TÓBI" pass once "tóbi" is in the list.
+    marked.current!.expect((written) => passingSpellings(written, language.casing).includes(word));
     close(box.current);
     store.edit({ decisions: deciding(project, [{ word, verdict: 'yes', ...signature() }]) }, { key: 'try.stepAdd', values: { word } });
   };

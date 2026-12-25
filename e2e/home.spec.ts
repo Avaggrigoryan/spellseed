@@ -199,6 +199,21 @@ test.describe('what is downloaded works', () => {
   });
 });
 
+test('a word that was added in "Try it" is in the page one takes home', async ({ page, context }, info) => {
+  await openExample(page);
+  await goToPlace(page, 'try');
+  await page.getByRole('textbox', { name: /^Your text in/ }).fill('Nelami donat zzyx.');
+  await page.locator('.try-side').getByRole('button', { name: 'zzyx' }).click();
+  await page.locator('.try-popover').getByRole('button', { name: 'Add “zzyx” to the word list' }).click();
+  await expect(page.locator('.try-result')).toHaveText('All 3 words are in the list');
+  await goToPlace(page, 'home');
+  const { path } = await save(page, info, 'Download the page');
+  const checker = await context.newPage();
+  await checker.goto(pathToFileURL(path).href);
+  await checker.locator('#text').fill('Nelami donat zzyx zzyxx.');
+  await expect(checker.locator('#copy-of-text .squiggle')).toHaveText(['zzyxx']);
+});
+
 test('shares the project with or without its texts, and never the private ones', async ({ page }, info) => {
   await openProject(page, yoruba(), 'texts');
   await page.getByRole('button', { name: 'Edit details of “Letters”' }).click();

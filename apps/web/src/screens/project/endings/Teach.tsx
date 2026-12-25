@@ -119,7 +119,8 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
                         onInput={(event) => setForm(index, event.currentTarget.value)}
                         onBlur={(event) => {
                           // Not while another of the fields is about to be used: they would move under the hand.
-                          if (!list.current!.contains(event.relatedTarget as Node | null)) tidy();
+                          // Browsers send this event also when the form goes away; then there is no list any more.
+                          if (list.current && !list.current.contains(event.relatedTarget as Node | null)) tidy();
                         }}
                         onKeyDown={(event) => {
                           if (event.key !== 'Enter' || form.trim() === '') return;

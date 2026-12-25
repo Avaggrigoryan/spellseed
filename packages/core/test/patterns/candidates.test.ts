@@ -66,6 +66,16 @@ describe('findCandidates', () => {
     expect(frontToBack(answers)).toBeGreaterThan(1.3);
   });
 
+  test('words accepted without looking are gone, but change nothing for the others', () => {
+    const lex = lexiconOf([...FRONT, ...BACK].map((w) => `${w} ${w} ${w}ki ${w}ki`).join(' '));
+    const looked = ['göl', 'gün', 'diş', 'kedi', 'okul', 'kapı'].map((w) => yes(w));
+    const others = (members: typeof looked) =>
+      findCandidates(teach('ev', ['evler', 'evki'], members), lex).filter((c) => looked.every(({ word }) => word !== c.word));
+    const unseen = looked.map((member) => ({ ...member, via: 'bulk' as const }));
+    expect(findCandidates(teach('ev', ['evler', 'evki'], unseen), lex)).toEqual(others([]));
+    expect(others(looked)).not.toEqual(others([]));
+  });
+
   test('leaves out words that were answered or rejected, and does not count rejected forms', () => {
     const pattern = teach('ev', ['evler', 'evde', 'evden'], [yes('göl'), no('köy')]);
     const states = lexicon.entries.map((e): WordState => (e.key === 'gün' || e.key === 'elde' ? 'no' : 'open'));

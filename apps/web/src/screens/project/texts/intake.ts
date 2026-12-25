@@ -68,31 +68,33 @@ class Intake {
     const found: ReadText[] = [];
     const questions: EncodingQuestion[] = [];
     let done = 0;
-    while (this.#queue.length > 0 && !stop.aborted) {
+    while (this.#queue.length > 0) {
       const file = this.#queue.shift()!;
       const answer = await this.#read(file, stop);
-      if (stop.aborted) break;
+      if (stop.aborted) return this.#stopped();
       if ('source' in answer) found.push(answer);
       else if ('previews' in answer) questions.push(answer);
       else this.problems.value = [...this.problems.value, answer];
       done += file.size;
       this.work.value = { files: this.work.value!.files, share: this.#total > 0 ? done / this.#total : 0 };
+      // Files can come while others are being added, so the queue is looked at again afterwards.
+      if (this.#queue.length === 0) await this.add(found.splice(0));
     }
-    this.#queue = [];
     this.#total = 0;
-    if (stop.aborted) {
-      batch(() => {
-        this.problems.value = [];
-        this.work.value = null;
-      });
-      announce(t('texts.stopped'));
-      return;
-    }
-    await this.add(found);
     batch(() => {
       this.questions.value = [...this.questions.value, ...questions];
       this.work.value = null;
     });
+  }
+
+  #stopped(): void {
+    this.#queue = [];
+    this.#total = 0;
+    batch(() => {
+      this.problems.value = [];
+      this.work.value = null;
+    });
+    announce(t('texts.stopped'));
   }
 
   cancel(): void {
@@ -107,8 +109,12 @@ class Intake {
     } catch {
       return { file, problem: 'unreadable' };
     }
+    return this.#decode(file, bytes, { stop });
+  }
+
+  async #decode(file: File, bytes: Uint8Array, { encoding, stop }: { encoding?: string; stop?: AbortSignal }): Promise<ReadText | EncodingQuestion | FileProblem> {
     try {
-      const answer = await worker.call('readText', { name: file.name, bytes }, { signal: stop });
+      const answer = await worker.call('readText', { name: file.name, bytes, encoding }, stop && { signal: stop });
       if ('problem' in answer) return { file, problem: answer.problem };
       return 'previews' in answer ? { file, bytes, previews: answer.previews } : answer;
     } catch (error) {
@@ -119,15 +125,16 @@ class Intake {
   /** Somebody has recognised the right preview of the first question, and perhaps says it holds for the others too. */
   async choose(encoding: string, forAll: boolean): Promise<void> {
     const asked = this.questions.value.filter((_, index) => index === 0 || forAll);
+    // Answered from now on, so that the same file is not read twice.
+    this.questions.value = this.questions.value.filter((question) => !asked.includes(question));
     const found: ReadText[] = [];
     const problems: FileProblem[] = [];
     for (const { file, bytes } of asked) {
-      const answer = await worker.call('readText', { name: file.name, bytes, encoding });
+      const answer = await this.#decode(file, bytes, { encoding });
       if ('source' in answer) found.push(answer);
-      else if ('problem' in answer) problems.push({ file, problem: answer.problem });
+      else if ('problem' in answer) problems.push(answer);
     }
     this.problems.value = [...this.problems.value, ...problems];
-    this.questions.value = this.questions.value.filter((question) => !asked.includes(question));
     await this.add(found);
   }
 

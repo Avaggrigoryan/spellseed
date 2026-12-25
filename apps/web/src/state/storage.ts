@@ -14,16 +14,23 @@ export interface ProjectSummary {
   changedAt: number;
 }
 
+export interface StoredProject {
+  summary: ProjectSummary;
+  project: Project;
+}
+
 export interface ProjectStorage {
   /** False when everything is gone with the page. */
   readonly lasting: boolean;
   /** Most recently changed first. */
   list(): Promise<ProjectSummary[]>;
   /** null when there is no such project. */
-  load(id: string): Promise<{ summary: ProjectSummary; project: Project } | null>;
+  load(id: string): Promise<StoredProject | null>;
+  /** The project as it was last written as a whole, without the changes since. For when `load` fails. */
+  loadSnapshot(id: string): Promise<Project | null>;
   /** Stores the whole project. */
   write(summary: ProjectSummary, project: Project): Promise<void>;
-  /** Adds one change to a stored project: quick however large the project is. */
+  /** Adds one change to a stored project: quick however large the project is. Rejects when there is no such project. */
   append(summary: ProjectSummary, change: ProjectChange): Promise<void>;
   remove(id: string): Promise<void>;
 }
@@ -43,6 +50,7 @@ export function memoryStorage(): ProjectStorage {
       const stored = projects.get(id);
       return stored ? { summary: stored.summary, project: replay(stored.project, stored.changes) } : null;
     },
+    loadSnapshot: async (id) => projects.get(id)?.project ?? null,
     write: async (summary, project) => {
       projects.set(summary.id, { summary, project, changes: [] });
     },
@@ -96,14 +104,32 @@ function openDatabase(name: string): Promise<IDBDatabase> {
 
 /** The browser's own database. Falls back to memory where pages may not store anything. */
 export async function browserStorage(name = 'spellseed'): Promise<ProjectStorage> {
-  let database: IDBDatabase;
+  let open: Promise<IDBDatabase> | null = null;
+  /** Browsers close a database when somebody clears the storage of the page. Then the next call opens it again. */
+  const connect = () => {
+    open ??= openDatabase(name).then(
+      (database) => {
+        const forget = () => (open = null);
+        database.onclose = forget;
+        // Another tab with a newer version of the app wants to change the tables: do not stand in its way.
+        database.onversionchange = () => {
+          database.close();
+          forget();
+        };
+        return database;
+      },
+      (error: unknown) => {
+        open = null;
+        throw error;
+      },
+    );
+    return open;
+  };
   try {
-    database = await openDatabase(name);
+    await connect();
   } catch {
     return memoryStorage();
   }
-  // Another tab with a newer version of the app wants to change the tables: do not stand in its way.
-  database.onversionchange = () => database.close();
 
   const dropChanges = (transaction: IDBTransaction, id: string) => {
     const changes = transaction.objectStore('changes');
@@ -118,11 +144,11 @@ export async function browserStorage(name = 'spellseed'): Promise<ProjectStorage
   return {
     lasting: true,
     async list() {
-      const summaries = database.transaction('summaries').objectStore('summaries');
+      const summaries = (await connect()).transaction('summaries').objectStore('summaries');
       return ((await result(summaries.getAll())) as ProjectSummary[]).sort(byDate);
     },
     async load(id) {
-      const transaction = database.transaction(['summaries', 'snapshots', 'changes']);
+      const transaction = (await connect()).transaction(['summaries', 'snapshots', 'changes']);
       const [summary, project, changes] = await Promise.all([
         result<ProjectSummary | undefined>(transaction.objectStore('summaries').get(id)),
         result<Project | undefined>(transaction.objectStore('snapshots').get(id)),
@@ -131,21 +157,26 @@ export async function browserStorage(name = 'spellseed'): Promise<ProjectStorage
       if (!summary || !project) return null;
       return { summary, project: replay(project, changes.map(({ change }) => change)) };
     },
+    async loadSnapshot(id) {
+      const snapshots = (await connect()).transaction('snapshots').objectStore('snapshots');
+      return (await result<Project | undefined>(snapshots.get(id))) ?? null;
+    },
     async write(summary, project) {
-      const transaction = database.transaction(['summaries', 'snapshots', 'changes'], 'readwrite');
+      const transaction = (await connect()).transaction(['summaries', 'snapshots', 'changes'], 'readwrite');
       transaction.objectStore('summaries').put(summary);
       transaction.objectStore('snapshots').put(project, summary.id);
       dropChanges(transaction, summary.id);
       await settled(transaction);
     },
     async append(summary, change) {
-      const transaction = database.transaction(['summaries', 'changes'], 'readwrite');
+      const transaction = (await connect()).transaction(['summaries', 'snapshots', 'changes'], 'readwrite');
+      if ((await result(transaction.objectStore('snapshots').getKey(summary.id))) === undefined) throw new Error(`No project ${summary.id}`);
       transaction.objectStore('summaries').put(summary);
       transaction.objectStore('changes').add({ id: summary.id, change });
       await settled(transaction);
     },
     async remove(id) {
-      const transaction = database.transaction(['summaries', 'snapshots', 'changes'], 'readwrite');
+      const transaction = (await connect()).transaction(['summaries', 'snapshots', 'changes'], 'readwrite');
       transaction.objectStore('summaries').delete(id);
       transaction.objectStore('snapshots').delete(id);
       dropChanges(transaction, id);

@@ -99,6 +99,8 @@ All shares are rounded to four digits after the point. `falseAlarmsPerPage` uses
 
 Some of these mistakes are other correct words (*house*, *horse*). No spell checker of this kind can notice them, and they count as not noticed.
 
+If the dictionary knows no word of 4 letters or more, no mistake can be made and `typosCaught` is 0. A program that shows the number should then say that it is not known.
+
 The number depends on chance. Two programs will differ by less than one percentage point. Spellseed uses the generator *mulberry32* with seed 1, so the same project always gets the same number.
 
 ## 6. The learning curve
@@ -130,7 +132,7 @@ It is `null` with fewer than 5,000 running words, fewer than 10 passages or fewe
 | `usable` | `running` ≥ 0.90 and `typosCaught` ≥ 0.85 |
 | `draft` | everything else |
 
-The first condition that is true counts.
+The first condition that is true counts. The shares themselves are compared, not rounded ones. A program that shows whole hundredths should not round up to a limit that was missed: 0.8996 is a draft and is shown as 89.
 
 At 90 %, 25 correct words are underlined on a page of 250; at 97 %, about 8. Below 90 %, people see so much red that they switch a spell checker off, or start to doubt how they write. Real mistakes must then still stand out, which is what the second number is for. Below 5,000 words, one text more or less changes everything, so a grade would be a guess.
 

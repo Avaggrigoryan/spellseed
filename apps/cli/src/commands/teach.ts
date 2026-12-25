@@ -1,5 +1,5 @@
 import {
-  BULK_SCORE, describeOp, findCandidates, suggestEndings, wordKey, type EndingSuggestion, type Pattern, type PatternCandidate, type Project,
+  BULK_SCORE, describeOp, findCandidates, formsOf, rowsToCheck, suggestEndings, wordKey, type EndingSuggestion, type Pattern, type PatternCandidate, type Project,
 } from '@spellseed/core';
 import type { Command, Outcome } from '../command.ts';
 import { UsageError } from '../errors.ts';
@@ -12,6 +12,8 @@ import type { Surroundings } from '../surroundings.ts';
 import { count, harmless, number, ofHundred, quoted, type Terminal } from '../terminal.ts';
 
 const SHOWN = 20;
+/** How many words the program is unsure about are put forward at a time. */
+const UNSURE_SHOWN = 12;
 
 function needWord(typed: string, { language }: Project): string {
   const word = asWord(typed, language);
@@ -62,11 +64,13 @@ export const teachCommand: Command = {
   about: [
     'Write a word and the forms it takes. The program works out what changes, and looks in the texts for other words that change in the same way.',
     'It shows those words first and accepts none of them. If the list is good, run the command again with --accept-similar, and --except for the words that do not belong. Then all their forms are in the dictionary, also those that occur in no text.',
+    'For the words it is not sure about, name the ones that belong with --also and the others with --except. Every answer makes it surer about the rest.',
     'Teaching the same word again adds forms to it. Without a word, the command shows the endings that the texts suggest.',
   ],
   options: [
     { name: 'accept-similar', about: `Accept the similar words the program is at least ${ofHundred(BULK_SCORE)} sure about.` },
-    { name: 'except', value: '<word>', many: true, about: 'Leave this word out, and do not suggest it for these endings again. Can be given several times.' },
+    { name: 'also', value: '<words>', many: true, about: 'Accept these words with all their forms. Several are written with commas: --also kitap,kapı' },
+    { name: 'except', value: '<words>', many: true, about: 'Leave these words out, and do not suggest them for these endings again.' },
     { name: 'forget', about: 'Forget what was taught with this word.' },
     TEXT_OPTION,
   ],
@@ -96,65 +100,98 @@ export const teachCommand: Command = {
     const view = before.after(project);
     const { casing } = project.language;
     const all = findCandidates(taught.pattern, view.lexicon, { casing, states: view.states });
-    const excluded = args.texts('except').map((word) => needWord(word, project));
-    const isExcluded = new Set(excluded.map((word) => wordKey(word, casing)));
-    const similar = all.filter(({ word, score }) => score >= BULK_SCORE && !isExcluded.has(wordKey(word, casing)));
-    const doubtful = all.length - similar.length - all.filter(({ word }) => isExcluded.has(wordKey(word, casing))).length;
+    const named = (option: string): string[] => [...new Set(args.texts(option).flatMap((words) => words.split(',')).filter(Boolean).map((word) => needWord(word, project)))];
+    const [chosen, excluded] = [named('also'), named('except')];
+    for (const word of chosen) checkChoice(word, taught, excluded, project);
+    const isAnswered = new Set([...chosen, ...excluded].map((word) => wordKey(word, casing)));
+    const left = all.filter(({ word }) => !isAnswered.has(wordKey(word, casing)));
+    const similar = left.filter(({ score }) => score >= BULK_SCORE);
     const accepted = args.has('accept-similar') ? similar : [];
-    const pattern = addMembers(project, taught.pattern, accepted, excluded);
+    const pattern = addMembers(project, taught.pattern, { chosen, bulk: accepted.map(({ word }) => word), refused: excluded });
     delete project.report;
     const after = view.after(project);
     saveProject(open, around, after.lexicon);
-    // Every accepted word teaches the program more about which words take these endings.
-    const next = accepted.length === 0 ? [] : findCandidates(pattern, after.lexicon, { casing, states: after.states }).filter(({ score }) => score >= BULK_SCORE);
-    return report({ ...taught, pattern }, { similar, accepted, doubtful, next }, after, knownBefore, open.name);
+    // Words named one by one teach the program which others take these endings.
+    const isChanged = isAnswered.size + accepted.length > 0;
+    const now = isChanged ? findCandidates(pattern, after.lexicon, { casing, states: after.states }) : left;
+    const next = isChanged ? now.filter(({ score }) => score >= BULK_SCORE) : [];
+    const unsure = now.filter(({ score }) => score < BULK_SCORE);
+    return report({ ...taught, pattern }, { similar, accepted, chosen, next, unsure }, after, knownBefore, open.name);
   },
 };
+
+function checkChoice(word: string, { pattern }: Taught, excluded: readonly string[], { language: { casing } }: Project): void {
+  if (excluded.some((other) => wordKey(other, casing) === wordKey(word, casing))) {
+    throw new UsageError(`${word} is named with --also and with --except.`, 'Decide for one of the two.');
+  }
+  if (formsOf(pattern, word).every((form) => form === null)) {
+    throw new UsageError(`None of the forms of ${pattern.example.base} can be made from ${word}.`, `Teach it by itself: spellseed teach <project> ${word} <form> <form>`);
+  }
+}
 
 interface Candidates {
   similar: PatternCandidate[];
   accepted: PatternCandidate[];
-  /** How many more there are that the program is not sure about. */
-  doubtful: number;
-  /** Those that look similar now that others have been accepted. */
+  /** Named one by one by the person. */
+  chosen: string[];
+  /** Those that look similar now that others have been answered. */
   next: PatternCandidate[];
+  /** Those the program is not sure about, likeliest first. */
+  unsure: PatternCandidate[];
 }
 
-function report(taught: Taught, { similar, accepted, doubtful, next }: Candidates, view: View, knownBefore: number, name: string): Outcome {
+function report(taught: Taught, { similar, accepted, chosen, next, unsure }: Candidates, view: View, knownBefore: number, name: string): Outcome {
   const { pattern, irregular, isNew } = taught;
   const { base } = pattern.example;
   return {
     data: {
       project: name, id: pattern.id, base, isNew,
       forms: pattern.ops.map((op) => ({ ...describeOp(op, base), op })),
-      irregular, similar, accepted: accepted.map(({ word }) => word), doubtful, next, known: view.coverage.running,
+      irregular, similar, accepted: [...chosen, ...accepted.map(({ word }) => word)], next, unsure, known: view.coverage.running,
     },
     print(terminal) {
       printLearned(terminal, pattern, irregular);
       terminal.line();
+      const hasAnswers = chosen.length + accepted.length > 0;
+      if (chosen.length > 0) terminal.text(`Accepted with these forms, as you said: ${harmless(chosen.join(', '))}`);
       if (accepted.length > 0) {
         terminal.heading(`Accepted ${count(accepted.length, 'similar word')} with these forms`);
         printCandidates(terminal, accepted);
-        if (next.length > 0) {
-          terminal.line();
-          terminal.text(`Now that these are in, ${count(next.length, 'more word')} ${next.length === 1 ? 'looks' : 'look'} similar enough. To see ${next.length === 1 ? 'it' : 'them'}:`);
-          terminal.line(`  spellseed teach ${quoted(name)} ${base}`);
-        }
-      } else if (similar.length > 0) {
-        terminal.heading(`${count(similar.length, 'word')} of the texts ${similar.length === 1 ? 'seems' : 'seem'} to behave like ${harmless(base)}`);
-        printCandidates(terminal, similar.slice(0, SHOWN));
-        if (similar.length > SHOWN) terminal.line(`  and ${number(similar.length - SHOWN)} more, all of them with --json`);
-        terminal.line();
-        terminal.text('Forms in brackets occur nowhere in the texts. If these are right, accept them all, and leave out the ones that are not:');
-        terminal.line(`  spellseed teach ${quoted(name)} ${base} --accept-similar --except <word>`);
-      } else {
+      } else if (similar.length > 0 && !hasAnswers) {
+        printSimilar(terminal, similar, name, base);
+      } else if (!hasAnswers) {
         terminal.line('No other word of the texts clearly behaves like this one.');
       }
-      if (doubtful > 0 && accepted.length === 0) terminal.text(`${count(doubtful, 'more word')} might, but the program is less than ${ofHundred(BULK_SCORE)} sure. The app shows them one by one.`);
+      if (hasAnswers && next.length > 0) {
+        terminal.line();
+        terminal.text(`With these answers, ${count(next.length, 'more word')} ${next.length === 1 ? 'looks' : 'look'} similar enough. To see ${next.length === 1 ? 'it' : 'them'}:`);
+        terminal.line(`  spellseed teach ${quoted(name)} ${base}`);
+      }
+      const isSettled = hasAnswers ? next.length === 0 : similar.length === 0;
+      if (isSettled && unsure.length > 0) printUnsure(terminal, unsure, name, base);
       terminal.line();
       terminal.text(knownNow(view, knownBefore));
     },
   };
+}
+
+function printSimilar(terminal: Terminal, similar: readonly PatternCandidate[], name: string, base: string): void {
+  terminal.heading(`${count(similar.length, 'word')} of the texts ${similar.length === 1 ? 'seems' : 'seem'} to behave like ${harmless(base)}`);
+  printCandidates(terminal, similar.slice(0, SHOWN));
+  if (similar.length > SHOWN) terminal.line(`  and ${number(similar.length - SHOWN)} more, all of them with --json`);
+  terminal.line();
+  terminal.text('Forms in brackets occur nowhere in the texts. If these are right, accept them all, and leave out the ones that are not:');
+  terminal.line(`  spellseed teach ${quoted(name)} ${base} --accept-similar --except <word>`);
+}
+
+function printUnsure(terminal: Terminal, unsure: readonly PatternCandidate[], name: string, base: string): void {
+  const shown = rowsToCheck(unsure, UNSURE_SHOWN);
+  terminal.line();
+  terminal.heading(`${count(unsure.length, 'word')} the program is not sure about${shown.length < unsure.length ? `, here are ${shown.length}` : ''}`);
+  printCandidates(terminal, shown);
+  terminal.line();
+  terminal.text('Forms in brackets occur nowhere in the texts. Say which words take all these forms and which do not. Every answer makes the program surer about the others:');
+  terminal.line(`  spellseed teach ${quoted(name)} ${base} --also <word>,<word> --except <word>`);
 }
 
 function printLearned(terminal: Terminal, { ops, example: { base } }: Pattern, irregular: readonly string[]): void {

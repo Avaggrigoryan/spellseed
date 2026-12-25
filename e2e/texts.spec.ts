@@ -127,6 +127,17 @@ test('none of the readings is right', async ({ page }) => {
   await expect(page.getByText('No texts yet')).toBeVisible();
 });
 
+test('a double click answers for one old file, not for the next one too', async ({ page }) => {
+  await makeProject(page, 'ces', 'čeština');
+  const old = Buffer.from([0x50, 0xf8, 0xed, 0x6c, 0x69, 0x9a, 0x20, 0x9e, 0x6c, 0x75, 0x0a]);
+  await choose(page, [file('a.txt', old), file('b.txt', Buffer.concat([old, old]))]);
+  const question = page.getByRole('region', { name: 'An old file' });
+  await question.getByRole('checkbox').uncheck();
+  await question.locator('.encoding-sample').first().dblclick({ delay: 60 });
+  await expect(texts(page)).toHaveCount(1);
+  await expect(question.getByRole('heading')).toContainText('b.txt');
+});
+
 test('a list of words becomes answers after a look at it', async ({ page }) => {
   await makeProject(page, 'yor', 'Yorùbá');
   await choose(page, [file('òfin.txt', ARTICLE)]);

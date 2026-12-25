@@ -1,5 +1,5 @@
 import { signal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 
 const STORAGE_KEY = 'spellseed.wordKeys';
 
@@ -41,7 +41,8 @@ export function keyName({ key, code }: Pick<KeyboardEvent, 'key' | 'code'>): str
 export function useKeys(actions: Record<string, () => void>): void {
   const latest = useRef(actions);
   latest.current = actions;
-  useEffect(() => {
+  // Before the screen is painted: whoever sees the question can answer it.
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!keysOn.value || event.repeat || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       if ((event.target instanceof Element && event.target.closest(TAKES_KEYS)) || document.querySelector('dialog[open]')) return;

@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { compileDictionary } from '../../src/hunspell/index.ts';
 import { planFolds } from '../../src/measure/folds.ts';
-import { forecastDouble, gradeOf, measure } from '../../src/measure/index.ts';
+import { forecastDouble, gradeOf, inHundred, measure } from '../../src/measure/index.ts';
 import { wordStates } from '../../src/review/index.ts';
 import type { Lexicon, Project, ReportCard } from '../../src/types.ts';
 import { seededRandom } from '../../src/util.ts';
@@ -216,5 +216,18 @@ describe('gradeOf', () => {
     [5000, 1, 0.8499, 'draft'],
   ])('%i words, %f recognised, %f of typos caught: %s', (textWords, value, typosCaught, grade) => {
     expect(gradeOf({ textWords, running: { value, low: 0, high: 1 }, typosCaught })).toBe(grade);
+  });
+
+  test('never contradicts the numbers as people read them', () => {
+    expect([0, 0.004, 0.5, 0.934, 0.936, 0.9999, 1].map(inHundred)).toEqual([0, 0, 50, 93, 94, 99, 100]);
+    const shares = Array.from({ length: 401 }, (_, index) => (9600 + index) / 10_000).concat(Array.from({ length: 1200 }, (_, index) => (8300 + index) / 10_000));
+    for (const share of shares) {
+      const says = (known: number, noticed: number) => [inHundred(known) >= 97 && inHundred(noticed) >= 90, inHundred(known) >= 90 && inHundred(noticed) >= 85];
+      const grade = (known: number, noticed: number) => gradeOf({ textWords: 5000, running: { value: known, low: 0, high: 1 }, typosCaught: noticed });
+      for (const [known, noticed] of [[share, 1], [1, share]] as const) {
+        const [strong, usable] = says(known, noticed);
+        expect(grade(known, noticed), `${known} and ${noticed}`).toBe(strong ? 'strong' : usable ? 'usable' : 'draft');
+      }
+    }
   });
 });

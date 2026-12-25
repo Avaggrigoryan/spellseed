@@ -77,6 +77,10 @@
     font-size: var(--text-user);
     letter-spacing: 0;
   }
+  .taught-item h2 button {
+    min-inline-size: var(--target);
+    text-align: start;
+  }
   .taught-forms {
     display: flex;
     flex-wrap: wrap;
@@ -100,6 +104,11 @@
     padding-block-start: var(--space-4);
     border-block-start: var(--line) solid var(--ink);
   }
+  .alike h2,
+  .rest h2 {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+  }
   .alike:focus-visible {
     outline: none;
   }
@@ -113,11 +122,14 @@
   }
 
   /* A table as long as all forms fit beside each other. */
+  .form-grid-frame {
+    /* The table has its gaps at the outside too. They hang over, so that the cells line up with the text. */
+    margin-inline: calc(var(--space-2) * -1);
+  }
   .form-grid {
     display: table;
     inline-size: 100%;
     border-spacing: var(--space-2) var(--space-1);
-    margin-inline: calc(var(--space-2) * -1);
   }
   .form-grid-head,
   .form-grid-row {
@@ -140,7 +152,7 @@
   .form-cell {
     inline-size: 100%;
     min-block-size: var(--target);
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-1) var(--space-2);
     border: var(--line) solid transparent;
     cursor: pointer;
   }
@@ -199,7 +211,7 @@
   /* Otherwise every word is a block of its own, with its forms in as many lines as they need. */
   [data-stacked] .form-grid {
     display: block;
-    margin-inline: 0;
+    padding-inline: var(--space-2);
   }
   [data-stacked] .form-grid-head {
     position: absolute;
@@ -259,7 +271,8 @@
     gap: var(--space-2);
     padding-block: var(--space-4);
   }
-  .suggestion h3 {
+  .suggestion h2 {
+    letter-spacing: 0;
     font-size: var(--text-large);
   }
   .suggestion .row {

@@ -79,7 +79,15 @@ export function Destinations({ project, facts, report }: Props) {
           <Download
             kind="html"
             label={t('home.htmlDownload')}
-            steps={{ title: t('home.htmlHow'), children: <Steps steps={[t('home.htmlSend'), t('home.htmlOpen'), t('home.htmlPhone')]} /> }}
+            steps={{
+              title: t('home.htmlHow'),
+              children: (
+                <>
+                  <Steps steps={[t('home.htmlSend'), t('home.htmlOpen')]} />
+                  <p>{t('home.htmlPhone')}</p>
+                </>
+              ),
+            }}
           />
         </Part>
         <Part title={t('home.zipTitle')}>

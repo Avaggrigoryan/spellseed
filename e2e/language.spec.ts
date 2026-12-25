@@ -1,6 +1,9 @@
 import type { Page } from '@playwright/test';
 import { openDisagreeing } from './disagreeing.ts';
 import { expect, makeProject, openExample, switchLanguage, test } from './support.ts';
+import { everyRepair } from './troubled-dictionaries.ts';
+import { openLetterDetails, openTroubledLetters, openTroubledTexts } from './troubled-texts.ts';
+import { everyState } from './words-and-endings.ts';
 
 test('speaks the language of the browser', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ locale: 'es-PE', baseURL: baseURL! });
@@ -87,6 +90,15 @@ test('has no text that translators cannot reach', async ({ page }) => {
   }
 });
 
+test('has no such text in Words and Endings, whatever they show', async ({ page }) => {
+  await page.goto('./#/kit');
+  await switchLanguage(page, 'en-XA');
+  await page.goto('./#/');
+  await page.locator('.opening-actions .button-large').last().click();
+  await expect(page.locator('.ask-word')).toBeVisible();
+  await everyState(page, async (state) => expect(await untranslatedIn(page), state).toEqual([]));
+});
+
 test('has no such text among differences either', async ({ page }) => {
   await openDisagreeing(page);
   const address = page.url();
@@ -102,6 +114,46 @@ test('has no such text among differences either', async ({ page }) => {
   }
   await expect(page.locator('.finished')).toBeVisible();
   expect(await untranslatedIn(page), 'all settled').toEqual([]);
+});
+
+test('has no such text when a dictionary is repaired', async ({ page }) => {
+  await page.goto('./#/kit');
+  await switchLanguage(page, 'en-XA');
+  // The names of languages and alphabets come from the browser.
+  await everyRepair(page, async (state) => {
+    expect((await untranslatedIn(page)).filter((text) => !/^(Cyrillic|Latin|Latin, Cyrillic|Cyrillic, Latin)$/.test(text.trim())), state).toEqual([]);
+  });
+});
+
+/** Only the page of components offers it. */
+async function inPseudoLanguage(page: Page): Promise<void> {
+  // What was said before stays in the language it was said in, and passes.
+  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 8000 });
+  const address = page.url();
+  await page.goto('./#/kit');
+  await switchLanguage(page, 'en-XA');
+  await page.goto(address);
+  await expect(page.locator('.tab[aria-current]')).toContainText('⟦');
+}
+
+test('has no such text in what can be odd about texts and letters', async ({ page }) => {
+  await openTroubledTexts(page);
+  await inPseudoLanguage(page);
+  expect(await untranslatedIn(page), 'texts').toEqual([]);
+  const dialog = page.getByRole('dialog');
+  for (const opener of ['.text-row-actions button', '.texts-add .row button:nth-of-type(2)', '.texts-add .row button:nth-of-type(3)']) {
+    await page.locator(opener).first().click();
+    await expect(dialog).toContainText('⟦');
+    expect(await untranslatedIn(page), opener).toEqual([]);
+    await page.keyboard.press('Escape');
+  }
+  await switchLanguage(page, 'en');
+  await openTroubledLetters(page);
+  await inPseudoLanguage(page);
+  await openLetterDetails(page);
+  // The names of alphabets come from the browser, in the language of the interface.
+  const names = ['Latin', 'Cyrillic'];
+  expect((await untranslatedIn(page)).filter((text) => !names.includes(text)), 'letters').toEqual([]);
 });
 
 test("a right-to-left project in a left-to-right interface", async ({ page }) => {

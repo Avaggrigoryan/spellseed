@@ -100,9 +100,11 @@ describe('a word that two people see differently', () => {
     expect(places(again.project)).toEqual(['gül']);
 
     const accepted = settleDifference(project, difference, sideWith(difference, (d) => d.verdict === 'yes'), today);
-    const third = mergeProjects(accepted, decide(sample(), { word: 'gül', verdict: 'no', fix: 'kül' }));
+    const newcomer = decide(sample(), { word: 'gül', verdict: 'no', fix: 'kül' });
+    const third = mergeProjects(accepted, newcomer);
     expect(third.conflicts).toHaveLength(1);
     expect(third.project.differences).toHaveLength(1);
+    expect(packProject(mergeProjects(newcomer, accepted).project)).toEqual(packProject(third.project));
   });
 
   it('can be about the correction alone', () => {

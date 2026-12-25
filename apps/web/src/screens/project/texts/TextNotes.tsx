@@ -82,9 +82,10 @@ export function TextNote({ project, note }: { project: Project; note: SourceNote
       <Icon name="note" />
       <div class="stack">
         <p>{says}</p>
-        {kind !== 'short' && quoted}
+        {/* The open list has the same lines and the same button. */}
+        {kind !== 'short' && !showing.value && quoted}
         <div class="row">
-          {canLeaveOut && <Button onClick={() => leaveOut(lines)}>{t('texts.leaveOut', { count: lines.length })}</Button>}
+          {canLeaveOut && !showing.value && <Button onClick={() => leaveOut(lines)}>{t('texts.leaveOut', { count: lines.length })}</Button>}
           {action}
           {lines.length > 0 && (
             <button type="button" class="button-quiet" aria-expanded={showing.value} onClick={() => (showing.value = !showing.value)}>

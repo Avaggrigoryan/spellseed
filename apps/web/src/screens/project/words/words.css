@@ -324,14 +324,25 @@
     .word-row-select {
       grid-row: 1 / 3;
     }
+    /* The whole row opens the word: its first line alone would be too low for a finger. */
     .word-row-word {
-      min-block-size: 0;
+      display: grid;
+      grid-area: 1 / 2 / 3 / 4;
+      align-content: start;
     }
     .word-row-word .user-text {
+      overflow: hidden;
+      padding-inline-end: 4.5rem;
       line-height: 1.4;
+      text-overflow: ellipsis;
+    }
+    .word-row-count {
+      grid-area: 1 / 3;
+      pointer-events: none;
     }
     .word-row-standing {
-      grid-column: 2 / 4;
+      grid-area: 2 / 2 / 3 / 4;
+      pointer-events: none;
       font-size: var(--text-small);
       line-height: 1.3;
     }

@@ -47,11 +47,13 @@ export function titleCase(text: string, casing: Casing): string {
   return first === undefined ? text : upperCase(first, casing) + text.slice(first.length);
 }
 
-const segmenter = new Intl.Segmenter('und', { granularity: 'grapheme' });
+/** Made when it is needed: a browser without it must get as far as saying so. */
+let segmenter: Intl.Segmenter | undefined;
 
 /** Splits into what readers see as single characters: a letter with its accents stays whole. */
 export function characters(text: string): string[] {
   // Fast path: nothing here can combine.
   if (/^[\u0020-\u024f]*$/.test(text)) return text.split('');
+  segmenter ??= new Intl.Segmenter('und', { granularity: 'grapheme' });
   return Array.from(segmenter.segment(text), (s) => s.segment);
 }

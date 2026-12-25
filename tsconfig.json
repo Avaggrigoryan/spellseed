@@ -18,5 +18,5 @@
     "jsxImportSource": "preact",
     "types": ["node", "vite/client"]
   },
-  "include": ["packages/*/src", "packages/*/test", "apps/*/src", "apps/*/test", "e2e"]
+  "include": ["bench", "packages/*/src", "packages/*/test", "apps/*/src", "apps/*/test", "e2e"]
 }

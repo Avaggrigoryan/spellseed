@@ -1,0 +1,10149 @@
+{
+ "languages": [
+  {
+   "tag": "ar",
+   "name": "Arabic",
+   "text": {
+    "trainWords": 169299,
+    "trainDistinct": 30193,
+    "documents": 704,
+    "unseenWords": 21568,
+    "repeated": 0.0221
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1664,
+      "low": 0.1612,
+      "high": 0.1738
+     },
+     "everything": {
+      "value": 0.2798,
+      "low": 0.2579,
+      "high": 0.2905
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2557,
+      "low": 0.2481,
+      "high": 0.2688
+     },
+     "everything": {
+      "value": 0.4132,
+      "low": 0.4027,
+      "high": 0.423
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.4051,
+      "low": 0.4003,
+      "high": 0.4122
+     },
+     "everything": {
+      "value": 0.5853,
+      "low": 0.58,
+      "high": 0.595
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.5691,
+      "low": 0.5621,
+      "high": 0.5729
+     },
+     "everything": {
+      "value": 0.7282,
+      "low": 0.724,
+      "high": 0.7311
+     }
+    },
+    {
+     "words": 100000,
+     "automatic": {
+      "value": 0.7294,
+      "low": 0.728,
+      "high": 0.7303
+     },
+     "everything": {
+      "value": 0.8431,
+      "low": 0.8412,
+      "high": 0.8454
+     }
+    },
+    {
+     "words": 169299,
+     "automatic": {
+      "value": 0.7849,
+      "low": 0.7849,
+      "high": 0.7849
+     },
+     "everything": {
+      "value": 0.8792,
+      "low": 0.8792,
+      "high": 0.8792
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.7849,
+    "caught": 0.959,
+    "range": {
+     "low": 0.7702,
+     "high": 0.8017
+    },
+    "words": 9214
+   },
+   "everything": {
+    "known": 0.8792,
+    "caught": 0.9282,
+    "range": {
+     "low": 0.8687,
+     "high": 0.89
+    },
+    "words": 30193
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 1337,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 14,
+      "accepted": 11
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 1337,
+      "accepted": 1337
+     },
+     "habits": {
+      "planted": 14,
+      "accepted": 14
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.7849,
+     "caught": 0.959,
+     "range": {
+      "low": 0.7702,
+      "high": 0.8017
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.7859,
+     "caught": 0.9561,
+     "range": {
+      "low": 0.7713,
+      "high": 0.8027
+     },
+     "answers": 100,
+     "yes": 85,
+     "gain": {
+      "value": 0.001,
+      "low": 0.0006,
+      "high": 0.0014
+     }
+    },
+    {
+     "known": 0.7896,
+     "caught": 0.9511,
+     "range": {
+      "low": 0.7752,
+      "high": 0.8063
+     },
+     "answers": 500,
+     "yes": 442,
+     "gain": {
+      "value": 0.0047,
+      "low": 0.0038,
+      "high": 0.0056
+     }
+    },
+    {
+     "known": 0.7993,
+     "caught": 0.9581,
+     "range": {
+      "low": 0.7853,
+      "high": 0.8154
+     },
+     "answers": 2000,
+     "yes": 1746,
+     "gain": {
+      "value": 0.0144,
+      "low": 0.0123,
+      "high": 0.0165
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.7896,
+     "caught": 0.9511,
+     "range": {
+      "low": 0.7752,
+      "high": 0.8063
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.8007,
+      "caught": 0.9566,
+      "range": {
+       "low": 0.7864,
+       "high": 0.8175
+      },
+      "rows": 108,
+      "crossedOut": 74,
+      "bulk": 1014,
+      "newForms": 881,
+      "doubtful": 60,
+      "gain": {
+       "value": 0.0111,
+       "low": 0.0093,
+       "high": 0.013
+      },
+      "gainInstead": {
+       "value": 0.0013,
+       "low": 0.0008,
+       "high": 0.0018
+      },
+      "ahead": {
+       "value": 0.0098,
+       "low": 0.008,
+       "high": 0.0118
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.8028,
+      "caught": 0.9511,
+      "range": {
+       "low": 0.7889,
+       "high": 0.8189
+      },
+      "rows": 84,
+      "crossedOut": 5,
+      "bulk": 1727,
+      "newForms": 421,
+      "doubtful": 103,
+      "gain": {
+       "value": 0.0132,
+       "low": 0.0114,
+       "high": 0.015
+      },
+      "gainInstead": {
+       "value": 0.0006,
+       "low": 0.0003,
+       "high": 0.001
+      },
+      "ahead": {
+       "value": 0.0125,
+       "low": 0.0107,
+       "high": 0.0144
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.7709,
+      "low": 0.7642,
+      "high": 0.7737
+     },
+     "caught": 0.9549,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.7658,
+      "low": 0.757,
+      "high": 0.772
+     },
+     "caught": 0.9581,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.7751,
+      "low": 0.7685,
+      "high": 0.7779
+     },
+     "caught": 0.9533,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.7701,
+      "low": 0.7615,
+      "high": 0.7763
+     },
+     "caught": 0.9546,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 84643,
+    "estimate": 0.6888,
+    "forecast": 0.7659,
+    "estimateLater": 0.7709
+   },
+   "audit": {
+    "known": 0.9297,
+    "caught": 0.6871,
+    "range": {
+     "low": 0.9132,
+     "high": 0.9441
+    },
+    "words": 21568,
+    "grade": "draft",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 9565,
+     "accepted": 7909,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 4139,
+     "accepted": 3611,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 2191,
+     "accepted": 1944,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 7023,
+     "accepted": 6349,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 11771,
+     "mistakes": 14,
+     "known": 0.7778
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 13310,
+     "mistakes": 18,
+     "known": 0.7953
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 13753,
+     "mistakes": 18,
+     "known": 0.7994
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 14049,
+     "mistakes": 21,
+     "known": 0.8028
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 8697,
+     "mistakes": 11,
+     "known": 0.7539
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 9161,
+     "mistakes": 11,
+     "known": 0.7622
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 9262,
+     "mistakes": 11,
+     "known": 0.7636
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 9310,
+     "mistakes": 12,
+     "known": 0.7645
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 6818,
+     "mistakes": 10,
+     "known": 0.7291
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 6977,
+     "mistakes": 10,
+     "known": 0.733
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 6999,
+     "mistakes": 10,
+     "known": 0.7338
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 7015,
+     "mistakes": 11,
+     "known": 0.7343
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 5502,
+     "mistakes": 9,
+     "known": 0.7045
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 5556,
+     "mistakes": 9,
+     "known": 0.7061
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 5565,
+     "mistakes": 9,
+     "known": 0.7065
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 5569,
+     "mistakes": 9,
+     "known": 0.7066
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 11683,
+     "mistakes": 54,
+     "known": 0.7757
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 13195,
+     "mistakes": 76,
+     "known": 0.7938
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 13633,
+     "mistakes": 92,
+     "known": 0.7981
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 13944,
+     "mistakes": 128,
+     "known": 0.8009
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 8608,
+     "mistakes": 43,
+     "known": 0.7515
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 9054,
+     "mistakes": 46,
+     "known": 0.7607
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 9149,
+     "mistakes": 47,
+     "known": 0.762
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 9200,
+     "mistakes": 52,
+     "known": 0.763
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 6714,
+     "mistakes": 35,
+     "known": 0.725
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 6873,
+     "mistakes": 35,
+     "known": 0.7289
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 6892,
+     "mistakes": 36,
+     "known": 0.7297
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 6909,
+     "mistakes": 39,
+     "known": 0.73
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 5430,
+     "mistakes": 32,
+     "known": 0.7024
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 5483,
+     "mistakes": 32,
+     "known": 0.704
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 5492,
+     "mistakes": 33,
+     "known": 0.7044
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 5499,
+     "mistakes": 35,
+     "known": 0.7044
+    }
+   ],
+   "agreement": {
+    "checked": 38455,
+    "different": 0
+   }
+  },
+  {
+   "tag": "hy",
+   "name": "Armenian",
+   "text": {
+    "trainWords": 64611,
+    "trainDistinct": 18611,
+    "documents": 142,
+    "unseenWords": 8118,
+    "repeated": 0.0083
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1602,
+      "low": 0.1372,
+      "high": 0.1755
+     },
+     "everything": {
+      "value": 0.2701,
+      "low": 0.2642,
+      "high": 0.2746
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2435,
+      "low": 0.2311,
+      "high": 0.2523
+     },
+     "everything": {
+      "value": 0.3782,
+      "low": 0.358,
+      "high": 0.3975
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.361,
+      "low": 0.3558,
+      "high": 0.3715
+     },
+     "everything": {
+      "value": 0.5265,
+      "low": 0.5235,
+      "high": 0.5312
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.5077,
+      "low": 0.5015,
+      "high": 0.5121
+     },
+     "everything": {
+      "value": 0.6588,
+      "low": 0.6566,
+      "high": 0.663
+     }
+    },
+    {
+     "words": 64611,
+     "automatic": {
+      "value": 0.6126,
+      "low": 0.6126,
+      "high": 0.6126
+     },
+     "everything": {
+      "value": 0.7391,
+      "low": 0.7391,
+      "high": 0.7391
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.6126,
+    "caught": 0.9872,
+    "range": {
+     "low": 0.5883,
+     "high": 0.6339
+    },
+    "words": 4103
+   },
+   "everything": {
+    "known": 0.7391,
+    "caught": 0.9811,
+    "range": {
+     "low": 0.7145,
+     "high": 0.7597
+    },
+    "words": 18611
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 502,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 8,
+      "accepted": 4
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 502,
+      "accepted": 502
+     },
+     "habits": {
+      "planted": 8,
+      "accepted": 8
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.6126,
+     "caught": 0.9872,
+     "range": {
+      "low": 0.5883,
+      "high": 0.6339
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.6143,
+     "caught": 0.986,
+     "range": {
+      "low": 0.59,
+      "high": 0.6356
+     },
+     "answers": 100,
+     "yes": 89,
+     "gain": {
+      "value": 0.0017,
+      "low": 0.0006,
+      "high": 0.0034
+     }
+    },
+    {
+     "known": 0.6202,
+     "caught": 0.9859,
+     "range": {
+      "low": 0.5945,
+      "high": 0.6423
+     },
+     "answers": 500,
+     "yes": 463,
+     "gain": {
+      "value": 0.0076,
+      "low": 0.0053,
+      "high": 0.01
+     }
+    },
+    {
+     "known": 0.6399,
+     "caught": 0.9874,
+     "range": {
+      "low": 0.6146,
+      "high": 0.6621
+     },
+     "answers": 2000,
+     "yes": 1807,
+     "gain": {
+      "value": 0.0273,
+      "low": 0.0236,
+      "high": 0.0311
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.6202,
+     "caught": 0.9859,
+     "range": {
+      "low": 0.5945,
+      "high": 0.6423
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.637,
+      "caught": 0.9851,
+      "range": {
+       "low": 0.6106,
+       "high": 0.6602
+      },
+      "rows": 108,
+      "crossedOut": 104,
+      "bulk": 445,
+      "newForms": 903,
+      "doubtful": 31,
+      "gain": {
+       "value": 0.0168,
+       "low": 0.0137,
+       "high": 0.0199
+      },
+      "gainInstead": {
+       "value": 0.0032,
+       "low": 0.002,
+       "high": 0.0044
+      },
+      "ahead": {
+       "value": 0.0136,
+       "low": 0.0105,
+       "high": 0.0165
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.6385,
+      "caught": 0.984,
+      "range": {
+       "low": 0.6129,
+       "high": 0.6604
+      },
+      "rows": 108,
+      "crossedOut": 50,
+      "bulk": 884,
+      "newForms": 209,
+      "doubtful": 30,
+      "gain": {
+       "value": 0.0182,
+       "low": 0.015,
+       "high": 0.0213
+      },
+      "gainInstead": {
+       "value": 0.0023,
+       "low": 0.0014,
+       "high": 0.0033
+      },
+      "ahead": {
+       "value": 0.0159,
+       "low": 0.0124,
+       "high": 0.0192
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.6204,
+      "low": 0.613,
+      "high": 0.6248
+     },
+     "caught": 0.9847,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 0,
+     "estimate": {
+      "value": 0.6032,
+      "low": 0.593,
+      "high": 0.6143
+     },
+     "caught": 0.9847,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.6306,
+      "low": 0.6237,
+      "high": 0.6353
+     },
+     "caught": 0.9851,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 500,
+     "estimate": {
+      "value": 0.6125,
+      "low": 0.6023,
+      "high": 0.6231
+     },
+     "caught": 0.9851,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 32307,
+    "estimate": 0.5271,
+    "forecast": 0.6023,
+    "estimateLater": 0.6204
+   },
+   "audit": {
+    "known": 0.8879,
+    "caught": 0.9477,
+    "range": {
+     "low": 0.8754,
+     "high": 0.9016
+    },
+    "words": 8118,
+    "grade": "draft",
+    "asShipped": 0.5786
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 10346,
+     "accepted": 8461,
+     "marked": 14
+    },
+    {
+     "times": 2,
+     "words": 2930,
+     "accepted": 2591,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 1314,
+     "accepted": 1196,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 2789,
+     "accepted": 2592,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 6799,
+     "mistakes": 5,
+     "known": 0.6798
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 6982,
+     "mistakes": 5,
+     "known": 0.683
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 7019,
+     "mistakes": 5,
+     "known": 0.6849
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 7047,
+     "mistakes": 8,
+     "known": 0.6857
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 4032,
+     "mistakes": 4,
+     "known": 0.6286
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 4067,
+     "mistakes": 4,
+     "known": 0.6299
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 4076,
+     "mistakes": 4,
+     "known": 0.631
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 4083,
+     "mistakes": 6,
+     "known": 0.6311
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2754,
+     "mistakes": 4,
+     "known": 0.5861
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2769,
+     "mistakes": 4,
+     "known": 0.5869
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2771,
+     "mistakes": 4,
+     "known": 0.5872
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2773,
+     "mistakes": 5,
+     "known": 0.5872
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 2098,
+     "mistakes": 4,
+     "known": 0.5619
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 2106,
+     "mistakes": 4,
+     "known": 0.5625
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 2107,
+     "mistakes": 4,
+     "known": 0.5626
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 2108,
+     "mistakes": 5,
+     "known": 0.5626
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 6704,
+     "mistakes": 19,
+     "known": 0.6772
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 6877,
+     "mistakes": 25,
+     "known": 0.6807
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 6911,
+     "mistakes": 28,
+     "known": 0.6819
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 6936,
+     "mistakes": 35,
+     "known": 0.6826
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 3976,
+     "mistakes": 17,
+     "known": 0.6267
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 4009,
+     "mistakes": 19,
+     "known": 0.628
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 4015,
+     "mistakes": 19,
+     "known": 0.6288
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 4024,
+     "mistakes": 24,
+     "known": 0.6289
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2716,
+     "mistakes": 16,
+     "known": 0.5841
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2728,
+     "mistakes": 18,
+     "known": 0.5847
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2730,
+     "mistakes": 18,
+     "known": 0.5848
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2734,
+     "mistakes": 22,
+     "known": 0.5848
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 2067,
+     "mistakes": 16,
+     "known": 0.5578
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 2074,
+     "mistakes": 18,
+     "known": 0.5581
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 2074,
+     "mistakes": 18,
+     "known": 0.5581
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 2077,
+     "mistakes": 21,
+     "known": 0.5581
+    }
+   ],
+   "agreement": {
+    "checked": 21400,
+    "different": 0
+   }
+  },
+  {
+   "tag": "eu",
+   "name": "Basque",
+   "text": {
+    "trainWords": 60203,
+    "trainDistinct": 16982,
+    "documents": 0,
+    "unseenWords": 20181,
+    "repeated": 0.0039
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1931,
+      "low": 0.1818,
+      "high": 0.2001
+     },
+     "everything": {
+      "value": 0.347,
+      "low": 0.3418,
+      "high": 0.3523
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2982,
+      "low": 0.2905,
+      "high": 0.3045
+     },
+     "everything": {
+      "value": 0.4811,
+      "low": 0.4778,
+      "high": 0.4843
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.4416,
+      "low": 0.4367,
+      "high": 0.4468
+     },
+     "everything": {
+      "value": 0.6241,
+      "low": 0.6212,
+      "high": 0.6257
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.5879,
+      "low": 0.5854,
+      "high": 0.5902
+     },
+     "everything": {
+      "value": 0.7528,
+      "low": 0.751,
+      "high": 0.7555
+     }
+    },
+    {
+     "words": 60203,
+     "automatic": {
+      "value": 0.6789,
+      "low": 0.6789,
+      "high": 0.6789
+     },
+     "everything": {
+      "value": 0.8183,
+      "low": 0.8183,
+      "high": 0.8183
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.6789,
+    "caught": 0.9762,
+    "range": {
+     "low": 0.6712,
+     "high": 0.6862
+    },
+    "words": 3662
+   },
+   "everything": {
+    "known": 0.8183,
+    "caught": 0.9698,
+    "range": {
+     "low": 0.8122,
+     "high": 0.8247
+    },
+    "words": 16982
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 418,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 6,
+      "accepted": 4
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 418,
+      "accepted": 418
+     },
+     "habits": {
+      "planted": 6,
+      "accepted": 6
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.6789,
+     "caught": 0.9762,
+     "range": {
+      "low": 0.6712,
+      "high": 0.6862
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.6809,
+     "caught": 0.9767,
+     "range": {
+      "low": 0.6736,
+      "high": 0.6881
+     },
+     "answers": 100,
+     "yes": 96,
+     "gain": {
+      "value": 0.002,
+      "low": 0.0014,
+      "high": 0.0027
+     }
+    },
+    {
+     "known": 0.6911,
+     "caught": 0.9771,
+     "range": {
+      "low": 0.6838,
+      "high": 0.6984
+     },
+     "answers": 500,
+     "yes": 487,
+     "gain": {
+      "value": 0.0123,
+      "low": 0.0107,
+      "high": 0.014
+     }
+    },
+    {
+     "known": 0.7214,
+     "caught": 0.974,
+     "range": {
+      "low": 0.7139,
+      "high": 0.7285
+     },
+     "answers": 2000,
+     "yes": 1848,
+     "gain": {
+      "value": 0.0425,
+      "low": 0.0397,
+      "high": 0.0453
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.6911,
+     "caught": 0.9771,
+     "range": {
+      "low": 0.6838,
+      "high": 0.6984
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.7024,
+      "caught": 0.9734,
+      "range": {
+       "low": 0.6954,
+       "high": 0.7096
+      },
+      "rows": 120,
+      "crossedOut": 87,
+      "bulk": 321,
+      "newForms": 523,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0113,
+       "low": 0.0098,
+       "high": 0.0129
+      },
+      "gainInstead": {
+       "value": 0.0049,
+       "low": 0.0039,
+       "high": 0.0059
+      },
+      "ahead": {
+       "value": 0.0064,
+       "low": 0.0046,
+       "high": 0.0084
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.7164,
+      "caught": 0.9696,
+      "range": {
+       "low": 0.7093,
+       "high": 0.724
+      },
+      "rows": 108,
+      "crossedOut": 28,
+      "bulk": 986,
+      "newForms": 277,
+      "doubtful": 23,
+      "gain": {
+       "value": 0.0253,
+       "low": 0.0231,
+       "high": 0.0276
+      },
+      "gainInstead": {
+       "value": 0.0025,
+       "low": 0.0018,
+       "high": 0.0033
+      },
+      "ahead": {
+       "value": 0.0227,
+       "low": 0.0205,
+       "high": 0.0251
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.6552,
+      "low": 0.6446,
+      "high": 0.6605
+     },
+     "caught": 0.9785,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.6668,
+      "low": 0.6562,
+      "high": 0.6723
+     },
+     "caught": 0.9767,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 30114,
+    "estimate": 0.563,
+    "forecast": 0.6386,
+    "estimateLater": 0.6552
+   },
+   "audit": {
+    "known": 0.9583,
+    "caught": 0.8951,
+    "range": {
+     "low": 0.9548,
+     "high": 0.9618
+    },
+    "words": 20181,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 9689,
+     "accepted": 8071,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 2447,
+     "accepted": 2242,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 1099,
+     "accepted": 1020,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 2563,
+     "accepted": 2516,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 5893,
+     "mistakes": 4,
+     "known": 0.7283
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 6069,
+     "mistakes": 4,
+     "known": 0.7339
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 6102,
+     "mistakes": 4,
+     "known": 0.7352
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 6138,
+     "mistakes": 5,
+     "known": 0.7363
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 3588,
+     "mistakes": 4,
+     "known": 0.6767
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 3640,
+     "mistakes": 4,
+     "known": 0.679
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 3648,
+     "mistakes": 4,
+     "known": 0.6798
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 3654,
+     "mistakes": 5,
+     "known": 0.6802
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2531,
+     "mistakes": 4,
+     "known": 0.6372
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2546,
+     "mistakes": 4,
+     "known": 0.6378
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2549,
+     "mistakes": 4,
+     "known": 0.6382
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2553,
+     "mistakes": 5,
+     "known": 0.6385
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 1910,
+     "mistakes": 4,
+     "known": 0.6052
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 1917,
+     "mistakes": 4,
+     "known": 0.6058
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 1919,
+     "mistakes": 4,
+     "known": 0.6061
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 1920,
+     "mistakes": 5,
+     "known": 0.6061
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 5822,
+     "mistakes": 11,
+     "known": 0.7258
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 5990,
+     "mistakes": 15,
+     "known": 0.7316
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 6028,
+     "mistakes": 19,
+     "known": 0.7327
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 6068,
+     "mistakes": 31,
+     "known": 0.7336
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 3542,
+     "mistakes": 8,
+     "known": 0.6746
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 3590,
+     "mistakes": 9,
+     "known": 0.6769
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 3598,
+     "mistakes": 10,
+     "known": 0.6775
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 3604,
+     "mistakes": 12,
+     "known": 0.6778
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2472,
+     "mistakes": 8,
+     "known": 0.6337
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2488,
+     "mistakes": 8,
+     "known": 0.6345
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2491,
+     "mistakes": 8,
+     "known": 0.6349
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2494,
+     "mistakes": 9,
+     "known": 0.6351
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 1886,
+     "mistakes": 8,
+     "known": 0.6034
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 1894,
+     "mistakes": 8,
+     "known": 0.6042
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 1895,
+     "mistakes": 8,
+     "known": 0.6044
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 1896,
+     "mistakes": 9,
+     "known": 0.6044
+    }
+   ],
+   "agreement": {
+    "checked": 43240,
+    "different": 0
+   }
+  },
+  {
+   "tag": "et",
+   "name": "Estonian",
+   "text": {
+    "trainWords": 281938,
+    "trainDistinct": 65268,
+    "documents": 22,
+    "unseenWords": 40142,
+    "repeated": 0.0062
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1598,
+      "low": 0.143,
+      "high": 0.1784
+     },
+     "everything": {
+      "value": 0.2761,
+      "low": 0.2414,
+      "high": 0.2962
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2558,
+      "low": 0.2518,
+      "high": 0.2624
+     },
+     "everything": {
+      "value": 0.3877,
+      "low": 0.3775,
+      "high": 0.392
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.3748,
+      "low": 0.3716,
+      "high": 0.3807
+     },
+     "everything": {
+      "value": 0.5128,
+      "low": 0.5019,
+      "high": 0.5182
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.4842,
+      "low": 0.4807,
+      "high": 0.4921
+     },
+     "everything": {
+      "value": 0.6223,
+      "low": 0.6182,
+      "high": 0.6253
+     }
+    },
+    {
+     "words": 100000,
+     "automatic": {
+      "value": 0.6129,
+      "low": 0.6088,
+      "high": 0.6204
+     },
+     "everything": {
+      "value": 0.7363,
+      "low": 0.7318,
+      "high": 0.7424
+     }
+    },
+    {
+     "words": 281938,
+     "automatic": {
+      "value": 0.7196,
+      "low": 0.7196,
+      "high": 0.7196
+     },
+     "everything": {
+      "value": 0.8116,
+      "low": 0.8116,
+      "high": 0.8116
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.7196,
+    "caught": 0.9636,
+    "range": {
+     "low": 0.7108,
+     "high": 0.7281
+    },
+    "words": 14336
+   },
+   "everything": {
+    "known": 0.8116,
+    "caught": 0.9565,
+    "range": {
+     "low": 0.8037,
+     "high": 0.8192
+    },
+    "words": 65268
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 2158,
+      "accepted": 2
+     },
+     "habits": {
+      "planted": 20,
+      "accepted": 15
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 2158,
+      "accepted": 2158
+     },
+     "habits": {
+      "planted": 20,
+      "accepted": 20
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.7196,
+     "caught": 0.9636,
+     "range": {
+      "low": 0.7108,
+      "high": 0.7281
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.7203,
+     "caught": 0.9659,
+     "range": {
+      "low": 0.7115,
+      "high": 0.7288
+     },
+     "answers": 100,
+     "yes": 71,
+     "gain": {
+      "value": 0.0006,
+      "low": 0.0004,
+      "high": 0.001
+     }
+    },
+    {
+     "known": 0.7216,
+     "caught": 0.9663,
+     "range": {
+      "low": 0.7128,
+      "high": 0.7301
+     },
+     "answers": 500,
+     "yes": 440,
+     "gain": {
+      "value": 0.0019,
+      "low": 0.0015,
+      "high": 0.0024
+     }
+    },
+    {
+     "known": 0.7277,
+     "caught": 0.965,
+     "range": {
+      "low": 0.7189,
+      "high": 0.7364
+     },
+     "answers": 2000,
+     "yes": 1877,
+     "gain": {
+      "value": 0.0081,
+      "low": 0.0071,
+      "high": 0.009
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.7216,
+     "caught": 0.9663,
+     "range": {
+      "low": 0.7128,
+      "high": 0.7301
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.7268,
+      "caught": 0.9648,
+      "range": {
+       "low": 0.7178,
+       "high": 0.7357
+      },
+      "rows": 108,
+      "crossedOut": 64,
+      "bulk": 414,
+      "newForms": 1207,
+      "doubtful": 96,
+      "gain": {
+       "value": 0.0052,
+       "low": 0.0045,
+       "high": 0.006
+      },
+      "gainInstead": {
+       "value": 0.0008,
+       "low": 0.0005,
+       "high": 0.0012
+      },
+      "ahead": {
+       "value": 0.0044,
+       "low": 0.0035,
+       "high": 0.0053
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.7277,
+      "caught": 0.966,
+      "range": {
+       "low": 0.7189,
+       "high": 0.7363
+      },
+      "rows": 96,
+      "crossedOut": 7,
+      "bulk": 1007,
+      "newForms": 564,
+      "doubtful": 78,
+      "gain": {
+       "value": 0.0062,
+       "low": 0.0053,
+       "high": 0.007
+      },
+      "gainInstead": {
+       "value": 0.0006,
+       "low": 0.0003,
+       "high": 0.001
+      },
+      "ahead": {
+       "value": 0.0056,
+       "low": 0.0047,
+       "high": 0.0065
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.7097,
+      "low": 0.7082,
+      "high": 0.7116
+     },
+     "caught": 0.9684,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 0,
+     "estimate": {
+      "value": 0.6693,
+      "low": 0.6277,
+      "high": 0.6897
+     },
+     "caught": 0.9647,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.7124,
+      "low": 0.7109,
+      "high": 0.7142
+     },
+     "caught": 0.9649,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 500,
+     "estimate": {
+      "value": 0.6717,
+      "low": 0.6302,
+      "high": 0.6919
+     },
+     "caught": 0.9667,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 140956,
+    "estimate": 0.6374,
+    "forecast": 0.7026,
+    "estimateLater": 0.7097
+   },
+   "audit": {
+    "known": 0.9325,
+    "caught": 0.7673,
+    "range": {
+     "low": 0.9257,
+     "high": 0.9384
+    },
+    "words": 40142,
+    "grade": "draft",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 37350,
+     "accepted": 32312,
+     "marked": 9
+    },
+    {
+     "times": 2,
+     "words": 8977,
+     "accepted": 7943,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 4078,
+     "accepted": 3623,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 10258,
+     "accepted": 9363,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 22353,
+     "mistakes": 20,
+     "known": 0.716
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 23171,
+     "mistakes": 22,
+     "known": 0.722
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 23387,
+     "mistakes": 29,
+     "known": 0.7236
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 23581,
+     "mistakes": 44,
+     "known": 0.7244
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 14054,
+     "mistakes": 17,
+     "known": 0.6812
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 14256,
+     "mistakes": 17,
+     "known": 0.6834
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 14314,
+     "mistakes": 18,
+     "known": 0.6839
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 14350,
+     "mistakes": 21,
+     "known": 0.6842
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 10108,
+     "mistakes": 17,
+     "known": 0.6529
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 10175,
+     "mistakes": 17,
+     "known": 0.654
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 10196,
+     "mistakes": 18,
+     "known": 0.6541
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 10209,
+     "mistakes": 19,
+     "known": 0.6541
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 7871,
+     "mistakes": 16,
+     "known": 0.6312
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 7898,
+     "mistakes": 16,
+     "known": 0.6318
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 7905,
+     "mistakes": 17,
+     "known": 0.6318
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 7913,
+     "mistakes": 18,
+     "known": 0.6318
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 22076,
+     "mistakes": 66,
+     "known": 0.7148
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 22912,
+     "mistakes": 105,
+     "known": 0.7211
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 23120,
+     "mistakes": 127,
+     "known": 0.7226
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 23355,
+     "mistakes": 203,
+     "known": 0.7233
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 13836,
+     "mistakes": 59,
+     "known": 0.679
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 14037,
+     "mistakes": 72,
+     "known": 0.6811
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 14093,
+     "mistakes": 78,
+     "known": 0.6817
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 14131,
+     "mistakes": 88,
+     "known": 0.6819
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 9978,
+     "mistakes": 52,
+     "known": 0.6515
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 10050,
+     "mistakes": 57,
+     "known": 0.6527
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 10070,
+     "mistakes": 62,
+     "known": 0.6528
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 10082,
+     "mistakes": 65,
+     "known": 0.6528
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 7771,
+     "mistakes": 48,
+     "known": 0.6297
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 7795,
+     "mistakes": 50,
+     "known": 0.6302
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 7803,
+     "mistakes": 53,
+     "known": 0.6303
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 7808,
+     "mistakes": 53,
+     "known": 0.6303
+    }
+   ],
+   "agreement": {
+    "checked": 77180,
+    "different": 0
+   }
+  },
+  {
+   "tag": "fo",
+   "name": "Faroese",
+   "text": {
+    "trainWords": 18619,
+    "trainDistinct": 2103,
+    "documents": 0,
+    "unseenWords": 7352,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.4789,
+      "low": 0.4547,
+      "high": 0.5072
+     },
+     "everything": {
+      "value": 0.6088,
+      "low": 0.574,
+      "high": 0.6425
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.5994,
+      "low": 0.5853,
+      "high": 0.6118
+     },
+     "everything": {
+      "value": 0.7125,
+      "low": 0.7063,
+      "high": 0.7246
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.7033,
+      "low": 0.6933,
+      "high": 0.7106
+     },
+     "everything": {
+      "value": 0.7934,
+      "low": 0.7885,
+      "high": 0.7996
+     }
+    },
+    {
+     "words": 18619,
+     "automatic": {
+      "value": 0.7518,
+      "low": 0.7518,
+      "high": 0.7518
+     },
+     "everything": {
+      "value": 0.8254,
+      "low": 0.8254,
+      "high": 0.8254
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.7518,
+    "caught": 0.9866,
+    "range": {
+     "low": 0.7403,
+     "high": 0.7633
+    },
+    "words": 767
+   },
+   "everything": {
+    "known": 0.8254,
+    "caught": 0.9803,
+    "range": {
+     "low": 0.8138,
+     "high": 0.8355
+    },
+    "words": 2103
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 84,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 1,
+      "accepted": 1
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 84,
+      "accepted": 84
+     },
+     "habits": {
+      "planted": 1,
+      "accepted": 1
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.7518,
+     "caught": 0.9866,
+     "range": {
+      "low": 0.7403,
+      "high": 0.7633
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.7595,
+     "caught": 0.983,
+     "range": {
+      "low": 0.7483,
+      "high": 0.7703
+     },
+     "answers": 100,
+     "yes": 93,
+     "gain": {
+      "value": 0.0078,
+      "low": 0.0054,
+      "high": 0.0106
+     }
+    },
+    {
+     "known": 0.7884,
+     "caught": 0.9856,
+     "range": {
+      "low": 0.7779,
+      "high": 0.7981
+     },
+     "answers": 500,
+     "yes": 443,
+     "gain": {
+      "value": 0.0366,
+      "low": 0.0326,
+      "high": 0.0405
+     }
+    },
+    {
+     "known": 0.8168,
+     "caught": 0.9774,
+     "range": {
+      "low": 0.8057,
+      "high": 0.8267
+     },
+     "answers": 1336,
+     "yes": 1151,
+     "gain": {
+      "value": 0.065,
+      "low": 0.0598,
+      "high": 0.0712
+     }
+    }
+   ],
+   "endings": null,
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.8568,
+      "low": 0.845,
+      "high": 0.8657
+     },
+     "caught": 0.9844,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.8958,
+      "low": 0.8867,
+      "high": 0.9045
+     },
+     "caught": 0.9834,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 9316,
+    "estimate": 0.7942,
+    "forecast": 0.8503,
+    "estimateLater": 0.8568
+   },
+   "audit": {
+    "known": 0.9146,
+    "caught": 0.9118,
+    "range": {
+     "low": 0.9053,
+     "high": 0.9223
+    },
+    "words": 7352,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 930,
+     "accepted": 788,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 284,
+     "accepted": 254,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 164,
+     "accepted": 146,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 603,
+     "accepted": 552,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1034,
+     "mistakes": 1,
+     "known": 0.7946
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1049,
+     "mistakes": 1,
+     "known": 0.7977
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1053,
+     "mistakes": 1,
+     "known": 0.7981
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1065,
+     "mistakes": 3,
+     "known": 0.7996
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 760,
+     "mistakes": 1,
+     "known": 0.7655
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 767,
+     "mistakes": 1,
+     "known": 0.7671
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 767,
+     "mistakes": 1,
+     "known": 0.7671
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 769,
+     "mistakes": 1,
+     "known": 0.7674
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 598,
+     "mistakes": 1,
+     "known": 0.7428
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 601,
+     "mistakes": 1,
+     "known": 0.7435
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 601,
+     "mistakes": 1,
+     "known": 0.7435
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 602,
+     "mistakes": 1,
+     "known": 0.7438
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 481,
+     "mistakes": 1,
+     "known": 0.7219
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 482,
+     "mistakes": 1,
+     "known": 0.722
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 482,
+     "mistakes": 1,
+     "known": 0.722
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 482,
+     "mistakes": 1,
+     "known": 0.722
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1032,
+     "mistakes": 7,
+     "known": 0.7918
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1047,
+     "mistakes": 8,
+     "known": 0.7954
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1054,
+     "mistakes": 9,
+     "known": 0.7965
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1072,
+     "mistakes": 20,
+     "known": 0.7969
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 746,
+     "mistakes": 4,
+     "known": 0.7625
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 752,
+     "mistakes": 4,
+     "known": 0.7644
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 753,
+     "mistakes": 4,
+     "known": 0.7644
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 756,
+     "mistakes": 6,
+     "known": 0.7647
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 580,
+     "mistakes": 2,
+     "known": 0.7403
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 582,
+     "mistakes": 2,
+     "known": 0.7409
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 582,
+     "mistakes": 2,
+     "known": 0.7409
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 584,
+     "mistakes": 3,
+     "known": 0.7412
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 470,
+     "mistakes": 2,
+     "known": 0.7176
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 471,
+     "mistakes": 2,
+     "known": 0.7177
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 471,
+     "mistakes": 2,
+     "known": 0.7177
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 471,
+     "mistakes": 2,
+     "known": 0.7177
+    }
+   ],
+   "agreement": {
+    "checked": 4818,
+    "different": 0
+   }
+  },
+  {
+   "tag": "fi",
+   "name": "Finnish",
+   "text": {
+    "trainWords": 135490,
+    "trainDistinct": 44647,
+    "documents": 0,
+    "unseenWords": 17560,
+    "repeated": 0.0135
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1468,
+      "low": 0.1229,
+      "high": 0.1571
+     },
+     "everything": {
+      "value": 0.2427,
+      "low": 0.2129,
+      "high": 0.2781
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2314,
+      "low": 0.2219,
+      "high": 0.2514
+     },
+     "everything": {
+      "value": 0.3531,
+      "low": 0.3394,
+      "high": 0.3643
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.338,
+      "low": 0.3311,
+      "high": 0.3439
+     },
+     "everything": {
+      "value": 0.4786,
+      "low": 0.4658,
+      "high": 0.4847
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.4518,
+      "low": 0.4464,
+      "high": 0.4562
+     },
+     "everything": {
+      "value": 0.5981,
+      "low": 0.5939,
+      "high": 0.6024
+     }
+    },
+    {
+     "words": 100000,
+     "automatic": {
+      "value": 0.5905,
+      "low": 0.588,
+      "high": 0.592
+     },
+     "everything": {
+      "value": 0.7179,
+      "low": 0.717,
+      "high": 0.7196
+     }
+    },
+    {
+     "words": 135490,
+     "automatic": {
+      "value": 0.6223,
+      "low": 0.6223,
+      "high": 0.6223
+     },
+     "everything": {
+      "value": 0.744,
+      "low": 0.744,
+      "high": 0.744
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.6223,
+    "caught": 0.9739,
+    "range": {
+     "low": 0.6095,
+     "high": 0.6358
+    },
+    "words": 7712
+   },
+   "everything": {
+    "known": 0.744,
+    "caught": 0.9582,
+    "range": {
+     "low": 0.7323,
+     "high": 0.7558
+    },
+    "words": 44647
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 1043,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 12,
+      "accepted": 9
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 1043,
+      "accepted": 1043
+     },
+     "habits": {
+      "planted": 12,
+      "accepted": 12
+     }
+    }
+   },
+   "marked": {
+    "words": 209,
+    "automatic": 0,
+    "everything": 209
+   },
+   "review": null,
+   "endings": null,
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.5826,
+      "low": 0.579,
+      "high": 0.591
+     },
+     "caught": 0.9783,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 67689,
+    "estimate": 0.5084,
+    "forecast": 0.5751,
+    "estimateLater": 0.5826
+   },
+   "audit": null,
+   "seen": [
+    {
+     "times": 1,
+     "words": 28685,
+     "accepted": null,
+     "marked": 166
+    },
+    {
+     "times": 2,
+     "words": 5795,
+     "accepted": null,
+     "marked": 1
+    },
+    {
+     "times": 3,
+     "words": 2468,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 5244,
+     "accepted": null,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 13092,
+     "mistakes": 11,
+     "known": 0.6506
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 13437,
+     "mistakes": 15,
+     "known": 0.656
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 13524,
+     "mistakes": 15,
+     "known": 0.6575
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 13611,
+     "mistakes": 20,
+     "known": 0.6582
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 7586,
+     "mistakes": 6,
+     "known": 0.6095
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 7665,
+     "mistakes": 9,
+     "known": 0.6113
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 7683,
+     "mistakes": 9,
+     "known": 0.612
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 7703,
+     "mistakes": 11,
+     "known": 0.6124
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 5181,
+     "mistakes": 6,
+     "known": 0.5742
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 5213,
+     "mistakes": 7,
+     "known": 0.5749
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 5220,
+     "mistakes": 7,
+     "known": 0.5755
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 5227,
+     "mistakes": 7,
+     "known": 0.5758
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 3898,
+     "mistakes": 6,
+     "known": 0.5462
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 3911,
+     "mistakes": 7,
+     "known": 0.5465
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 3916,
+     "mistakes": 7,
+     "known": 0.5472
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 3920,
+     "mistakes": 7,
+     "known": 0.5474
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 12928,
+     "mistakes": 25,
+     "known": 0.649
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 13254,
+     "mistakes": 35,
+     "known": 0.6543
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 13343,
+     "mistakes": 43,
+     "known": 0.656
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 13432,
+     "mistakes": 62,
+     "known": 0.6564
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 7476,
+     "mistakes": 21,
+     "known": 0.6066
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 7545,
+     "mistakes": 27,
+     "known": 0.6081
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 7564,
+     "mistakes": 30,
+     "known": 0.609
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 7579,
+     "mistakes": 31,
+     "known": 0.6091
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 5104,
+     "mistakes": 15,
+     "known": 0.5734
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 5129,
+     "mistakes": 17,
+     "known": 0.5738
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 5136,
+     "mistakes": 17,
+     "known": 0.5747
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 5141,
+     "mistakes": 17,
+     "known": 0.5747
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 3831,
+     "mistakes": 15,
+     "known": 0.5448
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 3841,
+     "mistakes": 17,
+     "known": 0.5451
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 3847,
+     "mistakes": 17,
+     "known": 0.5461
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 3849,
+     "mistakes": 17,
+     "known": 0.5461
+    }
+   ],
+   "agreement": {
+    "checked": 17694,
+    "different": 0
+   }
+  },
+  {
+   "tag": "ka",
+   "name": "Georgian",
+   "text": {
+    "trainWords": 30499,
+    "trainDistinct": 11612,
+    "documents": 0,
+    "unseenWords": 7637,
+    "repeated": 0.0104
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1045,
+      "low": 0.0983,
+      "high": 0.1083
+     },
+     "everything": {
+      "value": 0.2335,
+      "low": 0.2256,
+      "high": 0.2466
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.1937,
+      "low": 0.1889,
+      "high": 0.2043
+     },
+     "everything": {
+      "value": 0.3548,
+      "low": 0.3433,
+      "high": 0.3673
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.3296,
+      "low": 0.3237,
+      "high": 0.3376
+     },
+     "everything": {
+      "value": 0.5013,
+      "low": 0.4948,
+      "high": 0.5082
+     }
+    },
+    {
+     "words": 30499,
+     "automatic": {
+      "value": 0.4781,
+      "low": 0.4781,
+      "high": 0.4781
+     },
+     "everything": {
+      "value": 0.6394,
+      "low": 0.6394,
+      "high": 0.6394
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.4781,
+    "caught": 0.9861,
+    "range": {
+     "low": 0.4573,
+     "high": 0.4978
+    },
+    "words": 2177
+   },
+   "everything": {
+    "known": 0.6394,
+    "caught": 0.9807,
+    "range": {
+     "low": 0.616,
+     "high": 0.66
+    },
+    "words": 11612
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 243,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 12,
+      "accepted": 8
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 243,
+      "accepted": 243
+     },
+     "habits": {
+      "planted": 12,
+      "accepted": 12
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.4781,
+     "caught": 0.9861,
+     "range": {
+      "low": 0.4573,
+      "high": 0.4978
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.4821,
+     "caught": 0.9854,
+     "range": {
+      "low": 0.4614,
+      "high": 0.5011
+     },
+     "answers": 100,
+     "yes": 95,
+     "gain": {
+      "value": 0.0041,
+      "low": 0.0026,
+      "high": 0.0058
+     }
+    },
+    {
+     "known": 0.4991,
+     "caught": 0.9871,
+     "range": {
+      "low": 0.4775,
+      "high": 0.5186
+     },
+     "answers": 500,
+     "yes": 460,
+     "gain": {
+      "value": 0.0211,
+      "low": 0.0175,
+      "high": 0.0253
+     }
+    },
+    {
+     "known": 0.5456,
+     "caught": 0.9879,
+     "range": {
+      "low": 0.523,
+      "high": 0.5665
+     },
+     "answers": 2000,
+     "yes": 1793,
+     "gain": {
+      "value": 0.0676,
+      "low": 0.0609,
+      "high": 0.0752
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.4991,
+     "caught": 0.9871,
+     "range": {
+      "low": 0.4775,
+      "high": 0.5186
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.5116,
+      "caught": 0.9848,
+      "range": {
+       "low": 0.49,
+       "high": 0.5315
+      },
+      "rows": 156,
+      "crossedOut": 248,
+      "bulk": 200,
+      "newForms": 181,
+      "doubtful": 18,
+      "gain": {
+       "value": 0.0124,
+       "low": 0.0101,
+       "high": 0.0148
+      },
+      "gainInstead": {
+       "value": 0.0149,
+       "low": 0.0116,
+       "high": 0.0187
+      },
+      "ahead": {
+       "value": -0.0025,
+       "low": -0.0073,
+       "high": 0.0021
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.5163,
+      "caught": 0.9851,
+      "range": {
+       "low": 0.4938,
+       "high": 0.5361
+      },
+      "rows": 64,
+      "crossedOut": 15,
+      "bulk": 527,
+      "newForms": 4,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0172,
+       "low": 0.0141,
+       "high": 0.0201
+      },
+      "gainInstead": {
+       "value": 0.003,
+       "low": 0.0014,
+       "high": 0.005
+      },
+      "ahead": {
+       "value": 0.0141,
+       "low": 0.0108,
+       "high": 0.0173
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.5034,
+      "low": 0.4935,
+      "high": 0.517
+     },
+     "caught": 0.9867,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.5246,
+      "low": 0.5144,
+      "high": 0.5385
+     },
+     "caught": 0.9879,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 15261,
+    "estimate": 0.4054,
+    "forecast": 0.4928,
+    "estimateLater": 0.5034
+   },
+   "audit": {
+    "known": 0.9233,
+    "caught": 0.9256,
+    "range": {
+     "low": 0.9133,
+     "high": 0.9328
+    },
+    "words": 7637,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 7125,
+     "accepted": 5436,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 1668,
+     "accepted": 1530,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 683,
+     "accepted": 661,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 1494,
+     "accepted": 1467,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 3751,
+     "mistakes": 8,
+     "known": 0.5748
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 3821,
+     "mistakes": 8,
+     "known": 0.5788
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 3840,
+     "mistakes": 9,
+     "known": 0.5796
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 3858,
+     "mistakes": 11,
+     "known": 0.5804
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 2151,
+     "mistakes": 8,
+     "known": 0.5157
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 2169,
+     "mistakes": 8,
+     "known": 0.5177
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 2170,
+     "mistakes": 8,
+     "known": 0.5177
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 2173,
+     "mistakes": 9,
+     "known": 0.5183
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 1488,
+     "mistakes": 8,
+     "known": 0.4749
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 1494,
+     "mistakes": 8,
+     "known": 0.4759
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 1495,
+     "mistakes": 8,
+     "known": 0.4759
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 1496,
+     "mistakes": 9,
+     "known": 0.4759
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 1118,
+     "mistakes": 7,
+     "known": 0.4381
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 1122,
+     "mistakes": 7,
+     "known": 0.439
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 1122,
+     "mistakes": 7,
+     "known": 0.439
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 1123,
+     "mistakes": 8,
+     "known": 0.439
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 3717,
+     "mistakes": 18,
+     "known": 0.5735
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 3790,
+     "mistakes": 20,
+     "known": 0.5778
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 3807,
+     "mistakes": 21,
+     "known": 0.5786
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 3824,
+     "mistakes": 25,
+     "known": 0.5793
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 2133,
+     "mistakes": 17,
+     "known": 0.515
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 2151,
+     "mistakes": 18,
+     "known": 0.5166
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 2152,
+     "mistakes": 18,
+     "known": 0.5166
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 2157,
+     "mistakes": 21,
+     "known": 0.5172
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 1460,
+     "mistakes": 17,
+     "known": 0.4711
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 1468,
+     "mistakes": 18,
+     "known": 0.472
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 1469,
+     "mistakes": 18,
+     "known": 0.472
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 1471,
+     "mistakes": 20,
+     "known": 0.472
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 1089,
+     "mistakes": 14,
+     "known": 0.4309
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 1094,
+     "mistakes": 15,
+     "known": 0.4318
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 1094,
+     "mistakes": 15,
+     "known": 0.4318
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 1095,
+     "mistakes": 16,
+     "known": 0.4318
+    }
+   ],
+   "agreement": {
+    "checked": 22050,
+    "different": 0
+   }
+  },
+  {
+   "tag": "hi",
+   "name": "Hindi",
+   "text": {
+    "trainWords": 259718,
+    "trainDistinct": 15987,
+    "documents": 0,
+    "unseenWords": 32598,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.3853,
+      "low": 0.3538,
+      "high": 0.4076
+     },
+     "everything": {
+      "value": 0.5283,
+      "low": 0.5145,
+      "high": 0.5393
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.5058,
+      "low": 0.4961,
+      "high": 0.5119
+     },
+     "everything": {
+      "value": 0.6501,
+      "low": 0.6418,
+      "high": 0.6626
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.6521,
+      "low": 0.6439,
+      "high": 0.6561
+     },
+     "everything": {
+      "value": 0.7776,
+      "low": 0.7718,
+      "high": 0.7822
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.7762,
+      "low": 0.773,
+      "high": 0.7786
+     },
+     "everything": {
+      "value": 0.8626,
+      "low": 0.859,
+      "high": 0.8654
+     }
+    },
+    {
+     "words": 100000,
+     "automatic": {
+      "value": 0.8716,
+      "low": 0.8693,
+      "high": 0.8758
+     },
+     "everything": {
+      "value": 0.9255,
+      "low": 0.9241,
+      "high": 0.9264
+     }
+    },
+    {
+     "words": 259718,
+     "automatic": {
+      "value": 0.9203,
+      "low": 0.9203,
+      "high": 0.9203
+     },
+     "everything": {
+      "value": 0.9548,
+      "low": 0.9548,
+      "high": 0.9548
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.9203,
+    "caught": 0.9931,
+    "range": {
+     "low": 0.9137,
+     "high": 0.9263
+    },
+    "words": 6822
+   },
+   "everything": {
+    "known": 0.9548,
+    "caught": 0.9887,
+    "range": {
+     "low": 0.9498,
+     "high": 0.9593
+    },
+    "words": 15987
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 1918,
+      "accepted": 12
+     },
+     "habits": {
+      "planted": 20,
+      "accepted": 18
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 1918,
+      "accepted": 1918
+     },
+     "habits": {
+      "planted": 20,
+      "accepted": 20
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.9203,
+     "caught": 0.9931,
+     "range": {
+      "low": 0.9137,
+      "high": 0.9263
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.9213,
+     "caught": 0.9927,
+     "range": {
+      "low": 0.9148,
+      "high": 0.9272
+     },
+     "answers": 100,
+     "yes": 86,
+     "gain": {
+      "value": 0.001,
+      "low": 0.0007,
+      "high": 0.0014
+     }
+    },
+    {
+     "known": 0.9236,
+     "caught": 0.9921,
+     "range": {
+      "low": 0.917,
+      "high": 0.9293
+     },
+     "answers": 500,
+     "yes": 398,
+     "gain": {
+      "value": 0.0033,
+      "low": 0.0025,
+      "high": 0.0042
+     }
+    },
+    {
+     "known": 0.9319,
+     "caught": 0.9928,
+     "range": {
+      "low": 0.9258,
+      "high": 0.9375
+     },
+     "answers": 2000,
+     "yes": 1537,
+     "gain": {
+      "value": 0.0116,
+      "low": 0.0102,
+      "high": 0.0131
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.9236,
+     "caught": 0.9921,
+     "range": {
+      "low": 0.917,
+      "high": 0.9293
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.9254,
+      "caught": 0.9924,
+      "range": {
+       "low": 0.9189,
+       "high": 0.9309
+      },
+      "rows": 132,
+      "crossedOut": 83,
+      "bulk": 731,
+      "newForms": 43,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0018,
+       "low": 0.0013,
+       "high": 0.0023
+      },
+      "gainInstead": {
+       "value": 0.0011,
+       "low": 0.0007,
+       "high": 0.0015
+      },
+      "ahead": {
+       "value": 0.0007,
+       "low": 0.0001,
+       "high": 0.0013
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.9258,
+      "caught": 0.9921,
+      "range": {
+       "low": 0.9195,
+       "high": 0.9313
+      },
+      "rows": 108,
+      "crossedOut": 47,
+      "bulk": 1425,
+      "newForms": 49,
+      "doubtful": 15,
+      "gain": {
+       "value": 0.0022,
+       "low": 0.0016,
+       "high": 0.0028
+      },
+      "gainInstead": {
+       "value": 0.0009,
+       "low": 0.0005,
+       "high": 0.0013
+      },
+      "ahead": {
+       "value": 0.0013,
+       "low": 0.0008,
+       "high": 0.0019
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.9192,
+      "low": 0.9113,
+      "high": 0.9262
+     },
+     "caught": 0.9923,
+     "grade": "usable"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.9236,
+      "low": 0.9158,
+      "high": 0.9304
+     },
+     "caught": 0.9937,
+     "grade": "usable"
+    }
+   ],
+   "forecast": {
+    "words": 129861,
+    "estimate": 0.8869,
+    "forecast": 0.9215,
+    "estimateLater": 0.9192
+   },
+   "audit": {
+    "known": 0.9741,
+    "caught": 0.9471,
+    "range": {
+     "low": 0.9713,
+     "high": 0.9766
+    },
+    "words": 32598,
+    "grade": "strong",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 5202,
+     "accepted": 3365,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 2236,
+     "accepted": 1749,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 1248,
+     "accepted": 1061,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 5574,
+     "accepted": 5236,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 8621,
+     "mistakes": 51,
+     "known": 0.9307
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 9035,
+     "mistakes": 60,
+     "known": 0.9347
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 9150,
+     "mistakes": 66,
+     "known": 0.9357
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 9289,
+     "mistakes": 85,
+     "known": 0.9365
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 6652,
+     "mistakes": 26,
+     "known": 0.9188
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 6783,
+     "mistakes": 30,
+     "known": 0.92
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 6812,
+     "mistakes": 32,
+     "known": 0.9203
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 6843,
+     "mistakes": 36,
+     "known": 0.9205
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 5483,
+     "mistakes": 23,
+     "known": 0.908
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 5537,
+     "mistakes": 24,
+     "known": 0.9088
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 5546,
+     "mistakes": 26,
+     "known": 0.909
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 5554,
+     "mistakes": 29,
+     "known": 0.9091
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 4682,
+     "mistakes": 20,
+     "known": 0.8982
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 4705,
+     "mistakes": 21,
+     "known": 0.8988
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 4711,
+     "mistakes": 23,
+     "known": 0.8988
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 4713,
+     "mistakes": 24,
+     "known": 0.8989
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 8673,
+     "mistakes": 293,
+     "known": 0.9292
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 9124,
+     "mistakes": 351,
+     "known": 0.9335
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 9253,
+     "mistakes": 378,
+     "known": 0.9345
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 9430,
+     "mistakes": 442,
+     "known": 0.9352
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 6596,
+     "mistakes": 130,
+     "known": 0.917
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 6738,
+     "mistakes": 145,
+     "known": 0.9186
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 6771,
+     "mistakes": 154,
+     "known": 0.9189
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 6807,
+     "mistakes": 168,
+     "known": 0.9189
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 5387,
+     "mistakes": 76,
+     "known": 0.9055
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 5448,
+     "mistakes": 82,
+     "known": 0.9064
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 5455,
+     "mistakes": 84,
+     "known": 0.9066
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 5462,
+     "mistakes": 86,
+     "known": 0.9066
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 4586,
+     "mistakes": 55,
+     "known": 0.8959
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 4613,
+     "mistakes": 57,
+     "known": 0.8965
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 4617,
+     "mistakes": 59,
+     "known": 0.8966
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 4618,
+     "mistakes": 60,
+     "known": 0.8966
+    }
+   ],
+   "agreement": {
+    "checked": 25185,
+    "different": 0
+   }
+  },
+  {
+   "tag": "hu",
+   "name": "Hungarian",
+   "text": {
+    "trainWords": 17049,
+    "trainDistinct": 7327,
+    "documents": 0,
+    "unseenWords": 8768,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.2286,
+      "low": 0.2209,
+      "high": 0.2419
+     },
+     "everything": {
+      "value": 0.3369,
+      "low": 0.3323,
+      "high": 0.3465
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.3039,
+      "low": 0.302,
+      "high": 0.3054
+     },
+     "everything": {
+      "value": 0.4298,
+      "low": 0.4251,
+      "high": 0.4375
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.4135,
+      "low": 0.4065,
+      "high": 0.4169
+     },
+     "everything": {
+      "value": 0.5419,
+      "low": 0.5387,
+      "high": 0.5461
+     }
+    },
+    {
+     "words": 17049,
+     "automatic": {
+      "value": 0.47,
+      "low": 0.47,
+      "high": 0.47
+     },
+     "everything": {
+      "value": 0.5901,
+      "low": 0.5901,
+      "high": 0.5901
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.47,
+    "caught": 0.9942,
+    "range": {
+     "low": 0.457,
+     "high": 0.4822
+    },
+    "words": 897
+   },
+   "everything": {
+    "known": 0.5901,
+    "caught": 0.9892,
+    "range": {
+     "low": 0.5734,
+     "high": 0.6044
+    },
+    "words": 7327
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 135,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 7,
+      "accepted": 4
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 135,
+      "accepted": 135
+     },
+     "habits": {
+      "planted": 7,
+      "accepted": 7
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.47,
+     "caught": 0.9942,
+     "range": {
+      "low": 0.457,
+      "high": 0.4822
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.4748,
+     "caught": 0.9931,
+     "range": {
+      "low": 0.4609,
+      "high": 0.4875
+     },
+     "answers": 100,
+     "yes": 95,
+     "gain": {
+      "value": 0.0048,
+      "low": 0.0027,
+      "high": 0.0073
+     }
+    },
+    {
+     "known": 0.4948,
+     "caught": 0.995,
+     "range": {
+      "low": 0.481,
+      "high": 0.508
+     },
+     "answers": 500,
+     "yes": 486,
+     "gain": {
+      "value": 0.0247,
+      "low": 0.0209,
+      "high": 0.0284
+     }
+    },
+    {
+     "known": 0.5328,
+     "caught": 0.993,
+     "range": {
+      "low": 0.5179,
+      "high": 0.5466
+     },
+     "answers": 2000,
+     "yes": 1906,
+     "gain": {
+      "value": 0.0628,
+      "low": 0.057,
+      "high": 0.0684
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.4948,
+     "caught": 0.995,
+     "range": {
+      "low": 0.481,
+      "high": 0.508
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.5038,
+      "caught": 0.9937,
+      "range": {
+       "low": 0.4899,
+       "high": 0.517
+      },
+      "rows": 146,
+      "crossedOut": 167,
+      "bulk": 0,
+      "newForms": 602,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.009,
+       "low": 0.0072,
+       "high": 0.0109
+      },
+      "gainInstead": {
+       "value": 0.0123,
+       "low": 0.0101,
+       "high": 0.0148
+      },
+      "ahead": {
+       "value": -0.0033,
+       "low": -0.0064,
+       "high": -0.0005
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.4989,
+      "caught": 0.9921,
+      "range": {
+       "low": 0.4849,
+       "high": 0.5118
+      },
+      "rows": 134,
+      "crossedOut": 31,
+      "bulk": 13,
+      "newForms": 33,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0041,
+       "low": 0.0029,
+       "high": 0.0054
+      },
+      "gainInstead": {
+       "value": 0.0057,
+       "low": 0.0044,
+       "high": 0.0071
+      },
+      "ahead": {
+       "value": -0.0016,
+       "low": -0.0037,
+       "high": 0.0005
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.4769,
+      "low": 0.4681,
+      "high": 0.4859
+     },
+     "caught": 0.9945,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.5057,
+      "low": 0.4971,
+      "high": 0.5193
+     },
+     "caught": 0.9941,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 8528,
+    "estimate": 0.4028,
+    "forecast": 0.4598,
+    "estimateLater": 0.4769
+   },
+   "audit": {
+    "known": 0.944,
+    "caught": 0.922,
+    "range": {
+     "low": 0.9342,
+     "high": 0.9531
+    },
+    "words": 8768,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 5373,
+     "accepted": 4973,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 911,
+     "accepted": 852,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 301,
+     "accepted": 285,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 596,
+     "accepted": 567,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1769,
+     "mistakes": 2,
+     "known": 0.5297
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1789,
+     "mistakes": 4,
+     "known": 0.5308
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1790,
+     "mistakes": 4,
+     "known": 0.5309
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1797,
+     "mistakes": 7,
+     "known": 0.5312
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 888,
+     "mistakes": 2,
+     "known": 0.4758
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 893,
+     "mistakes": 4,
+     "known": 0.476
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 893,
+     "mistakes": 4,
+     "known": 0.476
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 894,
+     "mistakes": 4,
+     "known": 0.476
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 595,
+     "mistakes": 2,
+     "known": 0.444
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 597,
+     "mistakes": 4,
+     "known": 0.444
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 597,
+     "mistakes": 4,
+     "known": 0.444
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 597,
+     "mistakes": 4,
+     "known": 0.444
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 430,
+     "mistakes": 2,
+     "known": 0.4222
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 432,
+     "mistakes": 4,
+     "known": 0.4222
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 432,
+     "mistakes": 4,
+     "known": 0.4222
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 432,
+     "mistakes": 4,
+     "known": 0.4222
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1740,
+     "mistakes": 6,
+     "known": 0.5253
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1756,
+     "mistakes": 8,
+     "known": 0.5262
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1759,
+     "mistakes": 10,
+     "known": 0.5263
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1765,
+     "mistakes": 13,
+     "known": 0.5265
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 870,
+     "mistakes": 6,
+     "known": 0.4728
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 873,
+     "mistakes": 6,
+     "known": 0.473
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 873,
+     "mistakes": 6,
+     "known": 0.473
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 875,
+     "mistakes": 7,
+     "known": 0.473
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 582,
+     "mistakes": 5,
+     "known": 0.4416
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 582,
+     "mistakes": 5,
+     "known": 0.4416
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 582,
+     "mistakes": 5,
+     "known": 0.4416
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 583,
+     "mistakes": 6,
+     "known": 0.4416
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 420,
+     "mistakes": 5,
+     "known": 0.4186
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 420,
+     "mistakes": 5,
+     "known": 0.4186
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 420,
+     "mistakes": 5,
+     "known": 0.4186
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 420,
+     "mistakes": 5,
+     "known": 0.4186
+    }
+   ],
+   "agreement": {
+    "checked": 21775,
+    "different": 0
+   }
+  },
+  {
+   "tag": "is",
+   "name": "Icelandic",
+   "text": {
+    "trainWords": 56224,
+    "trainDistinct": 8376,
+    "documents": 0,
+    "unseenWords": 9212,
+    "repeated": 0.0205
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.4109,
+      "low": 0.3943,
+      "high": 0.4264
+     },
+     "everything": {
+      "value": 0.5465,
+      "low": 0.5392,
+      "high": 0.5572
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.5225,
+      "low": 0.514,
+      "high": 0.5331
+     },
+     "everything": {
+      "value": 0.6623,
+      "low": 0.649,
+      "high": 0.6753
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.6515,
+      "low": 0.6435,
+      "high": 0.6565
+     },
+     "everything": {
+      "value": 0.7654,
+      "low": 0.7568,
+      "high": 0.7778
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.7539,
+      "low": 0.7495,
+      "high": 0.7619
+     },
+     "everything": {
+      "value": 0.8455,
+      "low": 0.8415,
+      "high": 0.8502
+     }
+    },
+    {
+     "words": 56224,
+     "automatic": {
+      "value": 0.8038,
+      "low": 0.8038,
+      "high": 0.8038
+     },
+     "everything": {
+      "value": 0.8841,
+      "low": 0.8841,
+      "high": 0.8841
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.8038,
+    "caught": 0.9762,
+    "range": {
+     "low": 0.7786,
+     "high": 0.8256
+    },
+    "words": 2175
+   },
+   "everything": {
+    "known": 0.8841,
+    "caught": 0.9666,
+    "range": {
+     "low": 0.8638,
+     "high": 0.9019
+    },
+    "words": 8376
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 314,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 2,
+      "accepted": 2
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 314,
+      "accepted": 314
+     },
+     "habits": {
+      "planted": 2,
+      "accepted": 2
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.8038,
+     "caught": 0.9762,
+     "range": {
+      "low": 0.7786,
+      "high": 0.8256
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.8066,
+     "caught": 0.975,
+     "range": {
+      "low": 0.7812,
+      "high": 0.8283
+     },
+     "answers": 100,
+     "yes": 86,
+     "gain": {
+      "value": 0.0027,
+      "low": 0.0017,
+      "high": 0.0038
+     }
+    },
+    {
+     "known": 0.815,
+     "caught": 0.9757,
+     "range": {
+      "low": 0.7909,
+      "high": 0.837
+     },
+     "answers": 500,
+     "yes": 456,
+     "gain": {
+      "value": 0.0112,
+      "low": 0.009,
+      "high": 0.0133
+     }
+    },
+    {
+     "known": 0.8392,
+     "caught": 0.9739,
+     "range": {
+      "low": 0.8165,
+      "high": 0.8591
+     },
+     "answers": 2000,
+     "yes": 1706,
+     "gain": {
+      "value": 0.0354,
+      "low": 0.0304,
+      "high": 0.0404
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.815,
+     "caught": 0.9757,
+     "range": {
+      "low": 0.7909,
+      "high": 0.837
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.8214,
+      "caught": 0.9771,
+      "range": {
+       "low": 0.7982,
+       "high": 0.8423
+      },
+      "rows": 156,
+      "crossedOut": 207,
+      "bulk": 31,
+      "newForms": 205,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0064,
+       "low": 0.0045,
+       "high": 0.0084
+      },
+      "gainInstead": {
+       "value": 0.0069,
+       "low": 0.005,
+       "high": 0.0091
+      },
+      "ahead": {
+       "value": -0.0005,
+       "low": -0.0025,
+       "high": 0.0014
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.8181,
+      "caught": 0.9754,
+      "range": {
+       "low": 0.7937,
+       "high": 0.8395
+      },
+      "rows": 150,
+      "crossedOut": 61,
+      "bulk": 0,
+      "newForms": 19,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.003,
+       "low": 0.0019,
+       "high": 0.0042
+      },
+      "gainInstead": {
+       "value": 0.004,
+       "low": 0.0027,
+       "high": 0.0056
+      },
+      "ahead": {
+       "value": -0.001,
+       "low": -0.0028,
+       "high": 0.0008
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.8142,
+      "low": 0.807,
+      "high": 0.8213
+     },
+     "caught": 0.9775,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.827,
+      "low": 0.8212,
+      "high": 0.833
+     },
+     "caught": 0.9767,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 28098,
+    "estimate": 0.7654,
+    "forecast": 0.8135,
+    "estimateLater": 0.8142
+   },
+   "audit": {
+    "known": 0.9484,
+    "caught": 0.9028,
+    "range": {
+     "low": 0.936,
+     "high": 0.9587
+    },
+    "words": 9212,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 4373,
+     "accepted": 3416,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 1246,
+     "accepted": 1078,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 536,
+     "accepted": 500,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 1639,
+     "accepted": 1577,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 3326,
+     "mistakes": 2,
+     "known": 0.8468
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 3403,
+     "mistakes": 2,
+     "known": 0.8494
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 3431,
+     "mistakes": 2,
+     "known": 0.85
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 3452,
+     "mistakes": 4,
+     "known": 0.8506
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 2149,
+     "mistakes": 2,
+     "known": 0.8224
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 2167,
+     "mistakes": 2,
+     "known": 0.8235
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 2175,
+     "mistakes": 2,
+     "known": 0.8237
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 2179,
+     "mistakes": 2,
+     "known": 0.8243
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 1620,
+     "mistakes": 2,
+     "known": 0.8015
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 1626,
+     "mistakes": 2,
+     "known": 0.8019
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 1628,
+     "mistakes": 2,
+     "known": 0.802
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 1628,
+     "mistakes": 2,
+     "known": 0.802
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 1289,
+     "mistakes": 2,
+     "known": 0.7819
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 1290,
+     "mistakes": 2,
+     "known": 0.782
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 1290,
+     "mistakes": 2,
+     "known": 0.782
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 1290,
+     "mistakes": 2,
+     "known": 0.782
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 3283,
+     "mistakes": 23,
+     "known": 0.8468
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 3367,
+     "mistakes": 29,
+     "known": 0.8492
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 3395,
+     "mistakes": 32,
+     "known": 0.8493
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 3431,
+     "mistakes": 52,
+     "known": 0.8496
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 2109,
+     "mistakes": 15,
+     "known": 0.8221
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 2123,
+     "mistakes": 15,
+     "known": 0.8229
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 2130,
+     "mistakes": 17,
+     "known": 0.8231
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 2135,
+     "mistakes": 19,
+     "known": 0.8232
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 1589,
+     "mistakes": 9,
+     "known": 0.8006
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 1595,
+     "mistakes": 9,
+     "known": 0.801
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 1596,
+     "mistakes": 9,
+     "known": 0.801
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 1596,
+     "mistakes": 9,
+     "known": 0.801
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 1256,
+     "mistakes": 8,
+     "known": 0.7791
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 1256,
+     "mistakes": 8,
+     "known": 0.7791
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 1256,
+     "mistakes": 8,
+     "known": 0.7791
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 1256,
+     "mistakes": 8,
+     "known": 0.7791
+    }
+   ],
+   "agreement": {
+    "checked": 13450,
+    "different": 0
+   }
+  },
+  {
+   "tag": "id",
+   "name": "Indonesian",
+   "text": {
+    "trainWords": 79031,
+    "trainDistinct": 16674,
+    "documents": 0,
+    "unseenWords": 9611,
+    "repeated": 0.0054
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.2498,
+      "low": 0.2289,
+      "high": 0.2701
+     },
+     "everything": {
+      "value": 0.4109,
+      "low": 0.4012,
+      "high": 0.4294
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.3716,
+      "low": 0.363,
+      "high": 0.3784
+     },
+     "everything": {
+      "value": 0.5389,
+      "low": 0.5329,
+      "high": 0.5441
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.5323,
+      "low": 0.5298,
+      "high": 0.535
+     },
+     "everything": {
+      "value": 0.6783,
+      "low": 0.6756,
+      "high": 0.6812
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.6616,
+      "low": 0.6589,
+      "high": 0.6642
+     },
+     "everything": {
+      "value": 0.7832,
+      "low": 0.7792,
+      "high": 0.7875
+     }
+    },
+    {
+     "words": 79031,
+     "automatic": {
+      "value": 0.761,
+      "low": 0.761,
+      "high": 0.761
+     },
+     "everything": {
+      "value": 0.8533,
+      "low": 0.8533,
+      "high": 0.8533
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.761,
+    "caught": 0.9901,
+    "range": {
+     "low": 0.7492,
+     "high": 0.7714
+    },
+    "words": 3973
+   },
+   "everything": {
+    "known": 0.8533,
+    "caught": 0.9698,
+    "range": {
+     "low": 0.8429,
+     "high": 0.8627
+    },
+    "words": 16674
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 538,
+      "accepted": 1
+     },
+     "habits": {
+      "planted": 3,
+      "accepted": 3
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 538,
+      "accepted": 538
+     },
+     "habits": {
+      "planted": 3,
+      "accepted": 3
+     }
+    }
+   },
+   "marked": {
+    "words": 31,
+    "automatic": 1,
+    "everything": 31
+   },
+   "review": [
+    {
+     "known": 0.761,
+     "caught": 0.9901,
+     "range": {
+      "low": 0.7492,
+      "high": 0.7714
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.7629,
+     "caught": 0.9882,
+     "range": {
+      "low": 0.7507,
+      "high": 0.7736
+     },
+     "answers": 100,
+     "yes": 81,
+     "gain": {
+      "value": 0.0019,
+      "low": 0.0011,
+      "high": 0.0028
+     }
+    },
+    {
+     "known": 0.7683,
+     "caught": 0.9873,
+     "range": {
+      "low": 0.7562,
+      "high": 0.779
+     },
+     "answers": 500,
+     "yes": 362,
+     "gain": {
+      "value": 0.0073,
+      "low": 0.0055,
+      "high": 0.0093
+     }
+    },
+    {
+     "known": 0.7827,
+     "caught": 0.9871,
+     "range": {
+      "low": 0.7706,
+      "high": 0.7936
+     },
+     "answers": 2000,
+     "yes": 1221,
+     "gain": {
+      "value": 0.0217,
+      "low": 0.0192,
+      "high": 0.0245
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.7683,
+     "caught": 0.9873,
+     "range": {
+      "low": 0.7562,
+      "high": 0.779
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.7712,
+      "caught": 0.9877,
+      "range": {
+       "low": 0.7587,
+       "high": 0.7818
+      },
+      "rows": 180,
+      "crossedOut": 222,
+      "bulk": 0,
+      "newForms": 155,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0029,
+       "low": 0.0019,
+       "high": 0.004
+      },
+      "gainInstead": {
+       "value": 0.0056,
+       "low": 0.0042,
+       "high": 0.0073
+      },
+      "ahead": {
+       "value": -0.0027,
+       "low": -0.0042,
+       "high": -0.0011
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.7703,
+      "caught": 0.9882,
+      "range": {
+       "low": 0.7579,
+       "high": 0.7809
+      },
+      "rows": 180,
+      "crossedOut": 75,
+      "bulk": 0,
+      "newForms": 50,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.002,
+       "low": 0.0011,
+       "high": 0.003
+      },
+      "gainInstead": {
+       "value": 0.0043,
+       "low": 0.0031,
+       "high": 0.0057
+      },
+      "ahead": {
+       "value": -0.0023,
+       "low": -0.0038,
+       "high": -0.0009
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.7404,
+      "low": 0.7343,
+      "high": 0.7449
+     },
+     "caught": 0.9902,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.7514,
+      "low": 0.7459,
+      "high": 0.7556
+     },
+     "caught": 0.9872,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 39541,
+    "estimate": 0.6656,
+    "forecast": 0.7309,
+    "estimateLater": 0.7404
+   },
+   "audit": {
+    "known": 0.866,
+    "caught": 0.9303,
+    "range": {
+     "low": 0.8541,
+     "high": 0.8777
+    },
+    "words": 9611,
+    "grade": "draft",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 8697,
+     "accepted": 3638,
+     "marked": 21
+    },
+    {
+     "times": 2,
+     "words": 2376,
+     "accepted": 1463,
+     "marked": 6
+    },
+    {
+     "times": 3,
+     "words": 1067,
+     "accepted": 784,
+     "marked": 1
+    },
+    {
+     "times": 4,
+     "words": 2906,
+     "accepted": 2552,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 6077,
+     "mistakes": 3,
+     "known": 0.7859
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 6312,
+     "mistakes": 6,
+     "known": 0.7922
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 6369,
+     "mistakes": 8,
+     "known": 0.7932
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 6439,
+     "mistakes": 19,
+     "known": 0.7946
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 3896,
+     "mistakes": 3,
+     "known": 0.7493
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 3954,
+     "mistakes": 4,
+     "known": 0.7515
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 3967,
+     "mistakes": 4,
+     "known": 0.7517
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 3976,
+     "mistakes": 5,
+     "known": 0.7519
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2867,
+     "mistakes": 3,
+     "known": 0.7227
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2892,
+     "mistakes": 3,
+     "known": 0.7241
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2900,
+     "mistakes": 3,
+     "known": 0.7243
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2905,
+     "mistakes": 4,
+     "known": 0.7245
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 2254,
+     "mistakes": 3,
+     "known": 0.6986
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 2264,
+     "mistakes": 3,
+     "known": 0.6993
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 2269,
+     "mistakes": 3,
+     "known": 0.6994
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 2269,
+     "mistakes": 3,
+     "known": 0.6994
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 6024,
+     "mistakes": 12,
+     "known": 0.7845
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 6262,
+     "mistakes": 24,
+     "known": 0.7908
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 6330,
+     "mistakes": 39,
+     "known": 0.7919
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 6415,
+     "mistakes": 68,
+     "known": 0.7931
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 3855,
+     "mistakes": 9,
+     "known": 0.748
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 3910,
+     "mistakes": 12,
+     "known": 0.7502
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 3923,
+     "mistakes": 14,
+     "known": 0.7504
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 3938,
+     "mistakes": 22,
+     "known": 0.7506
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2819,
+     "mistakes": 9,
+     "known": 0.7201
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2842,
+     "mistakes": 11,
+     "known": 0.7215
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2850,
+     "mistakes": 12,
+     "known": 0.7217
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2856,
+     "mistakes": 14,
+     "known": 0.7219
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 2226,
+     "mistakes": 8,
+     "known": 0.6969
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 2235,
+     "mistakes": 9,
+     "known": 0.6976
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 2240,
+     "mistakes": 10,
+     "known": 0.6977
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 2240,
+     "mistakes": 10,
+     "known": 0.6977
+    }
+   ],
+   "agreement": {
+    "checked": 20895,
+    "different": 0
+   }
+  },
+  {
+   "tag": "ga",
+   "name": "Irish",
+   "text": {
+    "trainWords": 85343,
+    "trainDistinct": 12391,
+    "documents": 0,
+    "unseenWords": 8859,
+    "repeated": 0.0066
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.3985,
+      "low": 0.3736,
+      "high": 0.4191
+     },
+     "everything": {
+      "value": 0.5382,
+      "low": 0.5284,
+      "high": 0.5452
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.498,
+      "low": 0.485,
+      "high": 0.5045
+     },
+     "everything": {
+      "value": 0.6323,
+      "low": 0.6159,
+      "high": 0.6381
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.6159,
+      "low": 0.6064,
+      "high": 0.6199
+     },
+     "everything": {
+      "value": 0.7317,
+      "low": 0.7245,
+      "high": 0.7373
+     }
+    },
+    {
+     "words": 30000,
+     "automatic": {
+      "value": 0.7126,
+      "low": 0.7105,
+      "high": 0.7146
+     },
+     "everything": {
+      "value": 0.8133,
+      "low": 0.8084,
+      "high": 0.8166
+     }
+    },
+    {
+     "words": 85343,
+     "automatic": {
+      "value": 0.7961,
+      "low": 0.7961,
+      "high": 0.7961
+     },
+     "everything": {
+      "value": 0.8671,
+      "low": 0.8671,
+      "high": 0.8671
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.7961,
+    "caught": 0.9754,
+    "range": {
+     "low": 0.7836,
+     "high": 0.8079
+    },
+    "words": 3370
+   },
+   "everything": {
+    "known": 0.8671,
+    "caught": 0.965,
+    "range": {
+     "low": 0.8574,
+     "high": 0.8765
+    },
+    "words": 12391
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 636,
+      "accepted": 1
+     },
+     "habits": {
+      "planted": 8,
+      "accepted": 7
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 636,
+      "accepted": 636
+     },
+     "habits": {
+      "planted": 8,
+      "accepted": 8
+     }
+    }
+   },
+   "marked": {
+    "words": 177,
+    "automatic": 2,
+    "everything": 177
+   },
+   "review": [
+    {
+     "known": 0.7961,
+     "caught": 0.9754,
+     "range": {
+      "low": 0.7836,
+      "high": 0.8079
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.7984,
+     "caught": 0.9765,
+     "range": {
+      "low": 0.7859,
+      "high": 0.81
+     },
+     "answers": 100,
+     "yes": 90,
+     "gain": {
+      "value": 0.0023,
+      "low": 0.0011,
+      "high": 0.0036
+     }
+    },
+    {
+     "known": 0.804,
+     "caught": 0.9755,
+     "range": {
+      "low": 0.7909,
+      "high": 0.8161
+     },
+     "answers": 500,
+     "yes": 469,
+     "gain": {
+      "value": 0.0079,
+      "low": 0.0061,
+      "high": 0.0097
+     }
+    },
+    {
+     "known": 0.8273,
+     "caught": 0.9722,
+     "range": {
+      "low": 0.816,
+      "high": 0.8376
+     },
+     "answers": 2000,
+     "yes": 1822,
+     "gain": {
+      "value": 0.0312,
+      "low": 0.0276,
+      "high": 0.0347
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.804,
+     "caught": 0.9755,
+     "range": {
+      "low": 0.7909,
+      "high": 0.8161
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.8109,
+      "caught": 0.9725,
+      "range": {
+       "low": 0.7983,
+       "high": 0.8229
+      },
+      "rows": 132,
+      "crossedOut": 95,
+      "bulk": 445,
+      "newForms": 397,
+      "doubtful": 34,
+      "gain": {
+       "value": 0.0069,
+       "low": 0.0053,
+       "high": 0.0085
+      },
+      "gainInstead": {
+       "value": 0.0028,
+       "low": 0.0016,
+       "high": 0.0042
+      },
+      "ahead": {
+       "value": 0.0041,
+       "low": 0.0018,
+       "high": 0.0063
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.8089,
+      "caught": 0.9756,
+      "range": {
+       "low": 0.796,
+       "high": 0.8207
+      },
+      "rows": 72,
+      "crossedOut": 26,
+      "bulk": 296,
+      "newForms": 122,
+      "doubtful": 13,
+      "gain": {
+       "value": 0.0049,
+       "low": 0.0036,
+       "high": 0.0061
+      },
+      "gainInstead": {
+       "value": 0.001,
+       "low": 0.0005,
+       "high": 0.0016
+      },
+      "ahead": {
+       "value": 0.0038,
+       "low": 0.0025,
+       "high": 0.0051
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.8273,
+      "low": 0.823,
+      "high": 0.8354
+     },
+     "caught": 0.9752,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.8365,
+      "low": 0.8326,
+      "high": 0.8441
+     },
+     "caught": 0.9784,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 42684,
+    "estimate": 0.7707,
+    "forecast": 0.8241,
+    "estimateLater": 0.8273
+   },
+   "audit": {
+    "known": 0.958,
+    "caught": 0.9369,
+    "range": {
+     "low": 0.9524,
+     "high": 0.9631
+    },
+    "words": 8859,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 5939,
+     "accepted": 4842,
+     "marked": 106
+    },
+    {
+     "times": 2,
+     "words": 1786,
+     "accepted": 1653,
+     "marked": 11
+    },
+    {
+     "times": 3,
+     "words": 791,
+     "accepted": 761,
+     "marked": 2
+    },
+    {
+     "times": 4,
+     "words": 2579,
+     "accepted": 2511,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 4872,
+     "mistakes": 9,
+     "known": 0.8134
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 5126,
+     "mistakes": 10,
+     "known": 0.8205
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 5178,
+     "mistakes": 10,
+     "known": 0.8228
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 5207,
+     "mistakes": 15,
+     "known": 0.8235
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 3281,
+     "mistakes": 8,
+     "known": 0.7902
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 3347,
+     "mistakes": 8,
+     "known": 0.7934
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 3358,
+     "mistakes": 8,
+     "known": 0.7943
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 3367,
+     "mistakes": 11,
+     "known": 0.7946
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2540,
+     "mistakes": 6,
+     "known": 0.7708
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2563,
+     "mistakes": 6,
+     "known": 0.7726
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2567,
+     "mistakes": 6,
+     "known": 0.7731
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2572,
+     "mistakes": 9,
+     "known": 0.7731
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 2052,
+     "mistakes": 5,
+     "known": 0.7538
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 2059,
+     "mistakes": 5,
+     "known": 0.7541
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 2061,
+     "mistakes": 5,
+     "known": 0.7545
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 2061,
+     "mistakes": 5,
+     "known": 0.7545
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 4805,
+     "mistakes": 32,
+     "known": 0.8127
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 5055,
+     "mistakes": 43,
+     "known": 0.8189
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 5104,
+     "mistakes": 50,
+     "known": 0.8213
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 5161,
+     "mistakes": 87,
+     "known": 0.822
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 3235,
+     "mistakes": 28,
+     "known": 0.7882
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 3304,
+     "mistakes": 30,
+     "known": 0.7906
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 3315,
+     "mistakes": 31,
+     "known": 0.7915
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 3328,
+     "mistakes": 40,
+     "known": 0.7919
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 2504,
+     "mistakes": 24,
+     "known": 0.7698
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 2526,
+     "mistakes": 25,
+     "known": 0.7708
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 2531,
+     "mistakes": 26,
+     "known": 0.7712
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 2536,
+     "mistakes": 30,
+     "known": 0.7712
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 2017,
+     "mistakes": 22,
+     "known": 0.7516
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 2023,
+     "mistakes": 23,
+     "known": 0.7516
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 2026,
+     "mistakes": 24,
+     "known": 0.752
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 2029,
+     "mistakes": 27,
+     "known": 0.752
+    }
+   ],
+   "agreement": {
+    "checked": 15820,
+    "different": 0
+   }
+  },
+  {
+   "tag": "mt",
+   "name": "Maltese",
+   "text": {
+    "trainWords": 16888,
+    "trainDistinct": 5822,
+    "documents": 0,
+    "unseenWords": 8326,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.2494,
+      "low": 0.2423,
+      "high": 0.2611
+     },
+     "everything": {
+      "value": 0.3874,
+      "low": 0.3646,
+      "high": 0.4009
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.3658,
+      "low": 0.3567,
+      "high": 0.3845
+     },
+     "everything": {
+      "value": 0.5002,
+      "low": 0.4923,
+      "high": 0.5076
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.4827,
+      "low": 0.4771,
+      "high": 0.4852
+     },
+     "everything": {
+      "value": 0.6262,
+      "low": 0.6202,
+      "high": 0.6306
+     }
+    },
+    {
+     "words": 16888,
+     "automatic": {
+      "value": 0.5461,
+      "low": 0.5461,
+      "high": 0.5461
+     },
+     "everything": {
+      "value": 0.6805,
+      "low": 0.6805,
+      "high": 0.6805
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.5461,
+    "caught": 0.981,
+    "range": {
+     "low": 0.5321,
+     "high": 0.5573
+    },
+    "words": 1075
+   },
+   "everything": {
+    "known": 0.6805,
+    "caught": 0.9757,
+    "range": {
+     "low": 0.6679,
+     "high": 0.6918
+    },
+    "words": 5822
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 130,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 3,
+      "accepted": 1
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 130,
+      "accepted": 130
+     },
+     "habits": {
+      "planted": 3,
+      "accepted": 3
+     }
+    }
+   },
+   "marked": null,
+   "review": null,
+   "endings": null,
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.5535,
+      "low": 0.498,
+      "high": 0.5748
+     },
+     "caught": 0.9847,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 8419,
+    "estimate": 0.4823,
+    "forecast": 0.5553,
+    "estimateLater": 0.5535
+   },
+   "audit": null,
+   "seen": [
+    {
+     "times": 1,
+     "words": 3639,
+     "accepted": null,
+     "marked": 1
+    },
+    {
+     "times": 2,
+     "words": 868,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 368,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 707,
+     "accepted": null,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1896,
+     "mistakes": 1,
+     "known": 0.5836
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1935,
+     "mistakes": 1,
+     "known": 0.5971
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1939,
+     "mistakes": 2,
+     "known": 0.5973
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1942,
+     "mistakes": 2,
+     "known": 0.5977
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1059,
+     "mistakes": 1,
+     "known": 0.5296
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1066,
+     "mistakes": 1,
+     "known": 0.5363
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1067,
+     "mistakes": 2,
+     "known": 0.5363
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1068,
+     "mistakes": 2,
+     "known": 0.5363
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 697,
+     "mistakes": 1,
+     "known": 0.4896
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 698,
+     "mistakes": 1,
+     "known": 0.4939
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 699,
+     "mistakes": 2,
+     "known": 0.4939
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 699,
+     "mistakes": 2,
+     "known": 0.4939
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 504,
+     "mistakes": 1,
+     "known": 0.4638
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 505,
+     "mistakes": 1,
+     "known": 0.4678
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 506,
+     "mistakes": 2,
+     "known": 0.4678
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 506,
+     "mistakes": 2,
+     "known": 0.4678
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1869,
+     "mistakes": 10,
+     "known": 0.5899
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1907,
+     "mistakes": 14,
+     "known": 0.5959
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1912,
+     "mistakes": 15,
+     "known": 0.5962
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1916,
+     "mistakes": 18,
+     "known": 0.5962
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1036,
+     "mistakes": 7,
+     "known": 0.5348
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1044,
+     "mistakes": 10,
+     "known": 0.5358
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1045,
+     "mistakes": 11,
+     "known": 0.5358
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1046,
+     "mistakes": 11,
+     "known": 0.5358
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 693,
+     "mistakes": 5,
+     "known": 0.4947
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 696,
+     "mistakes": 7,
+     "known": 0.4951
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 697,
+     "mistakes": 8,
+     "known": 0.4951
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 697,
+     "mistakes": 8,
+     "known": 0.4951
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 505,
+     "mistakes": 5,
+     "known": 0.4656
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 507,
+     "mistakes": 6,
+     "known": 0.466
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 508,
+     "mistakes": 7,
+     "known": 0.466
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 508,
+     "mistakes": 7,
+     "known": 0.466
+    }
+   ],
+   "agreement": {
+    "checked": 7160,
+    "different": 0
+   }
+  },
+  {
+   "tag": "se",
+   "name": "Northern Sami",
+   "text": {
+    "trainWords": 14014,
+    "trainDistinct": 5113,
+    "documents": 0,
+    "unseenWords": 8659,
+    "repeated": 0.0058
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.2303,
+      "low": 0.216,
+      "high": 0.2433
+     },
+     "everything": {
+      "value": 0.3779,
+      "low": 0.3476,
+      "high": 0.3946
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.3477,
+      "low": 0.3343,
+      "high": 0.3603
+     },
+     "everything": {
+      "value": 0.5046,
+      "low": 0.498,
+      "high": 0.5219
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.4843,
+      "low": 0.4763,
+      "high": 0.4886
+     },
+     "everything": {
+      "value": 0.6345,
+      "low": 0.6217,
+      "high": 0.641
+     }
+    },
+    {
+     "words": 14014,
+     "automatic": {
+      "value": 0.5279,
+      "low": 0.5279,
+      "high": 0.5279
+     },
+     "everything": {
+      "value": 0.6682,
+      "low": 0.6682,
+      "high": 0.6682
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.5279,
+    "caught": 0.9817,
+    "range": {
+     "low": 0.5137,
+     "high": 0.5421
+    },
+    "words": 903
+   },
+   "everything": {
+    "known": 0.6682,
+    "caught": 0.9797,
+    "range": {
+     "low": 0.6532,
+     "high": 0.6844
+    },
+    "words": 5113
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 112,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 2,
+      "accepted": 1
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 112,
+      "accepted": 112
+     },
+     "habits": {
+      "planted": 2,
+      "accepted": 2
+     }
+    }
+   },
+   "marked": null,
+   "review": null,
+   "endings": null,
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.5404,
+      "low": 0.5201,
+      "high": 0.5701
+     },
+     "caught": 0.9817,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 7009,
+    "estimate": 0.445,
+    "forecast": 0.5122,
+    "estimateLater": 0.5404
+   },
+   "audit": null,
+   "seen": [
+    {
+     "times": 1,
+     "words": 3253,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 747,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 300,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 603,
+     "accepted": null,
+     "marked": 0
+    }
+   ],
+   "defaults": [],
+   "agreement": {
+    "checked": 7978,
+    "different": 0
+   }
+  },
+  {
+   "tag": "ta",
+   "name": "Tamil",
+   "text": {
+    "trainWords": 5013,
+    "trainDistinct": 2625,
+    "documents": 0,
+    "unseenWords": 1545,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.0911,
+      "low": 0.055,
+      "high": 0.1385
+     },
+     "everything": {
+      "value": 0.2674,
+      "low": 0.2395,
+      "high": 0.2848
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2348,
+      "low": 0.2298,
+      "high": 0.246
+     },
+     "everything": {
+      "value": 0.4148,
+      "low": 0.4052,
+      "high": 0.4278
+     }
+    },
+    {
+     "words": 5013,
+     "automatic": {
+      "value": 0.3107,
+      "low": 0.3107,
+      "high": 0.3107
+     },
+     "everything": {
+      "value": 0.4835,
+      "low": 0.4835,
+      "high": 0.4835
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.3107,
+    "caught": 0.9935,
+    "range": {
+     "low": 0.2737,
+     "high": 0.3398
+    },
+    "words": 444
+   },
+   "everything": {
+    "known": 0.4835,
+    "caught": 0.9926,
+    "range": {
+     "low": 0.4319,
+     "high": 0.5285
+    },
+    "words": 2625
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 32,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 4,
+      "accepted": 2
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 32,
+      "accepted": 32
+     },
+     "habits": {
+      "planted": 4,
+      "accepted": 4
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.3107,
+     "caught": 0.9935,
+     "range": {
+      "low": 0.2737,
+      "high": 0.3398
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.323,
+     "caught": 0.9931,
+     "range": {
+      "low": 0.2838,
+      "high": 0.3546
+     },
+     "answers": 100,
+     "yes": 77,
+     "gain": {
+      "value": 0.0123,
+      "low": 0.0053,
+      "high": 0.0205
+     }
+    },
+    {
+     "known": 0.365,
+     "caught": 0.9926,
+     "range": {
+      "low": 0.3197,
+      "high": 0.4032
+     },
+     "answers": 500,
+     "yes": 357,
+     "gain": {
+      "value": 0.0544,
+      "low": 0.0413,
+      "high": 0.0691
+     }
+    },
+    {
+     "known": 0.4337,
+     "caught": 0.9936,
+     "range": {
+      "low": 0.3821,
+      "high": 0.4742
+     },
+     "answers": 2000,
+     "yes": 1239,
+     "gain": {
+      "value": 0.123,
+      "low": 0.1048,
+      "high": 0.142
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.365,
+     "caught": 0.9926,
+     "range": {
+      "low": 0.3197,
+      "high": 0.4032
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 3,
+      "known": 0.3748,
+      "caught": 0.9929,
+      "range": {
+       "low": 0.3313,
+       "high": 0.4121
+      },
+      "rows": 90,
+      "crossedOut": 207,
+      "bulk": 0,
+      "newForms": 76,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0097,
+       "low": 0.007,
+       "high": 0.0125
+      },
+      "gainInstead": {
+       "value": 0.0168,
+       "low": 0.0109,
+       "high": 0.0222
+      },
+      "ahead": {
+       "value": -0.0071,
+       "low": -0.0122,
+       "high": -0.0013
+      }
+     },
+     {
+      "forms": 2,
+      "words": 3,
+      "known": 0.3709,
+      "caught": 0.9931,
+      "range": {
+       "low": 0.3272,
+       "high": 0.4073
+      },
+      "rows": 62,
+      "crossedOut": 21,
+      "bulk": 0,
+      "newForms": 10,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0058,
+       "low": 0.0031,
+       "high": 0.0088
+      },
+      "gainInstead": {
+       "value": 0.0065,
+       "low": 0.0024,
+       "high": 0.011
+      },
+      "ahead": {
+       "value": -0.0006,
+       "low": -0.0057,
+       "high": 0.0041
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.2765,
+      "low": 0.2493,
+      "high": 0.3363
+     },
+     "caught": 0.9959,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.3906,
+      "low": 0.3692,
+      "high": 0.4394
+     },
+     "caught": 0.9962,
+     "grade": "draft"
+    }
+   ],
+   "forecast": null,
+   "audit": {
+    "known": 0.712,
+    "caught": 0.9607,
+    "range": {
+     "low": 0.6893,
+     "high": 0.7377
+    },
+    "words": 1545,
+    "grade": "not-enough-text",
+    "asShipped": 0.6382
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 1723,
+     "accepted": 1018,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 404,
+     "accepted": 299,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 176,
+     "accepted": 132,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 268,
+     "accepted": 215,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 844,
+     "mistakes": 2,
+     "known": 0.3996
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 848,
+     "mistakes": 2,
+     "known": 0.4046
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 851,
+     "mistakes": 3,
+     "known": 0.4046
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 852,
+     "mistakes": 3,
+     "known": 0.4056
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 441,
+     "mistakes": 2,
+     "known": 0.3353
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 441,
+     "mistakes": 2,
+     "known": 0.3353
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 442,
+     "mistakes": 3,
+     "known": 0.3353
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 443,
+     "mistakes": 3,
+     "known": 0.3363
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 266,
+     "mistakes": 1,
+     "known": 0.2731
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 266,
+     "mistakes": 1,
+     "known": 0.2731
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 267,
+     "mistakes": 2,
+     "known": 0.2731
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 268,
+     "mistakes": 2,
+     "known": 0.2741
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 175,
+     "mistakes": 1,
+     "known": 0.2329
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 175,
+     "mistakes": 1,
+     "known": 0.2329
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 176,
+     "mistakes": 2,
+     "known": 0.2329
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 176,
+     "mistakes": 2,
+     "known": 0.2329
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 831,
+     "mistakes": 4,
+     "known": 0.3956
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 834,
+     "mistakes": 4,
+     "known": 0.4006
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 837,
+     "mistakes": 5,
+     "known": 0.4016
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 837,
+     "mistakes": 5,
+     "known": 0.4016
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 436,
+     "mistakes": 4,
+     "known": 0.3333
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 436,
+     "mistakes": 4,
+     "known": 0.3333
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 438,
+     "mistakes": 5,
+     "known": 0.3343
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 438,
+     "mistakes": 5,
+     "known": 0.3343
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 260,
+     "mistakes": 2,
+     "known": 0.2701
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 260,
+     "mistakes": 2,
+     "known": 0.2701
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 262,
+     "mistakes": 3,
+     "known": 0.2711
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 262,
+     "mistakes": 3,
+     "known": 0.2711
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 173,
+     "mistakes": 2,
+     "known": 0.2309
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 173,
+     "mistakes": 2,
+     "known": 0.2309
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 174,
+     "mistakes": 3,
+     "known": 0.2309
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 174,
+     "mistakes": 3,
+     "known": 0.2309
+    }
+   ],
+   "agreement": {
+    "checked": 4690,
+    "different": 0
+   }
+  },
+  {
+   "tag": "tr",
+   "name": "Turkish",
+   "text": {
+    "trainWords": 29823,
+    "trainDistinct": 12694,
+    "documents": 55,
+    "unseenWords": 7794,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1427,
+      "low": 0.1221,
+      "high": 0.1608
+     },
+     "everything": {
+      "value": 0.2563,
+      "low": 0.2453,
+      "high": 0.2689
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2303,
+      "low": 0.2126,
+      "high": 0.2451
+     },
+     "everything": {
+      "value": 0.3613,
+      "low": 0.3545,
+      "high": 0.3677
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.3443,
+      "low": 0.3364,
+      "high": 0.3545
+     },
+     "everything": {
+      "value": 0.5117,
+      "low": 0.5047,
+      "high": 0.5155
+     }
+    },
+    {
+     "words": 29823,
+     "automatic": {
+      "value": 0.4814,
+      "low": 0.4814,
+      "high": 0.4814
+     },
+     "everything": {
+      "value": 0.6374,
+      "low": 0.6374,
+      "high": 0.6374
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.4814,
+    "caught": 0.9827,
+    "range": {
+     "low": 0.4633,
+     "high": 0.4994
+    },
+    "words": 1927
+   },
+   "everything": {
+    "known": 0.6374,
+    "caught": 0.9767,
+    "range": {
+     "low": 0.6213,
+     "high": 0.653
+    },
+    "words": 12694
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 237,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 6,
+      "accepted": 4
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 237,
+      "accepted": 237
+     },
+     "habits": {
+      "planted": 6,
+      "accepted": 6
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.4814,
+     "caught": 0.9827,
+     "range": {
+      "low": 0.4633,
+      "high": 0.4994
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.4843,
+     "caught": 0.9813,
+     "range": {
+      "low": 0.4669,
+      "high": 0.5017
+     },
+     "answers": 100,
+     "yes": 96,
+     "gain": {
+      "value": 0.003,
+      "low": 0.0019,
+      "high": 0.0042
+     }
+    },
+    {
+     "known": 0.4988,
+     "caught": 0.9822,
+     "range": {
+      "low": 0.4809,
+      "high": 0.5165
+     },
+     "answers": 500,
+     "yes": 491,
+     "gain": {
+      "value": 0.0174,
+      "low": 0.0144,
+      "high": 0.0209
+     }
+    },
+    {
+     "known": 0.5425,
+     "caught": 0.9817,
+     "range": {
+      "low": 0.5265,
+      "high": 0.5586
+     },
+     "answers": 2000,
+     "yes": 1887,
+     "gain": {
+      "value": 0.0611,
+      "low": 0.0547,
+      "high": 0.0675
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.4988,
+     "caught": 0.9822,
+     "range": {
+      "low": 0.4809,
+      "high": 0.5165
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.5105,
+      "caught": 0.9787,
+      "range": {
+       "low": 0.4926,
+       "high": 0.5285
+      },
+      "rows": 180,
+      "crossedOut": 447,
+      "bulk": 0,
+      "newForms": 644,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0117,
+       "low": 0.0093,
+       "high": 0.014
+      },
+      "gainInstead": {
+       "value": 0.0192,
+       "low": 0.0161,
+       "high": 0.0223
+      },
+      "ahead": {
+       "value": -0.0076,
+       "low": -0.0115,
+       "high": -0.0034
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.505,
+      "caught": 0.9798,
+      "range": {
+       "low": 0.4872,
+       "high": 0.523
+      },
+      "rows": 122,
+      "crossedOut": 59,
+      "bulk": 50,
+      "newForms": 80,
+      "doubtful": 2,
+      "gain": {
+       "value": 0.0062,
+       "low": 0.0046,
+       "high": 0.0079
+      },
+      "gainInstead": {
+       "value": 0.0055,
+       "low": 0.0039,
+       "high": 0.007
+      },
+      "ahead": {
+       "value": 0.0006,
+       "low": -0.002,
+       "high": 0.0031
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.4545,
+      "low": 0.4457,
+      "high": 0.4723
+     },
+     "caught": 0.9849,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 0,
+     "estimate": {
+      "value": 0.4313,
+      "low": 0.412,
+      "high": 0.4718
+     },
+     "caught": 0.9849,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.4723,
+      "low": 0.4638,
+      "high": 0.4904
+     },
+     "caught": 0.985,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 500,
+     "estimate": {
+      "value": 0.4466,
+      "low": 0.4269,
+      "high": 0.4852
+     },
+     "caught": 0.985,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 14912,
+    "estimate": 0.356,
+    "forecast": 0.4243,
+    "estimateLater": 0.4545
+   },
+   "audit": {
+    "known": 0.9597,
+    "caught": 0.9166,
+    "range": {
+     "low": 0.9518,
+     "high": 0.9674
+    },
+    "words": 7794,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 8268,
+     "accepted": 7612,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 1755,
+     "accepted": 1661,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 672,
+     "accepted": 644,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 1255,
+     "accepted": 1227,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 3562,
+     "mistakes": 3,
+     "known": 0.5105
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 3647,
+     "mistakes": 4,
+     "known": 0.5137
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 3666,
+     "mistakes": 6,
+     "known": 0.5144
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 3683,
+     "mistakes": 6,
+     "known": 0.5154
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1901,
+     "mistakes": 3,
+     "known": 0.4509
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1912,
+     "mistakes": 4,
+     "known": 0.4514
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1917,
+     "mistakes": 6,
+     "known": 0.4516
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1922,
+     "mistakes": 6,
+     "known": 0.4522
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 1237,
+     "mistakes": 3,
+     "known": 0.4091
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 1241,
+     "mistakes": 4,
+     "known": 0.4094
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 1242,
+     "mistakes": 5,
+     "known": 0.4094
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 1245,
+     "mistakes": 5,
+     "known": 0.4095
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 901,
+     "mistakes": 3,
+     "known": 0.3788
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 902,
+     "mistakes": 4,
+     "known": 0.3788
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 903,
+     "mistakes": 5,
+     "known": 0.3788
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 904,
+     "mistakes": 5,
+     "known": 0.3788
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 3538,
+     "mistakes": 15,
+     "known": 0.5092
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 3615,
+     "mistakes": 20,
+     "known": 0.512
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 3628,
+     "mistakes": 20,
+     "known": 0.5125
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 3642,
+     "mistakes": 23,
+     "known": 0.5133
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1862,
+     "mistakes": 12,
+     "known": 0.4485
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1874,
+     "mistakes": 16,
+     "known": 0.4489
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1875,
+     "mistakes": 16,
+     "known": 0.4489
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1881,
+     "mistakes": 17,
+     "known": 0.4496
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 1218,
+     "mistakes": 11,
+     "known": 0.406
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 1222,
+     "mistakes": 13,
+     "known": 0.4062
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 1222,
+     "mistakes": 13,
+     "known": 0.4062
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 1226,
+     "mistakes": 14,
+     "known": 0.4064
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 884,
+     "mistakes": 10,
+     "known": 0.3739
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 886,
+     "mistakes": 12,
+     "known": 0.3739
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 886,
+     "mistakes": 12,
+     "known": 0.3739
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 888,
+     "mistakes": 13,
+     "known": 0.3739
+    }
+   ],
+   "agreement": {
+    "checked": 22100,
+    "different": 0
+   }
+  },
+  {
+   "tag": "ug",
+   "name": "Uyghur",
+   "text": {
+    "trainWords": 15607,
+    "trainDistinct": 6928,
+    "documents": 0,
+    "unseenWords": 8330,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.1234,
+      "low": 0.1058,
+      "high": 0.1387
+     },
+     "everything": {
+      "value": 0.277,
+      "low": 0.2564,
+      "high": 0.2946
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.2354,
+      "low": 0.2244,
+      "high": 0.243
+     },
+     "everything": {
+      "value": 0.4098,
+      "low": 0.4067,
+      "high": 0.4148
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.4002,
+      "low": 0.3928,
+      "high": 0.4127
+     },
+     "everything": {
+      "value": 0.5672,
+      "low": 0.5624,
+      "high": 0.5725
+     }
+    },
+    {
+     "words": 15607,
+     "automatic": {
+      "value": 0.4598,
+      "low": 0.4598,
+      "high": 0.4598
+     },
+     "everything": {
+      "value": 0.6202,
+      "low": 0.6202,
+      "high": 0.6202
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.4598,
+    "caught": 0.9929,
+    "range": {
+     "low": 0.4438,
+     "high": 0.4766
+    },
+    "words": 1111
+   },
+   "everything": {
+    "known": 0.6202,
+    "caught": 0.989,
+    "range": {
+     "low": 0.6053,
+     "high": 0.6345
+    },
+    "words": 6928
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 119,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 9,
+      "accepted": 4
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 119,
+      "accepted": 119
+     },
+     "habits": {
+      "planted": 9,
+      "accepted": 9
+     }
+    }
+   },
+   "marked": null,
+   "review": null,
+   "endings": null,
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.4164,
+      "low": 0.3979,
+      "high": 0.4485
+     },
+     "caught": 0.9953,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 7814,
+    "estimate": 0.3234,
+    "forecast": 0.4064,
+    "estimateLater": 0.4164
+   },
+   "audit": null,
+   "seen": [
+    {
+     "times": 1,
+     "words": 4483,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 962,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 387,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 724,
+     "accepted": null,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 2033,
+     "mistakes": 4,
+     "known": 0.4951
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 2066,
+     "mistakes": 4,
+     "known": 0.4998
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 2073,
+     "mistakes": 5,
+     "known": 0.5004
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 2081,
+     "mistakes": 9,
+     "known": 0.5013
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1101,
+     "mistakes": 4,
+     "known": 0.4403
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1105,
+     "mistakes": 4,
+     "known": 0.4407
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1106,
+     "mistakes": 5,
+     "known": 0.4407
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1111,
+     "mistakes": 8,
+     "known": 0.4416
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 712,
+     "mistakes": 3,
+     "known": 0.3942
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 715,
+     "mistakes": 3,
+     "known": 0.3945
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 716,
+     "mistakes": 4,
+     "known": 0.3945
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 719,
+     "mistakes": 5,
+     "known": 0.3954
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 526,
+     "mistakes": 2,
+     "known": 0.3611
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 527,
+     "mistakes": 2,
+     "known": 0.3611
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 527,
+     "mistakes": 2,
+     "known": 0.3611
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 530,
+     "mistakes": 3,
+     "known": 0.362
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 2001,
+     "mistakes": 8,
+     "known": 0.4944
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 2029,
+     "mistakes": 9,
+     "known": 0.4972
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 2038,
+     "mistakes": 10,
+     "known": 0.4978
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 2048,
+     "mistakes": 17,
+     "known": 0.4987
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1074,
+     "mistakes": 8,
+     "known": 0.4387
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1079,
+     "mistakes": 9,
+     "known": 0.439
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1079,
+     "mistakes": 9,
+     "known": 0.439
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1087,
+     "mistakes": 15,
+     "known": 0.44
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 708,
+     "mistakes": 6,
+     "known": 0.3924
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 712,
+     "mistakes": 7,
+     "known": 0.3928
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 712,
+     "mistakes": 7,
+     "known": 0.3928
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 718,
+     "mistakes": 11,
+     "known": 0.3937
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 519,
+     "mistakes": 4,
+     "known": 0.3585
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 521,
+     "mistakes": 5,
+     "known": 0.3585
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 521,
+     "mistakes": 5,
+     "known": 0.3585
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 526,
+     "mistakes": 8,
+     "known": 0.3595
+    }
+   ],
+   "agreement": {
+    "checked": 8232,
+    "different": 0
+   }
+  },
+  {
+   "tag": "cy",
+   "name": "Welsh",
+   "text": {
+    "trainWords": 23984,
+    "trainDistinct": 5277,
+    "documents": 30,
+    "unseenWords": 14126,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.3455,
+      "low": 0.3371,
+      "high": 0.3559
+     },
+     "everything": {
+      "value": 0.5135,
+      "low": 0.4968,
+      "high": 0.5219
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.4802,
+      "low": 0.4749,
+      "high": 0.4832
+     },
+     "everything": {
+      "value": 0.6438,
+      "low": 0.6356,
+      "high": 0.6509
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.6357,
+      "low": 0.6284,
+      "high": 0.6422
+     },
+     "everything": {
+      "value": 0.7797,
+      "low": 0.777,
+      "high": 0.7828
+     }
+    },
+    {
+     "words": 23984,
+     "automatic": {
+      "value": 0.742,
+      "low": 0.742,
+      "high": 0.742
+     },
+     "everything": {
+      "value": 0.8535,
+      "low": 0.8535,
+      "high": 0.8535
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.742,
+    "caught": 0.9792,
+    "range": {
+     "low": 0.7329,
+     "high": 0.751
+    },
+    "words": 1375
+   },
+   "everything": {
+    "known": 0.8535,
+    "caught": 0.9748,
+    "range": {
+     "low": 0.8444,
+     "high": 0.8617
+    },
+    "words": 5277
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 188,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 7,
+      "accepted": 6
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 188,
+      "accepted": 188
+     },
+     "habits": {
+      "planted": 7,
+      "accepted": 7
+     }
+    }
+   },
+   "marked": null,
+   "review": [
+    {
+     "known": 0.742,
+     "caught": 0.9792,
+     "range": {
+      "low": 0.7329,
+      "high": 0.751
+     },
+     "answers": 0,
+     "yes": 0,
+     "gain": {
+      "value": 0,
+      "low": 0,
+      "high": 0
+     }
+    },
+    {
+     "known": 0.7498,
+     "caught": 0.9806,
+     "range": {
+      "low": 0.741,
+      "high": 0.759
+     },
+     "answers": 100,
+     "yes": 99,
+     "gain": {
+      "value": 0.0079,
+      "low": 0.0066,
+      "high": 0.0091
+     }
+    },
+    {
+     "known": 0.771,
+     "caught": 0.9812,
+     "range": {
+      "low": 0.7619,
+      "high": 0.7793
+     },
+     "answers": 500,
+     "yes": 485,
+     "gain": {
+      "value": 0.029,
+      "low": 0.0263,
+      "high": 0.0318
+     }
+    },
+    {
+     "known": 0.8147,
+     "caught": 0.9802,
+     "range": {
+      "low": 0.8059,
+      "high": 0.8238
+     },
+     "answers": 2000,
+     "yes": 1897,
+     "gain": {
+      "value": 0.0728,
+      "low": 0.0681,
+      "high": 0.0775
+     }
+    }
+   ],
+   "endings": {
+    "before": {
+     "known": 0.771,
+     "caught": 0.9812,
+     "range": {
+      "low": 0.7619,
+      "high": 0.7793
+     }
+    },
+    "lessons": [
+     {
+      "forms": 8,
+      "words": 5,
+      "known": 0.7795,
+      "caught": 0.9793,
+      "range": {
+       "low": 0.7709,
+       "high": 0.7875
+      },
+      "rows": 136,
+      "crossedOut": 76,
+      "bulk": 29,
+      "newForms": 182,
+      "doubtful": 0,
+      "gain": {
+       "value": 0.0085,
+       "low": 0.0069,
+       "high": 0.0101
+      },
+      "gainInstead": {
+       "value": 0.0119,
+       "low": 0.0099,
+       "high": 0.0142
+      },
+      "ahead": {
+       "value": -0.0034,
+       "low": -0.0058,
+       "high": -0.0013
+      }
+     },
+     {
+      "forms": 2,
+      "words": 5,
+      "known": 0.7839,
+      "caught": 0.9786,
+      "range": {
+       "low": 0.7751,
+       "high": 0.7922
+      },
+      "rows": 84,
+      "crossedOut": 8,
+      "bulk": 174,
+      "newForms": 161,
+      "doubtful": 2,
+      "gain": {
+       "value": 0.0129,
+       "low": 0.0108,
+       "high": 0.0149
+      },
+      "gainInstead": {
+       "value": 0.0049,
+       "low": 0.0038,
+       "high": 0.0061
+      },
+      "ahead": {
+       "value": 0.008,
+       "low": 0.0055,
+       "high": 0.0102
+      }
+     }
+    ]
+   },
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.7178,
+      "low": 0.7146,
+      "high": 0.7207
+     },
+     "caught": 0.9832,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 0,
+     "estimate": {
+      "value": 0.714,
+      "low": 0.7063,
+      "high": 0.7245
+     },
+     "caught": 0.9829,
+     "grade": "draft"
+    },
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 500,
+     "estimate": {
+      "value": 0.7478,
+      "low": 0.7451,
+      "high": 0.7523
+     },
+     "caught": 0.9823,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 500,
+     "estimate": {
+      "value": 0.7441,
+      "low": 0.7389,
+      "high": 0.7525
+     },
+     "caught": 0.9827,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 11993,
+    "estimate": 0.6382,
+    "forecast": 0.7055,
+    "estimateLater": 0.7178
+   },
+   "audit": {
+    "known": 0.9782,
+    "caught": 0.9059,
+    "range": {
+     "low": 0.9746,
+     "high": 0.9816
+    },
+    "words": 14126,
+    "grade": "strong",
+    "asShipped": null
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 2685,
+     "accepted": 2434,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 811,
+     "accepted": 781,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 360,
+     "accepted": 356,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 1015,
+     "accepted": 1006,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 2104,
+     "mistakes": 5,
+     "known": 0.7743
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 2180,
+     "mistakes": 6,
+     "known": 0.7826
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 2196,
+     "mistakes": 6,
+     "known": 0.7837
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 2216,
+     "mistakes": 8,
+     "known": 0.7851
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1353,
+     "mistakes": 5,
+     "known": 0.7342
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1367,
+     "mistakes": 6,
+     "known": 0.7359
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1373,
+     "mistakes": 6,
+     "known": 0.7366
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1378,
+     "mistakes": 6,
+     "known": 0.7367
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 1002,
+     "mistakes": 4,
+     "known": 0.6984
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 1010,
+     "mistakes": 5,
+     "known": 0.6994
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 1011,
+     "mistakes": 5,
+     "known": 0.6998
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 1013,
+     "mistakes": 5,
+     "known": 0.6999
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 761,
+     "mistakes": 2,
+     "known": 0.6671
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 764,
+     "mistakes": 3,
+     "known": 0.6673
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 765,
+     "mistakes": 3,
+     "known": 0.6677
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 765,
+     "mistakes": 3,
+     "known": 0.6677
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 2071,
+     "mistakes": 15,
+     "known": 0.7708
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 2149,
+     "mistakes": 22,
+     "known": 0.7804
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 2161,
+     "mistakes": 22,
+     "known": 0.7809
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 2177,
+     "mistakes": 26,
+     "known": 0.782
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1335,
+     "mistakes": 13,
+     "known": 0.7278
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1352,
+     "mistakes": 15,
+     "known": 0.7305
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1355,
+     "mistakes": 15,
+     "known": 0.7307
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1361,
+     "mistakes": 17,
+     "known": 0.7308
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 980,
+     "mistakes": 11,
+     "known": 0.6927
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 988,
+     "mistakes": 12,
+     "known": 0.6946
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 988,
+     "mistakes": 12,
+     "known": 0.6946
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 991,
+     "mistakes": 13,
+     "known": 0.6948
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 751,
+     "mistakes": 8,
+     "known": 0.6637
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 755,
+     "mistakes": 9,
+     "known": 0.6649
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 755,
+     "mistakes": 9,
+     "known": 0.6649
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 756,
+     "mistakes": 10,
+     "known": 0.6649
+    }
+   ],
+   "agreement": {
+    "checked": 20310,
+    "different": 0
+   }
+  },
+  {
+   "tag": "wo",
+   "name": "Wolof",
+   "text": {
+    "trainWords": 19897,
+    "trainDistinct": 3465,
+    "documents": 28,
+    "unseenWords": 8791,
+    "repeated": 0
+   },
+   "amounts": [
+    {
+     "words": 1000,
+     "automatic": {
+      "value": 0.4138,
+      "low": 0.4083,
+      "high": 0.4184
+     },
+     "everything": {
+      "value": 0.5602,
+      "low": 0.5495,
+      "high": 0.5699
+     }
+    },
+    {
+     "words": 3000,
+     "automatic": {
+      "value": 0.546,
+      "low": 0.5274,
+      "high": 0.5613
+     },
+     "everything": {
+      "value": 0.6842,
+      "low": 0.6731,
+      "high": 0.6974
+     }
+    },
+    {
+     "words": 10000,
+     "automatic": {
+      "value": 0.685,
+      "low": 0.6701,
+      "high": 0.6906
+     },
+     "everything": {
+      "value": 0.7922,
+      "low": 0.788,
+      "high": 0.7971
+     }
+    },
+    {
+     "words": 19897,
+     "automatic": {
+      "value": 0.7535,
+      "low": 0.7535,
+      "high": 0.7535
+     },
+     "everything": {
+      "value": 0.8344,
+      "low": 0.8344,
+      "high": 0.8344
+     }
+    }
+   ],
+   "automatic": {
+    "known": 0.7535,
+    "caught": 0.9697,
+    "range": {
+     "low": 0.7415,
+     "high": 0.7665
+    },
+    "words": 1037
+   },
+   "everything": {
+    "known": 0.8344,
+    "caught": 0.9551,
+    "range": {
+     "low": 0.8218,
+     "high": 0.8471
+    },
+    "words": 3465
+   },
+   "planted": {
+    "automatic": {
+     "slips": {
+      "planted": 153,
+      "accepted": 0
+     },
+     "habits": {
+      "planted": 5,
+      "accepted": 4
+     }
+    },
+    "everything": {
+     "slips": {
+      "planted": 153,
+      "accepted": 153
+     },
+     "habits": {
+      "planted": 5,
+      "accepted": 5
+     }
+    }
+   },
+   "marked": null,
+   "review": null,
+   "endings": null,
+   "cards": [
+    {
+     "how": "one text",
+     "heldOut": "passages",
+     "answers": 0,
+     "estimate": {
+      "value": 0.7712,
+      "low": 0.7585,
+      "high": 0.7857
+     },
+     "caught": 0.9669,
+     "grade": "draft"
+    },
+    {
+     "how": "separate texts",
+     "heldOut": "sources",
+     "answers": 0,
+     "estimate": {
+      "value": 0.7305,
+      "low": 0.711,
+      "high": 0.7589
+     },
+     "caught": 0.9655,
+     "grade": "draft"
+    }
+   ],
+   "forecast": {
+    "words": 9967,
+    "estimate": 0.7026,
+    "forecast": 0.7632,
+    "estimateLater": 0.7712
+   },
+   "audit": null,
+   "seen": [
+    {
+     "times": 1,
+     "words": 1587,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 2,
+     "words": 509,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 3,
+     "words": 275,
+     "accepted": null,
+     "marked": 0
+    },
+    {
+     "times": 4,
+     "words": 762,
+     "accepted": null,
+     "marked": 0
+    }
+   ],
+   "defaults": [
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1476,
+     "mistakes": 4,
+     "known": 0.7876
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1540,
+     "mistakes": 5,
+     "known": 0.7929
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1546,
+     "mistakes": 5,
+     "known": 0.7933
+    },
+    {
+     "per100": 1,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1553,
+     "mistakes": 5,
+     "known": 0.7934
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1020,
+     "mistakes": 4,
+     "known": 0.7617
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1031,
+     "mistakes": 4,
+     "known": 0.7631
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1032,
+     "mistakes": 4,
+     "known": 0.7631
+    },
+    {
+     "per100": 1,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1034,
+     "mistakes": 4,
+     "known": 0.7631
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 758,
+     "mistakes": 4,
+     "known": 0.7295
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 761,
+     "mistakes": 4,
+     "known": 0.7304
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 761,
+     "mistakes": 4,
+     "known": 0.7304
+    },
+    {
+     "per100": 1,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 761,
+     "mistakes": 4,
+     "known": 0.7304
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 605,
+     "mistakes": 4,
+     "known": 0.707
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 605,
+     "mistakes": 4,
+     "known": 0.707
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 605,
+     "mistakes": 4,
+     "known": 0.707
+    },
+    {
+     "per100": 1,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 605,
+     "mistakes": 4,
+     "known": 0.707
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.1,
+     "accepted": 1461,
+     "mistakes": 11,
+     "known": 0.7874
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.25,
+     "accepted": 1524,
+     "mistakes": 15,
+     "known": 0.7921
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 0.4,
+     "accepted": 1533,
+     "mistakes": 17,
+     "known": 0.7924
+    },
+    {
+     "per100": 3,
+     "minCount": 2,
+     "maxSuspicion": 1,
+     "accepted": 1542,
+     "mistakes": 22,
+     "known": 0.7924
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.1,
+     "accepted": 1000,
+     "mistakes": 11,
+     "known": 0.7589
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.25,
+     "accepted": 1011,
+     "mistakes": 12,
+     "known": 0.7606
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 0.4,
+     "accepted": 1014,
+     "mistakes": 14,
+     "known": 0.7606
+    },
+    {
+     "per100": 3,
+     "minCount": 3,
+     "maxSuspicion": 1,
+     "accepted": 1015,
+     "mistakes": 14,
+     "known": 0.7606
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.1,
+     "accepted": 741,
+     "mistakes": 11,
+     "known": 0.7242
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.25,
+     "accepted": 743,
+     "mistakes": 11,
+     "known": 0.7252
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 0.4,
+     "accepted": 744,
+     "mistakes": 12,
+     "known": 0.7252
+    },
+    {
+     "per100": 3,
+     "minCount": 4,
+     "maxSuspicion": 1,
+     "accepted": 744,
+     "mistakes": 12,
+     "known": 0.7252
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.1,
+     "accepted": 590,
+     "mistakes": 10,
+     "known": 0.7041
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.25,
+     "accepted": 590,
+     "mistakes": 10,
+     "known": 0.7041
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 0.4,
+     "accepted": 591,
+     "mistakes": 11,
+     "known": 0.7041
+    },
+    {
+     "per100": 3,
+     "minCount": 5,
+     "maxSuspicion": 1,
+     "accepted": 591,
+     "mistakes": 11,
+     "known": 0.7041
+    }
+   ],
+   "agreement": {
+    "checked": 4296,
+    "different": 0
+   }
+  }
+ ],
+ "references": [
+  {
+   "tag": "de",
+   "name": "German",
+   "audit": {
+    "known": 0.9469,
+    "caught": 0.952,
+    "range": {
+     "low": 0.9425,
+     "high": 0.9515
+    },
+    "words": 13506,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "marked": null,
+   "seen": []
+  },
+  {
+   "tag": "en",
+   "name": "English",
+   "audit": {
+    "known": 0.9618,
+    "caught": 0.9297,
+    "range": {
+     "low": 0.9568,
+     "high": 0.9666
+    },
+    "words": 20885,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "marked": {
+    "words": 392,
+    "automatic": 25,
+    "everything": 392
+   },
+   "seen": [
+    {
+     "times": 1,
+     "words": 5829,
+     "accepted": 4618,
+     "marked": 173
+    },
+    {
+     "times": 2,
+     "words": 2371,
+     "accepted": 2030,
+     "marked": 21
+    },
+    {
+     "times": 3,
+     "words": 1290,
+     "accepted": 1137,
+     "marked": 11
+    },
+    {
+     "times": 4,
+     "words": 4552,
+     "accepted": 4276,
+     "marked": 12
+    }
+   ]
+  },
+  {
+   "tag": "es",
+   "name": "Spanish",
+   "audit": {
+    "known": 0.956,
+    "caught": 0.9405,
+    "range": {
+     "low": 0.9516,
+     "high": 0.9604
+    },
+    "words": 45336,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "marked": null,
+   "seen": []
+  },
+  {
+   "tag": "fr",
+   "name": "French",
+   "audit": {
+    "known": 0.9695,
+    "caught": 0.9293,
+    "range": {
+     "low": 0.9622,
+     "high": 0.9754
+    },
+    "words": 7844,
+    "grade": "usable",
+    "asShipped": null
+   },
+   "marked": null,
+   "seen": []
+  }
+ ]
+}

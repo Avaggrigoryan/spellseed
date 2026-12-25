@@ -1,4 +1,4 @@
-import { isDraft, reportToJson, type LanguageSettings } from '@spellseed/core';
+import { compareWords, inHundred, isDraft, reportToJson, type LanguageSettings } from '@spellseed/core';
 import { deflateSync } from 'fflate';
 import { dictionaryTitle, fileName, languageName, oneLine } from '../common.ts';
 import { licenceOf, licenceText } from '../licences.ts';
@@ -35,11 +35,6 @@ function link(url: string, text: string): string {
   return /^https?:\/\//i.test(url) ? `<a href="${escapeHtml(url)}" rel="noreferrer">${escapeHtml(text)}</a>` : escapeHtml(text);
 }
 
-/** "about 94 of 100", but never 100 when something was missed. */
-function ofHundred(share: number): number {
-  return share < 1 ? Math.min(99, Math.round(share * 100)) : 100;
-}
-
 /** One page with everything in it, for people who have neither LibreOffice nor Firefox, or no internet. */
 export function toHtmlChecker(input: PackageInput, options: HtmlCheckerOptions = {}): PackageFile {
   const { project, compiled, report, date } = input;
@@ -55,9 +50,10 @@ export function toHtmlChecker(input: PackageInput, options: HtmlCheckerOptions =
   const measured = report !== null && report.grade !== 'not-enough-text';
   const quality = measured
     ? [
-      text('known', ofHundred(report.running.value)),
+      text('known', inHundred(report.running.value)),
       text('alarms', Math.round(report.falseAlarmsPerPage)),
-      text('typos', ofHundred(report.typosCaught)),
+      // Exactly 0 means that there was no word to try a mistake in.
+      ...(report.typosCaught === 0 ? [] : [text('typos', inHundred(report.typosCaught))]),
       text('measuredOn', report.textWords),
     ]
     : [text('notMeasured')];
@@ -76,7 +72,9 @@ export function toHtmlChecker(input: PackageInput, options: HtmlCheckerOptions =
     return `<li>${theirs(source.title)}${details.length > 0 ? ` <span class="quiet">${details.join(', ')}</span>` : ''}</li>`;
   });
 
-  const setup: PageSetup = { language, strings };
+  // A project that was just made and the same one read from a file have their settings in different orders.
+  const settings = Object.fromEntries(Object.entries(language).sort(([a], [b]) => compareWords(a, b))) as unknown as LanguageSettings;
+  const setup: PageSetup = { language: settings, strings };
   const words = base64(deflateSync(new TextEncoder().encode(`${compiled.aff}\0${compiled.dic}`), { level: 9 }));
   const ours = `lang="${escapeHtml(interfaceLanguage.tag)}" dir="${interfaceLanguage.direction === 'rtl' ? 'rtl' : 'ltr'}"`;
   const user = `lang="${escapeHtml(language.tag)}" dir="${language.direction === 'rtl' ? 'rtl' : 'ltr'}"`;

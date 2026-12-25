@@ -3,7 +3,7 @@ import type { Decision, Project, ReportCard } from '@spellseed/core';
 import type { Key, Value } from '../i18n/index.ts';
 import type { WorkerClient } from '../worker/client.ts';
 import { applyChange, type ProjectChange } from './change.ts';
-import type { ProjectStorage, ProjectSummary } from './storage.ts';
+import type { ProjectStorage, ProjectSummary, StoredProject } from './storage.ts';
 
 /** What a step is called in "Undone: …". A key, because the language may change in between. */
 export interface ChangeLabel {
@@ -12,9 +12,16 @@ export interface ChangeLabel {
 }
 
 /** What the workspace shows instead of, or with, a project. */
-export type Status = 'closed' | 'opening' | 'open' | 'missing' | 'elsewhere';
+export type Status = 'closed' | 'opening' | 'open' | 'missing' | 'elsewhere' | 'damaged';
 
 export type SaveState = { state: 'saved' | 'saving' } | { state: 'failed'; reason: string };
+
+/** A project whose latest state only exists in this page, because the browser would not store it. */
+export interface Unsaved {
+  summary: ProjectSummary;
+  project: Project;
+  reason: string;
+}
 
 interface Step {
   label: ChangeLabel;
@@ -43,6 +50,15 @@ export interface StoreOptions {
   newId: () => string;
 }
 
+const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** Whether a stored project has all its parts. What is in them is for `validateProject`. */
+function isWhole({ language, info, sources, decisions, patterns }: Project): boolean {
+  return (
+    typeof language?.tag === 'string' && typeof info?.title === 'string' && Array.isArray(sources) && Array.isArray(patterns) && decisions instanceof Map
+  );
+}
+
 /**
  * The open project and everything that happens to it.
  *
@@ -56,6 +72,8 @@ export class ProjectStore {
   readonly #status = signal<Status>('closed');
   readonly #saveState = signal<SaveState>({ state: 'saved' });
   readonly #list = signal<ProjectSummary[] | null>(null);
+  readonly #listProblem = signal<string | null>(null);
+  readonly #unsaved = signal<ReadonlyMap<string, Unsaved>>(new Map());
   readonly #done = signal<Step[]>([]);
   readonly #undone = signal<Step[]>([]);
 
@@ -66,6 +84,17 @@ export class ProjectStore {
   readonly saveState: ReadonlySignal<SaveState> = this.#saveState;
   /** All projects on this device, the last changed first. null until they have been read. */
   readonly list: ReadonlySignal<ProjectSummary[] | null> = this.#list;
+  /** Why the list of projects could not be read, or null. */
+  readonly listProblem: ReadonlySignal<string | null> = this.#listProblem;
+  /** Projects that would be gone with the page, by id. They stay open for saving as a file, also after leaving them. */
+  readonly unsaved: ReadonlySignal<ReadonlyMap<string, Unsaved>> = this.#unsaved;
+  /** What closing the page now would destroy. */
+  readonly wouldLose = computed(
+    () =>
+      this.#unsaved.value.size > 0 ||
+      this.#saveState.value.state === 'saving' ||
+      (!this.lasting && (this.canUndo.value !== null || Boolean(this.#list.value?.some(({ example }) => !example)))),
+  );
   /** Name of the step that undo would take back, or null. */
   readonly canUndo = computed(() => this.#done.value.at(-1)?.label ?? null);
   readonly canRedo = computed(() => this.#undone.value.at(-1)?.label ?? null);
@@ -74,7 +103,8 @@ export class ProjectStore {
   #turn = 0;
   #saves = Promise.resolve();
   #sinceSnapshot = 0;
-  #snapshotNeeded = false;
+  /** By id, the date of what this page last read from the storage or wrote there. */
+  readonly #storedAt = new Map<string, number>();
 
   constructor(options: StoreOptions) {
     this.#options = options;
@@ -87,13 +117,28 @@ export class ProjectStore {
 
   async refreshList(): Promise<void> {
     await this.#saves;
-    this.#list.value = await this.#options.storage.list();
+    let stored: ProjectSummary[] = [];
+    let problem: string | null = null;
+    try {
+      stored = await this.#options.storage.list();
+    } catch (error) {
+      problem = reasonOf(error);
+    }
+    const unsaved = [...this.#unsaved.value.values()].map(({ summary }) => summary);
+    batch(() => {
+      this.#listProblem.value = problem;
+      this.#list.value = [...unsaved, ...stored.filter(({ id }) => !this.#unsaved.value.has(id))].sort((a, b) => b.changedAt - a.changedAt);
+    });
   }
 
-  /** Stores a new project and returns its id. Does not open it. */
+  /** Stores a new project and returns its id. Does not open it. When the browser refuses, the project is among `unsaved`. */
   async add(project: Project, { example = false } = {}): Promise<string> {
     const summary = this.#summarize(project, { id: this.#options.newId(), example });
-    await this.#options.storage.write(summary, project);
+    try {
+      await this.#options.storage.write(summary, project);
+    } catch (error) {
+      this.#keep(summary, project, error);
+    }
     await this.refreshList();
     return summary.id;
   }
@@ -106,21 +151,35 @@ export class ProjectStore {
     this.#status.value = 'opening';
     this.#options.claims.claim(id, () => this.#lost(id));
     await this.#saves;
-    const stored = await this.#options.storage.load(id);
+    let stored: StoredProject | null = null;
+    let isDamaged = false;
+    try {
+      stored = await this.#options.storage.load(id);
+      isDamaged = stored !== null && !isWhole(stored.project);
+    } catch {
+      isDamaged = true;
+    }
     if (turn !== this.#turn) return;
-    if (!stored) {
+    let unsaved = this.#unsaved.value.get(id);
+    // Another window has gone on with what was stored. Its work must not be written over.
+    if (unsaved && stored && !isDamaged && stored.summary.changedAt > (this.#storedAt.get(id) ?? 0)) {
+      this.#release(id);
+      unsaved = undefined;
+    }
+    const found = unsaved ?? (isDamaged ? null : stored);
+    if (!found) {
       this.#options.claims.release();
-      this.#status.value = 'missing';
+      this.#status.value = isDamaged ? 'damaged' : 'missing';
       return;
     }
-    this.#options.worker.open(stored.project);
-    this.#snapshotNeeded = false;
+    if (!unsaved) this.#storedAt.set(id, found.summary.changedAt);
+    this.#options.worker.open(found.project);
     // Unknown how many changes had to be replayed, so tidy up after a few.
     this.#sinceSnapshot = CHANGES_PER_SNAPSHOT / 2;
     batch(() => {
-      this.#summary.value = stored.summary;
-      this.#project.value = stored.project;
-      this.#saveState.value = { state: 'saved' };
+      this.#summary.value = found.summary;
+      this.#project.value = found.project;
+      this.#saveState.value = unsaved ? { state: 'failed', reason: unsaved.reason } : { state: 'saved' };
       this.#status.value = 'open';
     });
   }
@@ -133,8 +192,27 @@ export class ProjectStore {
   async remove(id: string): Promise<void> {
     if (this.#summary.value?.id === id) this.close();
     await this.#saves;
+    this.#release(id);
     await this.#options.storage.remove(id);
     await this.refreshList();
+  }
+
+  /** Tries once more to store the open project, for when there is room again. */
+  async saveAgain(): Promise<void> {
+    const project = this.#project.peek();
+    const summary = this.#summary.peek();
+    if (project && summary) this.#save(summary, project, {});
+    await this.#saves;
+  }
+
+  /** A damaged project as far as it can still be read, or null. */
+  async rescue(id: string): Promise<Project | null> {
+    try {
+      const project = await this.#options.storage.loadSnapshot(id);
+      return project && isWhole(project) ? project : null;
+    } catch {
+      return null;
+    }
   }
 
   /** Changes the project. The label names the step for undo. */
@@ -198,18 +276,35 @@ export class ProjectStore {
     const due = ++this.#sinceSnapshot >= CHANGES_PER_SNAPSHOT || Boolean(change.set?.sources);
     if (due) this.#sinceSnapshot = 0;
     const saving = this.#saves.then(async () => {
+      const { id } = summary;
+      const isOpen = () => this.#summary.peek()?.id === id;
       try {
-        if (due || this.#snapshotNeeded) await storage.write(summary, project);
-        else await storage.append(summary, change);
-        this.#snapshotNeeded = false;
+        // A project that is not in the storage as it should be, or not at all any more, is written as a whole.
+        const isStored = !due && !this.#unsaved.peek().has(id) && (await storage.append(summary, change).then(() => true, () => false));
+        if (!isStored) await storage.write(summary, project);
+        this.#storedAt.set(id, summary.changedAt);
+        this.#release(id);
         if (this.#saves === saving) this.#saveState.value = { state: 'saved' };
       } catch (error) {
-        // This change is missing in the storage: the next one has to bring the whole project along.
-        this.#snapshotNeeded = true;
-        this.#saveState.value = { state: 'failed', reason: error instanceof Error ? error.message : String(error) };
+        this.#keep(summary, project, error);
+        // Once the project is closed, `unsaved` speaks for it.
+        if (isOpen()) this.#saveState.value = { state: 'failed', reason: reasonOf(error) };
+        else if (this.#saves === saving) this.#saveState.value = { state: 'saved' };
       }
     });
     this.#saves = saving;
+  }
+
+  /** Holds on to a project the browser would not store. */
+  #keep(summary: ProjectSummary, project: Project, error: unknown): void {
+    this.#unsaved.value = new Map(this.#unsaved.peek()).set(summary.id, { summary, project, reason: reasonOf(error) });
+  }
+
+  #release(id: string): void {
+    if (!this.#unsaved.peek().has(id)) return;
+    const rest = new Map(this.#unsaved.peek());
+    rest.delete(id);
+    this.#unsaved.value = rest;
   }
 
   /** Another tab opened the same project. It has everything we saved; from now on we would only get in its way. */

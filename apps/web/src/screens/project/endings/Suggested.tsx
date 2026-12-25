@@ -67,7 +67,7 @@ function Question({ language, suggestion, onTeach, onNo }: QuestionProps) {
   if (!first) return null;
   return (
     <li class="suggestion">
-      <h3>{tx('endings.suggestedAsk', { ending: theirs(describeOp(op).short) })}</h3>
+      <h2>{tx('endings.suggestedAsk', { ending: theirs(describeOp(op).short) })}</h2>
       <p>{t('endings.suggestedPairs', { count: pairs })}</p>
       <Pairs language={language} pairs={examples} />
       {doubtful.length > 0 && (

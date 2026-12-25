@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openExample, test } from './support.ts';
+import { expect, makeProject, openExample, test } from './support.ts';
 
 const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
 const underlined = (page: Page) => thePage(page).locator('a.page-word[href]');
@@ -28,6 +28,18 @@ test('the words are one stop for the Tab key, and the arrows go from one to the 
   await expect(words.last()).toBeFocused();
   await page.keyboard.press('Home');
   await expect(words.first()).toBeFocused();
+});
+
+test('the arrows follow the direction of the writing', async ({ page }) => {
+  await makeProject(page, 'uig', 'ئۇيغۇرچە');
+  await page.getByRole('button', { name: 'Paste text' }).click();
+  await page.getByRole('dialog').getByLabel('The text').fill('ھەممە ئادەم زانىدىنلا ئەركىن، ئىززەت-ھۆرمەت ۋە ھوقۇقتا باپباراۋەر بولۇپ تۇغۇلغان.');
+  await page.getByRole('button', { name: 'Add this text' }).click();
+  await underlined(page).first().focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(underlined(page).nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(underlined(page).first()).toBeFocused();
 });
 
 test('when a word becomes known its line lets go, the count follows, and undo brings both back', async ({ page }) => {

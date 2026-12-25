@@ -95,14 +95,15 @@ export function scriptOf(tag: string): string {
   return new Intl.Locale(tag).maximize().script ?? 'Latn';
 }
 
-/** The list is only fetched when somebody is about to search it. */
-export function useLanguages(locale: string): LanguageEntry[] {
-  const [entries, setEntries] = useState<LanguageEntry[]>([]);
+/** The list is only fetched when somebody is about to search it. null until it is there, empty when it cannot be had. */
+export function useLanguages(locale: string): LanguageEntry[] | null {
+  const [entries, setEntries] = useState<LanguageEntry[] | null>(null);
   useEffect(() => {
     let wanted = true;
-    void import('../../data/languages.json').then(({ default: data }) => {
-      if (wanted) setEntries(localizedList(data.names as Row[], locale));
-    });
+    import('../../data/languages.json').then(
+      ({ default: data }) => wanted && setEntries(localizedList(data.names as Row[], locale)),
+      () => wanted && setEntries((before) => before ?? []),
+    );
     return () => {
       wanted = false;
     };

@@ -1,4 +1,4 @@
-import { exampleProject, packProject, unpackProject } from '@spellseed/core';
+import { exampleProject, packProject, unpackProject, type Project } from '@spellseed/core';
 import { endingCalls } from './calls/endings.ts';
 import { homeCalls } from './calls/home.ts';
 import { repairCalls } from './calls/repair.ts';
@@ -19,7 +19,8 @@ export const calls = {
   overview: ({ view }) => overview(view),
   page: ({ project, view }, { at, word }: { at: number; word?: string | null }) => pageAt(project, view, at, word),
   example: () => exampleProject(),
-  pack: ({ project }) => packProject(project),
+  /** The open project, or another one that is handed over. */
+  pack: (context, other?: { project: Project }) => packProject(other?.project ?? context.project),
   unpack: (_, { bytes }: { bytes: Uint8Array }) => unpackProject(bytes),
   merge: ({ project }, { bytes, name }: { bytes: Uint8Array; name: string }) => mergeFile(project, bytes, name),
   ...textCalls,

@@ -1,21 +1,36 @@
 import { useState } from 'preact/hooks';
 import { formatAgo, t } from '../../i18n/index.ts';
 import { href } from '../../router.ts';
+import { errorText } from '../../state/errors.ts';
 import { store, type ProjectSummary } from '../../state/index.ts';
-import { Button, Dialog, toast, UserText } from '../../ui/index.ts';
+import { Button, Dialog, Notice, toast, UserText } from '../../ui/index.ts';
 import { OpenFile } from './OpenFile.tsx';
 
 /** For people who come back: their projects, before everything else. */
 export function Projects() {
   const [removing, setRemoving] = useState<ProjectSummary | null>(null);
   const projects = store.list.value;
-  if (!projects?.length) return null;
+  const { value: problem } = store.listProblem;
+  if (!projects?.length) {
+    return problem === null ? null : (
+      <section class="projects wide">
+        <Notice kind="problem" title={t('front.projectsUnreadTitle')}>
+          <p>{t('front.projectsUnread', { reason: problem })}</p>
+        </Notice>
+      </section>
+    );
+  }
+  const unsaved = projects.filter(({ id }) => store.unsaved.value.has(id)).length;
   const now = Date.now();
 
   const remove = async (project: ProjectSummary) => {
     setRemoving(null);
-    await store.remove(project.id);
-    toast(t('front.removed', { title: project.title }));
+    try {
+      await store.remove(project.id);
+      toast(t('front.removed', { title: project.title }));
+    } catch (error) {
+      toast(t('front.removeFailed', { title: project.title, reason: errorText(error) }));
+    }
   };
 
   return (
@@ -44,7 +59,13 @@ export function Projects() {
           </li>
         ))}
       </ul>
-      <p class="soft small">{t('front.projectsNote')}</p>
+      {store.lasting && unsaved === 0 ? (
+        <p class="soft small">{t('front.projectsNote')}</p>
+      ) : (
+        <Notice kind="problem">
+          <p>{store.lasting ? t('front.projectsUnsaved', { count: unsaved }) : t('front.projectsNotStored')}</p>
+        </Notice>
+      )}
 
       {removing && (
         <Dialog title={t('front.removeTitle', { title: removing.title })} onClose={() => setRemoving(null)}>

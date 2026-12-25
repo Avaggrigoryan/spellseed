@@ -24,8 +24,14 @@ export function Rule({ project, onShow }: { project: Project; onShow: () => void
           <p class="rule-sentence">{tx('words.rule', { number: <RuleNumber value={autoMinCount} onValue={(value) => set({ autoMinCount: value })} /> })}</p>
           {states && (
             <p class="reading">
-              {t('words.ruleCount', { count: states.auto })} {t('words.ruleHonest')}{' '}
-              {states.auto > 0 && <Button kind="quiet" onClick={onShow}>{t('words.ruleShow', { count: states.auto })}</Button>}
+              {states.auto === 0 ? (
+                t('words.ruleNone')
+              ) : (
+                <>
+                  {t('words.ruleCount', { count: states.auto })} {t('words.ruleHonest')}{' '}
+                  <Button kind="quiet" onClick={onShow}>{t('words.ruleShow', { count: states.auto })}</Button>
+                </>
+              )}
             </p>
           )}
         </>

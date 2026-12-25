@@ -1,5 +1,5 @@
 import {
-  checkSources, describeOp, isDraft, reviewQueue, validateProject, type Project, type SourceNote, type WordState,
+  checkSources, describeOp, isDraft, openDifferences, reviewQueue, validateProject, type Project, type SourceNote, type WordState,
 } from '@spellseed/core';
 import type { Command } from '../command.ts';
 import { FINE, PROBLEM_FOUND } from '../errors.ts';
@@ -73,6 +73,7 @@ export const statusCommand: Command = {
     const notes = checkSources(project, lexicon);
     const problems = validateProject(project);
     const damaged = problems.filter(({ severity }) => severity === 'error');
+    const toSettle = openDifferences(project).length;
     const report = project.report && isCurrent(project.report, view.compiled) ? project.report : null;
 
     return {
@@ -88,6 +89,7 @@ export const statusCommand: Command = {
         known: coverage.running,
         states: byState,
         waiting: waiting.length,
+        toSettle,
         endings: project.patterns.map(({ id, name: title, ops, members, enabled }) => ({
           id, name: title, forms: ops.length, words: members.filter(({ verdict }) => verdict === 'yes').length, enabled,
         })),
@@ -144,17 +146,24 @@ export const statusCommand: Command = {
         } else if (sources.length > 0) {
           terminal.text('How good is it? It has not been measured since the last change.');
         }
-        if (sources.length > 0) printNextStep(terminal, name, waiting.length, patterns.length, isDraft(report));
+        if (sources.length > 0) printNextStep(terminal, name, { toSettle, waiting: waiting.length, patterns: patterns.length }, isDraft(report));
       },
     };
   },
 };
 
-function printNextStep(terminal: Terminal, name: string, waiting: number, patterns: number, isUnfinished: boolean): void {
+interface Counts {
+  toSettle: number;
+  waiting: number;
+  patterns: number;
+}
+
+function printNextStep(terminal: Terminal, name: string, { toSettle, waiting, patterns }: Counts, isUnfinished: boolean): void {
   const project = quoted(name);
   terminal.line();
   terminal.heading('Next');
   terminal.table([
+    ...(toSettle > 0 ? [[`spellseed settle ${project}`, `${count(toSettle, 'question')} on which merged copies disagree`]] : []),
     ...(waiting > 0 ? [[`spellseed words ${project}`, 'answer for the words that are waiting']] : []),
     ...(patterns === 0 ? [[`spellseed teach ${project}`, 'see which endings the texts suggest']] : []),
     [`spellseed measure ${project}`, 'see how well it does on new text'],

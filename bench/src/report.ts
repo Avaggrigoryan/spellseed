@@ -279,7 +279,8 @@ ${table(
   )}
 
 On average the promise was ${points(Math.abs(mean(missed)))} of 100 too ${mean(missed) < 0 ? 'low' : 'high'}, and never more than ${points(Math.max(0, ...missed))} too high.${
-    promised.length === all.length ? '' : ` ${listOf(all.filter((r) => !r.forecast).map(({ name }) => name))} had too little text for one.`}`;
+    promised.length === all.length ? '' : ` ${listOf(all.filter((r) => !r.forecast).map(({ name }) => name))} had too little text for one.`}
+The formula for this promise was chosen with these same texts, so with others it may be further off.`;
 }
 
 function existing({ languages: all, references: others }: Results): string {
@@ -287,6 +288,7 @@ function existing({ languages: all, references: others }: Results): string {
   const count = (grade: AuditResult['grade']): number => rows.filter((row) => row.grade === grade).length;
   const graded = rows.filter(({ grade }) => grade !== 'not-enough-text');
   const belowCaught = graded.filter((row) => row.known >= 0.9 && row.caught < 0.85);
+  const wellKept = others.map(({ audit }) => audit);
   const corrected = rows.filter((row) => row.asShipped !== null);
   const isReference = (name: string): boolean => others.some((other) => other.name === name);
   const grown = all.filter(isJudged).filter((r) => r.automatic.known >= r.audit.known);
@@ -305,7 +307,9 @@ ${table(
 Spellseed calls a dictionary *strong* when it knows 97 of 100 words and notices 90 of 100 mistakes, and *usable* from 90
 and 85. Of the ${graded.length} existing dictionaries tried on enough text, ${count('strong')} would be strong, ${count('usable')} usable and ${count('draft')} drafts.${
     belowCaught.length === 0 ? '' : `
-${listOf(belowCaught.map(({ name }) => name))} would miss "usable" only because of the mistakes ${belowCaught.length > 1 ? 'they do' : 'it does'} not notice.`} ${
+${listOf(belowCaught.map(({ name }) => name))} would miss "usable" only because of the mistakes ${belowCaught.length > 1 ? 'they do' : 'it does'} not notice.`}
+${say(count('strong') + count('usable') > graded.length / 2 && wellKept.every(({ grade }) => grade === 'usable'), `Most dictionaries that people already use are at least usable by these limits. *Strong* is strict: none of the
+${others.length} well-kept ones got there on these texts, and the furthest was ${points(0.97 - Math.min(...wellKept.map(({ known }) => known)))} of 100 words short. We see no reason to change the limits.`)} ${
     grown.length === 0 ? 'No dictionary grown without any checking\nknew as many words as the existing one.' : `Grown without any checking,\nthe dictionary for ${listOf(grown.map(({ name }) => name))} knew as many words as the existing one.`}
 ${corrected.length === 0 ? '' : `
 **Corrected dictionaries.** Each group of endings in a Hunspell dictionary begins with the number of its rules. Where
@@ -341,6 +345,7 @@ function defaults({ languages: all, references: others }: Results): string {
   const seen = [...all, ...others].filter((r) => r.seen.length > 0);
   const judged = seen.filter((r) => r.seen.every((row) => row.accepted !== null));
   const withMarks = [...all, ...others].filter((r) => r.marked !== null);
+  const markedShare = (i: number): number => total(withMarks.map((r) => r.seen[i]!.marked)) / total(withMarks.map((r) => r.seen[i]!.words));
   return `## 7. Are the settings of the automatic rule good?
 
 By default a word is accepted when it was ${RULE}
@@ -377,8 +382,51 @@ ${table(
     ]),
   )}
 
-What these texts do not have: mistakes of a machine that read printed pages, which make the same mistake again and
-again, and pages copied from one another.`;
+${seenTwice(tried)}
+
+${say(markedShare(1) > markedShare(2), 'Two reasons for caution. People make some mistakes more easily than others, so real ones come back sooner than planted\nones: in the table before this section, linguists had marked more of the words seen twice than of those seen three times. And')}
+these texts do not have the mistakes of a machine that read printed pages, which make the same mistake again and
+again, nor pages that were copied from one another.`;
+}
+
+/** With more words than this, the same slip happens twice by chance more and more often. */
+const LONG_TEXT = 100_000;
+
+/** The one change of the settings that would matter, language by language, and what we think of it. */
+function seenTwice(tried: readonly LanguageResult[]): string {
+  const rows = tried.map((r) => {
+    const change = (per100: number) => {
+      const [twice, today] = [2, autoMinCount].map((minCount) =>
+        r.defaults.find((row) => row.per100 === per100 && row.minCount === minCount && row.maxSuspicion === autoMaxSuspicion)!) as [DefaultsRow, DefaultsRow];
+      return { gain: twice.known - today.known, before: today.mistakes / today.accepted, after: twice.mistakes / twice.accepted };
+    };
+    return { name: r.name, words: r.text.trainWords, few: change(1), many: change(3) };
+  });
+  const perThousand = (share: number): string => (share * 1000).toFixed(1);
+  const [short, long] = [rows.filter(({ words }) => words < LONG_TEXT), rows.filter(({ words }) => words >= LONG_TEXT)];
+  const fromTo = (of: typeof rows, rate: 'few' | 'many'): string =>
+    `${perThousand(mean(of.map((row) => row[rate].before)))} to ${perThousand(mean(of.map((row) => row[rate].after)))}`;
+  const gains = rows.map(({ few }) => few.gain);
+  const noWorse = (['few', 'many'] as const).every((rate) => mean(short.map((row) => row[rate].after)) <= mean(short.map((row) => row[rate].before)));
+  const worse = (['few', 'many'] as const).every((rate) => mean(long.map((row) => row[rate].after)) > mean(long.map((row) => row[rate].before)));
+  return `### Twice instead of three times?
+
+This is the one change that would matter. Known words of 100, and mistakes in 1,000 accepted words:
+
+${table(
+    ['Language', 'Words of text', 'Known', 'Mistakes, 1 planted per 100 words', 'Mistakes, 3 planted per 100 words'],
+    rows.map(({ name, words, few, many }) => [
+      name, amount(words), signed(few.gain), `${perThousand(few.before)} to ${perThousand(few.after)}`, `${perThousand(many.before)} to ${perThousand(many.after)}`,
+    ]),
+  )}
+
+${say(Math.min(...gains) > 0, `Taking in words that were seen twice helped in every language, by ${points(Math.min(...gains))} to ${points(Math.max(...gains))} of 100 words, ${points(mean(gains))} on average.`)}
+${say(noWorse, `In the ${short.length} texts of less than ${amount(LONG_TEXT)} words, the dictionary did not get less clean by it on average: mistakes in 1,000
+accepted words went from ${fromTo(short, 'few')}, and from ${fromTo(short, 'many')} where three times as many were planted.`)}
+${say(worse, `In the ${long.length} longer texts they went up, from ${fromTo(long, 'few')} and from ${fromTo(long, 'many')}: the longer a text, the more often the same
+slip happens twice.`)} So "seen twice" is the better setting for a carefully written text of less than ${amount(LONG_TEXT)}
+words, and "three times" the safer one for longer texts, and for all whose origin nobody knows. How odd a word may look
+makes little difference in these texts.`;
 }
 
 function isDefault({ minCount, maxSuspicion }: DefaultsRow): boolean {
