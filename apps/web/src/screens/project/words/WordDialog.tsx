@@ -22,7 +22,7 @@ export function WordDialog({ project, word, onClose }: { project: Project; word:
             project={project}
             card={card}
             onAnswer={(answer) => {
-              record(answer);
+              record(answer, card);
               onClose();
             }}
             writing={writing.value}

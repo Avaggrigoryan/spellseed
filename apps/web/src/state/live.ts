@@ -6,6 +6,8 @@ export interface Live<T> {
   readonly value: ReadonlySignal<T | undefined>;
   readonly busy: ReadonlySignal<boolean>;
   readonly error: ReadonlySignal<Error | null>;
+  /** Whether `value` stays as it is until something changes. Knows inside a batch, where `busy` does not yet. */
+  isLatest(): boolean;
 }
 
 /**
@@ -19,6 +21,7 @@ export function live<Q, T>(ask: () => Q | null, answer: (question: Q) => Promise
   const error = signal<Error | null>(null);
   // Compared by identity: a new object is a new question.
   const question = computed(() => ({ about: ask() }));
+  let answered: object | undefined;
   let running = false;
   let stopped = false;
 
@@ -28,6 +31,7 @@ export function live<Q, T>(ask: () => Q | null, answer: (question: Q) => Promise
     do {
       asked = question.peek();
       if (asked.about === null) {
+        answered = asked;
         batch(() => {
           value.value = undefined;
           error.value = null;
@@ -38,12 +42,14 @@ export function live<Q, T>(ask: () => Q | null, answer: (question: Q) => Promise
       try {
         const next = await answer(asked.about);
         if (stopped) break;
+        answered = asked;
         batch(() => {
           value.value = next;
           error.value = null;
         });
       } catch (reason) {
         if (stopped) break;
+        answered = asked;
         error.value = reason instanceof Error ? reason : new Error(String(reason));
       }
     } while (question.peek() !== asked);
@@ -59,6 +65,7 @@ export function live<Q, T>(ask: () => Q | null, answer: (question: Q) => Promise
     value,
     busy,
     error,
+    isLatest: () => question.peek() === answered,
     stop() {
       stopped = true;
       stop();

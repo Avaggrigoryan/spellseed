@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import type { Project } from '@spellseed/core';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../../i18n/index.ts';
 import { route } from '../../../router.ts';
 import { store } from '../../../state/index.ts';
@@ -9,7 +9,7 @@ import { hasWords, NeedsText } from '../NeedsText.tsx';
 import { AddWords } from './AddWords.tsx';
 import { OneByOne } from './OneByOne.tsx';
 import { Rule } from './Rule.tsx';
-import { ANYTHING, query, WordList } from './WordList.tsx';
+import { showWords, WordList } from './WordList.tsx';
 import { YourName } from './YourName.tsx';
 import './words.css';
 
@@ -25,13 +25,17 @@ export function Words({ project }: { project: Project }) {
   if (id !== lastProject) {
     lastProject = id;
     way.value = 'one';
-    query.value = ANYTHING;
+    showWords();
   }
   const [adding, setAdding] = useState(false);
   const ways = useRef<HTMLDivElement>(null);
   const asked = route.value.name === 'project' && route.value.word;
-  useEffect(() => {
-    if (asked) way.value = 'one';
+  useLayoutEffect(() => {
+    if (!asked) return;
+    way.value = 'one';
+    // The question stands right below, and may be far from where the word was tapped. Not only when the word is there:
+    // on a slow computer, the page would then move away from under the hand.
+    ways.current?.scrollIntoView({ block: 'nearest' });
   }, [asked]);
 
   const hasAny = hasWords(project) || project.decisions.size > 0;
@@ -52,7 +56,7 @@ export function Words({ project }: { project: Project }) {
           <Rule
             project={project}
             onShow={() => {
-              query.value = { ...ANYTHING, standing: 'auto' };
+              showWords('auto');
               way.value = 'list';
               ways.current!.scrollIntoView();
               ways.current!.querySelector<HTMLElement>('button:last-child')!.focus();

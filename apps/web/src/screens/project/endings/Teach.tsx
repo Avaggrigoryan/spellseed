@@ -46,7 +46,12 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
   const isWaiting = first.base !== '' && !relatives.value.value && !relatives.error.value;
 
   useLayoutEffect(() => {
-    if (!isWaiting && !pattern && start) list.current!.querySelector<HTMLInputElement>('li:last-child input')!.focus();
+    // The page begins with the focus on its heading. Whoever has gone on from there meanwhile is left alone.
+    if (isWaiting || pattern || !start || !document.activeElement?.matches('body, h1')) return;
+    const field = list.current!.querySelector<HTMLInputElement>('li:last-child input')!;
+    // Safari scrolls to a field all the same as long as it does not know where that stands.
+    field.getBoundingClientRect();
+    field.focus({ preventScroll: true });
   }, [isWaiting]);
 
   const word = readWord(base.value, language);

@@ -2,7 +2,7 @@
   "title": "A página",
   "passage": "Um trecho dos seus textos",
   "underlined": { "one": "{count} de {total} palavras ainda sublinhada", "many": "{count} de {total} palavras ainda sublinhadas", "other": "{count} de {total} palavras ainda sublinhadas" },
-  "allKnown": { "one": "A única palavra desta página é conhecida", "many": "As {count} palavras são conhecidas", "other": "As {count} palavras são conhecidas" },
+  "allKnown": { "one": "A única palavra é conhecida", "many": "As {count} palavras são conhecidas", "other": "As {count} palavras são conhecidas" },
   "refused": { "one": "{count} delas porque você a recusou.", "many": "{count} delas porque você as recusou.", "other": "{count} delas porque você as recusou." },
   "from": "De “{source}”",
   "show": "Mostrar a página",

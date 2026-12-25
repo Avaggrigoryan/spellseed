@@ -85,6 +85,21 @@ test('checks words in a grid, without a mouse', async ({ page, browserName }) =>
   await expect(page.getByText('Only this word takes these forms so far.')).toBeVisible();
 });
 
+test('the button beside checked words takes back that step and no other', async ({ page }) => {
+  await openEndings(page);
+  await teach(page, 'tala', ['talano', 'talaka', 'talan']);
+  await page.getByRole('button', { name: 'Accept 8 words' }).click();
+  const isUsed = page.getByRole('checkbox', { name: 'Use it in the dictionary' });
+  await isUsed.uncheck();
+  await page.locator('.alike').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Other steps came after this one.')).toBeVisible();
+  await expect(isUsed).not.toBeChecked();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(isUsed).toBeChecked();
+  await page.locator('.alike').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Only this word takes these forms so far.')).toBeVisible();
+});
+
 test('words that an ending explains are not asked about any more', async ({ page }) => {
   await openExample(page);
   const open = async () => Number((await page.locator('.words-effect').textContent())!.match(/(\d+) words to go/)![1]);
@@ -206,6 +221,18 @@ test('fits on a phone: forms go over several lines instead of off the side', asy
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator('.form-grid-frame')).not.toHaveAttribute('data-stacked', 'true');
+});
+
+test('a grid that is measured again leaves the page where it is', async ({ page }) => {
+  await openEndings(page);
+  // Each word is a block with its forms below it, and much higher than its line in the table.
+  await teach(page, 'tala', ['talano', 'talaka', 'talan', 'talashi', 'talari', 'talamu', 'talapo']);
+  await expect(page.locator('.form-grid-frame')).toHaveAttribute('data-stacked', 'true');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const before = await page.evaluate(() => scrollY);
+  await page.getByRole('checkbox', { name: 'Use it in the dictionary' }).uncheck();
+  await expect(page.getByText('Switched off')).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(before);
 });
 
 test('arrow keys follow the direction of the writing', async ({ page }) => {

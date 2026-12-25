@@ -1,6 +1,6 @@
 import type { Pattern } from '@spellseed/core';
 import { store, type ChangeLabel } from '../../../state/index.ts';
-import { forgetting } from '../words/answers.ts';
+import { asWritten, forgetting } from '../words/answers.ts';
 
 /** Puts a pattern in the place of the one with its id, or behind the others. Null takes it away. */
 export function changePattern(id: string, pattern: Pattern | null, label: ChangeLabel): void {
@@ -14,5 +14,5 @@ export function changePattern(id: string, pattern: Pattern | null, label: Change
   // Somebody who writes a form down says that it is right, whatever was said about it before.
   const { base = '', forms = [] } = pattern?.example ?? {};
   const refused = [base, ...forms].filter((word) => project.decisions.get(word)?.verdict === 'no');
-  store.edit({ set: { patterns }, decisions: forgetting(project, refused) }, label);
+  store.edit({ set: { patterns }, decisions: forgetting(project, refused.map((word) => asWritten(project, word))) }, label);
 }

@@ -133,6 +133,29 @@ describe('conversation with the worker', () => {
       expect(stuck).toHaveBeenCalledTimes(1);
     });
 
+    it('gives each waiting call the project it was made for, whichever is open by then', async () => {
+      const { client, call, workers } = connect({ stuck: () => new Promise(() => {}), title: ({ project }) => project.info.title });
+      const { info, ...rest } = projectWith();
+      const titled = (title: string) => ({ ...info, title });
+      client.open({ ...rest, info: titled('A') });
+      const abort = new AbortController();
+      const blocked = call('stuck', undefined, { signal: abort.signal });
+      const titles = [call('title')];
+      client.close();
+      client.open({ ...rest, info: titled('B') });
+      titles.push(call('title'));
+      client.change({ set: { info: titled('B, renamed') } });
+      titles.push(call('title'));
+      for (let index = 0; index < 5; index++) await turn();
+      abort.abort();
+      await expect(blocked).rejects.toMatchObject({ name: 'AbortError' });
+      vi.advanceTimersByTime(1000);
+      expect(workers).toHaveLength(2);
+      expect(await Promise.all(titles)).toEqual(['A', 'B', 'B, renamed']);
+      client.change({ decisions: [['ilé', yes('ilé')]] });
+      expect(await call('title')).toBe('B, renamed');
+    });
+
     it('fails the calls of a crashed worker and gives the next ones a new one', async () => {
       const { client, call, workers } = connect({ stuck: () => new Promise(() => {}), size: ({ project }) => project.sources.length });
       client.open(projectWith([source('a', 'ilé')]));

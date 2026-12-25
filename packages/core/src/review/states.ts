@@ -1,6 +1,6 @@
 import type { Decision, Lexicon, Project, Suspicion, WordState } from '../types.ts';
 import { compareWords } from '../util.ts';
-import { decisionSpellings, settlingSpellings } from './spelling.ts';
+import { decisionAbout, settlingSpellings } from './spelling.ts';
 
 /** What the project currently says about every lexicon entry, by entry id. */
 export function wordStates(project: Project, lexicon: Lexicon, suspicions: readonly Suspicion[]): WordState[] {
@@ -8,23 +8,15 @@ export function wordStates(project: Project, lexicon: Lexicon, suspicions: reado
 }
 
 /**
- * The state of a single entry. After one decision this is all that has to be worked out again.
- *
- * A decision always beats the automatic rule. Decisions are kept by spelling, and the spelling of
- * an entry can change when more text arrives ("Paris" becomes "paris" once it is seen like that), so
- * decisions about the same word in other capitals count as well:
- *  - yes, when that spelling covers most of what is in the text;
- *  - no and later always, because accepting "teh" would let the refused "Teh" pass too.
+ * The state of a single entry. After one decision this is all that has to be worked out again. A decision always beats
+ * the automatic rule.
  */
 export function wordState(project: Project, lexicon: Lexicon, suspicions: readonly Suspicion[], id: number): WordState {
   const entry = lexicon.entries[id]!;
   const { decisions, review, language } = project;
   if (decisions.size > 0) {
-    if (settlingSpellings(entry, language.casing).some((s) => decisions.get(s)?.verdict === 'yes')) return 'yes';
-    const verdicts = decisionSpellings(entry.word, language.casing).map((s) => decisions.get(s)?.verdict);
-    if (verdicts[0]) return verdicts[0];
-    if (verdicts.includes('no')) return 'no';
-    if (verdicts.includes('later')) return 'later';
+    const said = decisionAbout(entry.word, settlingSpellings(entry, language.casing), project);
+    if (said) return said.verdict;
   }
   const quiet = (suspicions[id]?.score ?? 0) <= review.autoMaxSuspicion;
   return review.autoAccept && entry.count >= review.autoMinCount && quiet ? 'auto' : 'open';

@@ -76,8 +76,9 @@ function Finished({ project }: { project: Project }) {
       )}
       <Details project={project} usualTitle={known.title} />
       <Destinations project={project} facts={known} />
-      <Remarks warnings={known.warnings} />
       <Share project={project} />
+      {/* They come after everything else, and would push it away from under the hand. */}
+      <Remarks warnings={known.warnings} />
     </>
   );
 }

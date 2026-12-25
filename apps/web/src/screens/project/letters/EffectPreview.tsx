@@ -1,12 +1,15 @@
-import { useSignal } from '@preact/signals';
-import type { LanguageSettings } from '@spellseed/core';
-import { useEffect } from 'preact/hooks';
+import { batch, useSignal } from '@preact/signals';
+import type { LanguageSettings, Project } from '@spellseed/core';
+import { useContext, useEffect, useLayoutEffect } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, worker, type ChangeLabel } from '../../../state/index.ts';
 import { announce, Button, Progress, UserText } from '../../../ui/index.ts';
 import type { CleaningDraft, Effect } from '../../../worker/effect.ts';
+import { Counting } from './counting.ts';
 
+/** With another `key` for another wish. */
 interface Props {
+  /** Made from the settings there are, so that it may become another one while this is on the screen. */
   draft: CleaningDraft;
   /** The step, if it is taken. */
   label: ChangeLabel;
@@ -17,18 +20,23 @@ interface Props {
 
 /** What a setting would do to the texts, before it does it. */
 export function EffectPreview({ draft, label, language, onDone }: Props) {
-  const effect = useSignal<Effect | null>(null);
+  /** What was found, and in which project. */
+  const effect = useSignal<{ found: Effect; project: Project } | null>(null);
   const failed = useSignal<string | null>(null);
-  const project = store.project.value;
-  const wish = JSON.stringify(draft);
+  const isApplied = useSignal(false);
+  const isCounting = useContext(Counting).value;
+  const project = store.project.value!;
   useEffect(() => {
+    if (isApplied.value) return;
     const abort = new AbortController();
-    effect.value = null;
     failed.value = null;
     worker
       .call('cleaningEffect', draft, { signal: abort.signal })
       .then((found) => {
-        effect.value = found;
+        const before = effect.value;
+        effect.value = { found, project };
+        // Said once, and not again with every other change of the project.
+        if (before?.found.places === found.places) return;
         announce(found.places > 0 ? t('letters.effect', { count: found.places }) : t('letters.noEffect'));
       })
       .catch((error: unknown) => {
@@ -36,13 +44,19 @@ export function EffectPreview({ draft, label, language, onDone }: Props) {
       });
     return () => abort.abort();
     // Asked again when the project changes meanwhile: the step is made for the project as it was.
-  }, [wish, project]);
+  }, [project]);
 
   const apply = () => {
-    store.edit(effect.value!.change, label);
+    batch(() => {
+      isApplied.value = true;
+      store.edit(effect.value!.found.change, label);
+    });
     announce(t('letters.applied'));
-    onDone();
   };
+  // Then all letters are counted anew, and much on the page may change. Until that is there, what stands below waits.
+  useLayoutEffect(() => {
+    if (isApplied.value && !isCounting) onDone();
+  }, [isApplied.value, isCounting]);
 
   const cancel = <Button onClick={onDone}>{t('common.cancel')}</Button>;
   if (failed.value !== null) {
@@ -53,8 +67,9 @@ export function EffectPreview({ draft, label, language, onDone }: Props) {
       </div>
     );
   }
+  if (isApplied.value) return <Progress label={t('letters.working')} />;
   if (!effect.value) return <Progress label={t('letters.working')} onCancel={onDone} />;
-  const { places, distinct, examples, answers, outdatedEndings } = effect.value;
+  const { places, distinct, examples, answers, outdatedEndings } = effect.value.found;
   const theirs = (words: string[]) => (words.length > 0 ? <UserText language={language}>{words.join('  ')}</UserText> : <span>{t('letters.nothing')}</span>);
   return (
     <div class="stack effect">
@@ -70,7 +85,8 @@ export function EffectPreview({ draft, label, language, onDone }: Props) {
       {answers > 0 && <p>{t('letters.answersMove', { count: answers })}</p>}
       {outdatedEndings > 0 && <p>{t('letters.endingsStay', { count: outdatedEndings })}</p>}
       <div class="row">
-        <Button kind="primary" onClick={apply}>
+        {/* While something else has changed the project, this is about the one from before. */}
+        <Button kind="primary" onClick={apply} disabled={effect.value.project !== project}>
           {places > 0 ? t('letters.apply', { count: places }) : t('letters.applyAnyway')}
         </Button>
         {cancel}

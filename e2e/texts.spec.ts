@@ -1,10 +1,13 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, expectNoSidewaysScroll, makeProject, openExample, openProject, test } from './support.ts';
+import { expect, expectNoSidewaysScroll, holdable, makeProject, openExample, openProject, test, whileBusy } from './support.ts';
 import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const ARTICLE = 'Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba. Wọ́n ní ẹ̀bùn ti làákàyè àti ti ẹ̀rí ọkàn.';
 const MORE = 'Ó sì yẹ kí wọ́n ó máa hùwà sí ara wọn gẹ́gẹ́ bí ọmọ ìyá. Gbogbo ènìyàn ló ní ànfàní sí gbogbo ẹ̀tọ́.';
+
+/** 60 different words, one in each line. */
+const LIST = Array.from({ length: 60 }, (_, index) => `ọ${'bdfgjklmnprst'[index % 13]}${'aeiou'[index % 5]}${'bdfgk'[index % 5]}${'ọẹaiu'[(index / 13) | 0]}`).join('\n');
 
 const file = (name: string, content: string | Buffer) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(content) });
 const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
@@ -63,6 +66,24 @@ test('pasted text needs no title', async ({ page }) => {
   await box.fill(`Òwe\n${ARTICLE}`);
   await dialog.getByRole('button', { name: 'Add this text' }).click();
   await expect(texts(page).getByRole('heading', { name: 'Òwe' })).toBeVisible();
+});
+
+test('pasted text is taken at once, however busy the worker is', async ({ page }) => {
+  await holdable(page);
+  await makeProject(page, 'yor', 'Yorùbá');
+  const dialog = page.getByRole('dialog', { name: 'Paste text' });
+  const type = async (text: string) => {
+    await page.getByRole('button', { name: 'Paste text' }).click();
+    await dialog.getByLabel('The text').fill(text);
+  };
+  await whileBusy(page, async () => {
+    await type(ARTICLE);
+    await dialog.getByRole('button', { name: 'Add this text' }).click();
+    await expect(dialog).toBeHidden();
+  }, () => type(MORE));
+  // The answers about the first one do not close the window for the second.
+  await expect(texts(page).first()).toContainText('22 words');
+  await expect(dialog.getByLabel('The text')).toHaveValue(MORE);
 });
 
 test('files dropped anywhere are taken', async ({ page }) => {
@@ -156,13 +177,24 @@ test('a list of words becomes answers after a look at it', async ({ page }) => {
 
 test('a file that is a list and not a text says so', async ({ page }) => {
   await makeProject(page, 'yor', 'Yorùbá');
-  const words = Array.from({ length: 60 }, (_, index) => `ọ${'bdfgjklmnprst'[index % 13]}${'aeiou'[index % 5]}${'bdfgk'[index % 5]}${'ọẹaiu'[(index / 13) | 0]}`);
-  await choose(page, [file('atoka.txt', [...new Set(words)].join('\n'))]);
+  await choose(page, [file('atoka.txt', LIST)]);
   await expect(page.getByText('looks like a list of words')).toBeVisible();
   await page.getByRole('button', { name: 'Open it as a list of words' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Accept \d+ words$/ }).click();
   // It was both, and is now only the list.
   await expect(texts(page)).toHaveCount(0);
+});
+
+test('a list that takes the place of a text takes its words along, also when another text is missing', async ({ page }) => {
+  const language = defaultLanguage('yo');
+  const letter = { ...newSource({ title: 'Lẹ́tà', text: 'ọmọ náà' }, language), shareText: false };
+  await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [letter] }, 'texts');
+  await choose(page, [file('àtòkọ.txt', LIST)]);
+  const heading = page.getByRole('heading', { name: /words? of text/ });
+  await expect(heading).toContainText('62 words of text');
+  await page.getByRole('button', { name: 'Open it as a list of words' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Accept 60 words' }).click();
+  await expect(heading).toContainText('2 words of text');
 });
 
 test('details, and a text that stays private', async ({ page }) => {
@@ -201,6 +233,23 @@ test('a button for undo takes back its own step and no other', async ({ page }) 
   await expect(texts(page).getByRole('heading')).toHaveText(['ìwé']);
   await undoFromMenu(page);
   await expect(texts(page)).toHaveCount(2);
+});
+
+test('an offer to undo goes with its step, and with its project', async ({ page }) => {
+  await makeProject(page, 'yor', 'Yorùbá');
+  await choose(page, [file('òfin.txt', ARTICLE)]);
+  const offer = page.locator('.toast').getByRole('button', { name: 'Undo' });
+  const remove = page.getByRole('button', { name: 'Remove “òfin”' });
+  await remove.click();
+  await expect(offer).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(texts(page)).toHaveCount(1);
+  await expect(offer).toHaveCount(0);
+  await remove.click();
+  await expect(offer).toBeVisible();
+  await page.getByRole('link', { name: 'Spellseed, all projects' }).click();
+  await expect(page.locator('.opening')).toBeVisible();
+  await expect(offer).toHaveCount(0);
 });
 
 const YORUBA_LINES = Array.from({ length: 12 }, () => `${ARTICLE} ${MORE}`).join('\n');

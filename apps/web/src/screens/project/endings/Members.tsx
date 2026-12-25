@@ -23,7 +23,7 @@ export function Members({ project, pattern }: { project: Project; pattern: Patte
           items={members}
           keyOf={({ word }) => word}
           rowHeight={72}
-          height={`min(50dvh, ${members.length * 4.5 + 0.25}rem)`}
+          height={`min(50svh, ${members.length * 4.5 + 0.25}rem)`}
         >
           {(member) => (
             <button type="button" class="member" onClick={() => (opened.value = member)}>

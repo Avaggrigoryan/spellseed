@@ -1,6 +1,6 @@
 import { ENOUGH_TEXT, packProject, validateProject, type DictionaryStats, type ProjectProblem, type ReportCard } from '@spellseed/core';
 import {
-  canBeListed, defaultGeckoId, dictionaryName, dictionaryTitle, isGeckoId, languageInLibreOffice, toHtmlChecker, toHunspellZip, toKeymanTsv,
+  canBeListed, defaultGeckoId, dictionaryName, dictionaryTitle, languageInLibreOffice, toHtmlChecker, toHunspellZip, toKeymanTsv,
   toOxt, toReportJson, toWordList, toXpi, type HtmlCheckerOptions, type LibreOfficeMenu, type PackageFile, type PackageInput,
 } from '@spellseed/exporters';
 import type { CallTable } from '../context.ts';
@@ -31,12 +31,8 @@ export interface HomeFacts {
   libreOffice: InLibreOffice;
   /** False when there are too many words to write them out one by one. */
   listable: boolean;
-  addon: {
-    /** The id of the Firefox add-on as long as the project has none of its own. */
-    usualId: string;
-    /** False when Firefox would refuse the id somebody typed in. */
-    isFit: boolean;
-  };
+  /** The id of the Firefox add-on as long as the project has none of its own. */
+  addonId: string;
 }
 
 /** Where LibreOffice shows the language. */
@@ -53,7 +49,6 @@ export const homeCalls = {
     const { compiled, lexicon } = view;
     const input = { project, compiled, report: null, date: '' };
     const { menu, menuName, register } = languageInLibreOffice(input);
-    const { addonId } = project.info;
     return {
       stats: compiled.stats,
       measurable: project.report ? project.report.grade !== 'not-enough-text' : lexicon.tokens.length >= ENOUGH_TEXT,
@@ -62,7 +57,7 @@ export const homeCalls = {
       name: dictionaryName(project),
       libreOffice: { menu, name: menuName, isKnown: register === null },
       listable: canBeListed(input),
-      addon: { usualId: defaultGeckoId(project), isFit: addonId === undefined || isGeckoId(addonId) },
+      addonId: defaultGeckoId(project),
     };
   },
 

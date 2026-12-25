@@ -164,7 +164,7 @@ describe('toXpi', () => {
     value.project.info.addonId = 'geiriau@example.org';
     expect(manifest(value).browser_specific_settings.gecko.id).toBe('geiriau@example.org');
     expect(manifest(value, { geckoId: 'arall@example.org' }).browser_specific_settings.gecko.id).toBe('arall@example.org');
-    expect(['geiriau@example.org', '@example', 'geiriau', 'a b@c', ''].map(isGeckoId)).toEqual([true, true, false, false, false]);
+    expect(['geiriau@example.org', '@example', 'geiriau', 'a b@c', 'yorùbá@example.org', ''].map(isGeckoId)).toEqual([true, true, false, false, false, false]);
   });
 
   it('says that Mozilla has to sign it', () => {

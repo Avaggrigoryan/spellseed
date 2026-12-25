@@ -3,7 +3,7 @@ import { expect, makeProject, openExample, test } from './support.ts';
 
 /** Browsers that refuse something. Whatever it is: people hear of it, and no work goes without a word. */
 
-/** Makes the browser refuse to write, as it does when its storage is full. `window.isFull = false` gives room again. */
+/** Makes the browser refuse to write, as it does when its storage is full: after a while. `window.isFull = false` gives room again. */
 const fillStorage = (page: Page) =>
   page.evaluate(() => {
     const flags = window as unknown as { isFull: boolean };
@@ -11,8 +11,14 @@ const fillStorage = (page: Page) =>
     for (const name of ['put', 'add'] as const) {
       const real = IDBObjectStore.prototype[name];
       IDBObjectStore.prototype[name] = function (this: IDBObjectStore, ...args: [unknown]) {
-        if (flags.isFull) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
-        return real.apply(this, args);
+        const request = real.apply(this, args);
+        if (flags.isFull) {
+          const { transaction } = this;
+          const error = new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+          Object.defineProperty(transaction, 'error', { value: error, configurable: true });
+          request.addEventListener('success', () => transaction.abort());
+        }
+        return request;
       };
     }
   });
@@ -27,6 +33,15 @@ test('a full storage: says so, keeps the work, and stores it once there is room'
   const word = (await page.locator('.ask-word').textContent())!;
   await accept(page);
   await expect(note(page)).toContainText('This browser refused to store the last changes (The quota has been exceeded.)');
+  // The same note all the time. When it comes and goes, everything below it moves with every answer.
+  const same = await note(page).elementHandle();
+  for (let answer = 0; answer < 3; answer++) {
+    await accept(page);
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 200)));
+    expect(await same!.evaluate((element) => element.isConnected)).toBe(true);
+  }
+  await note(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.toast').filter({ hasText: 'Not saved' })).toBeVisible();
   const download = page.waitForEvent('download');
   await note(page).getByRole('button', { name: 'Save as a file' }).click();
   expect((await download).suggestedFilename()).toMatch(/\.spellseed$/);

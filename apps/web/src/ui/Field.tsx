@@ -129,10 +129,12 @@ export function Checkbox({ label, hint, checked, onChecked, disabled }: Checkbox
         type="checkbox"
         checked={checked}
         disabled={disabled}
+        // The hint would be read twice if it were a part of the name, too.
+        aria-labelledby={hint ? `${id}-label` : undefined}
         aria-describedby={hint ? id : undefined}
         onChange={(event) => onChecked(event.currentTarget.checked)}
       />
-      <span>{label}</span>
+      <span id={`${id}-label`}>{label}</span>
       {hint && (
         <span class="field-hint" id={id}>
           {hint}

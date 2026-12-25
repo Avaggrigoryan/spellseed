@@ -1,5 +1,7 @@
 import path from 'node:path';
-import { compareWords, importWordList, ImportError, reviewQueue, type Project, type QueueOrder, type WordState } from '@spellseed/core';
+import {
+  compareWords, decisionsApart, importWordList, ImportError, reviewQueue, timesWritten, wordKey, type Project, type QueueOrder, type WordState,
+} from '@spellseed/core';
 import type { Arguments, Command, Outcome } from '../command.ts';
 import { CliError, FINE, PROBLEM_FOUND, UsageError } from '../errors.ts';
 import { locate, look } from '../files/paths.ts';
@@ -36,18 +38,22 @@ interface ListedWord {
 /** The words of one list. Those to be answered come in the order asked for, the others most frequent first. */
 function listWords(view: View, list: ListName, order: QueueOrder): ListedWord[] {
   const { lexicon, suspicions, states, coverage, project } = view;
+  const { casing } = project.language;
   const describe = (id: number): ListedWord => {
     const { word, count: seen } = lexicon.entries[id]!;
-    return { id, word, count: seen, state: states[id]! };
+    const decision = decisionFor(project, word, lexicon);
+    // A yes is about one spelling, and the texts may show the word in another one by now.
+    return { id, word: decision?.verdict === 'yes' ? decision.word : word, count: seen, state: states[id]! };
   };
   if (list === 'open') return reviewQueue(lexicon, suspicions, states, order, coverage.known).map(describe);
 
   const wanted: readonly WordState[] = LISTS[list].states;
   const inTexts = lexicon.entries.filter(({ id }) => wanted.includes(states[id]!)).map(({ id }) => describe(id));
-  const spelled = new Set(lexicon.entries.flatMap(({ word, key }) => [word, key]));
-  // Words that were typed in and occur in no text.
-  const added = [...project.decisions.values()].filter(({ word, verdict }) => verdict === list && !spelled.has(word));
-  return [...inTexts, ...added.map(({ word, verdict }) => ({ id: -1, word, count: 0, state: verdict }))]
+  const apart = decisionsApart(project, lexicon).filter(({ verdict }) => verdict === list).map(({ word, verdict }): ListedWord => {
+    const entry = lexicon.entries[lexicon.byKey.get(wordKey(word, casing)) ?? -1];
+    return { id: -1, word, count: entry ? timesWritten(word, entry, casing) : 0, state: verdict };
+  });
+  return [...inTexts, ...apart]
     .sort((a, b) => (order === 'alphabet' ? 0 : b.count - a.count) || compareWords(a.word, b.word));
 }
 
@@ -59,7 +65,7 @@ function sentenceOf(view: View, { id }: ListedWord): { before: string; word: str
 
 /** A table is made for passing round, so sentences of private texts stay out of it unless somebody asks for them. */
 function sheetRow(view: View, listed: ListedWord, withPrivate: boolean): { row: SheetRow; isPrivate: boolean } {
-  const decision = decisionFor(view.project, listed.word);
+  const decision = decisionFor(view.project, listed.word, view.lexicon);
   const samples = view.lexicon.entries[listed.id]?.samples ?? [];
   const mayGo = new Set(view.project.sources.filter(({ shareText }) => withPrivate || shareText).map(({ id }) => id));
   const sample = samples.find(({ source }) => mayGo.has(view.lexicon.sources[source]!.id));
@@ -136,7 +142,7 @@ function change(open: OpenProject, args: Arguments, changes: Changes, around: Su
   const { project, name } = open;
   const before = new View(project);
   const knownBefore = before.coverage.running;
-  const summary = applyAnswers(project, changes.answers, { at: today(around.env), by: args.text('by') });
+  const summary = applyAnswers(project, changes.answers, { at: today(around.env), by: args.text('by') }, before.lexicon);
   const after = before.after(project);
   saveProject(open, around, after.lexicon);
   const { changedTheirMind, ...counts } = summary;
@@ -239,7 +245,7 @@ export const wordsCommand: Command = {
         project: name, list, total: all.length,
         words: wanted.map((listed) => ({
           word: listed.word, count: listed.count, state: listed.state,
-          reasons: view.suspicions[listed.id]?.reasons ?? [], correction: decisionFor(project, listed.word)?.fix ?? null,
+          reasons: view.suspicions[listed.id]?.reasons ?? [], correction: decisionFor(project, listed.word, view.lexicon)?.fix ?? null,
         })),
       },
       print: (terminal) => printList(terminal, view, list, limit === undefined ? all.slice(0, A_SCREENFUL) : wanted, all.length, name),
@@ -269,7 +275,7 @@ function printList(terminal: Terminal, view: View, list: ListName, shown: Listed
   terminal.heading(`${count(total, 'word')} ${LISTS[list].title}`);
   terminal.line();
   for (const listed of shown) {
-    const decision = decisionFor(view.project, listed.word);
+    const decision = decisionFor(view.project, listed.word, view.lexicon);
     const about = [
       listed.state === 'auto' ? 'accepted without asking' : '',
       decision?.fix === undefined ? '' : `should be ${decision.fix}`,

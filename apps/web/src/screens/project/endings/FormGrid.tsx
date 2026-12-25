@@ -29,13 +29,18 @@ export function FormGrid({ language, pattern, rows, markOf, onMark, describedBy 
   const stopRow = Math.min(row, rows.length - 1);
   // A form that does not fit is no button, so the word itself takes its place.
   const stop = [stopRow, column > 0 && !rows[stopRow]?.forms[column - 1] ? 0 : column];
+  /** What decides how much room it takes. */
+  const content = JSON.stringify([pattern.example.base, pattern.ops, rows.map(({ word, forms }) => [word, forms.map((form) => form?.text)])]);
 
   useLayoutEffect(() => {
     const element = box.current!;
     const fit = () => {
-      // Measured as a table each time: only that says whether it would fit.
+      // Measured as a table each time: only that says whether it would fit. A table is lower, and a page that gets shorter
+      // even for a moment is moved by Safari when somebody has scrolled down to its end.
+      element.style.minBlockSize = `${element.offsetHeight}px`;
       delete element.dataset.stacked;
       if (element.scrollWidth > element.clientWidth) element.dataset.stacked = 'true';
+      element.style.minBlockSize = '';
     };
     fit();
     let width = element.clientWidth;
@@ -52,7 +57,7 @@ export function FormGrid({ language, pattern, rows, markOf, onMark, describedBy 
       cancelAnimationFrame(frame);
       observer.disconnect();
     };
-  }, [rows, pattern]);
+  }, [content]);
 
   const cellAt = (y: number, x: number) => box.current!.querySelector<HTMLElement>(`[data-at="${y}/${x}"]`);
 

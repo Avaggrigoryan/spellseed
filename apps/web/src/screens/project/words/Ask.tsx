@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { Button, Squiggle, TextField, UserText } from '../../../ui/index.ts';
 import type { WordCard } from '../../../worker/word-cards.ts';
-import { decisionOn, readWord } from './answers.ts';
+import { answerOn, passesWith, readWord, rightCapitals } from './answers.ts';
 import { keysOn } from './keys.ts';
 import type { Answer } from './record.ts';
 
@@ -28,11 +28,13 @@ export function likelyWord({ word, reasons }: WordCard): string | undefined {
 /** One word, very large, and the ways to answer. The buttons stay the same ones from word to word, and so does the focus. */
 export function Ask({ project, card, onAnswer, writing, onWriting, withKeys = false }: Props) {
   const { language } = project;
-  const { word, otherCase } = card;
-  const decision = decisionOn(project, word);
+  const { word } = card;
+  const decision = answerOn(project, card);
   const verdict = decision?.verdict;
+  const accepted = verdict === 'yes' ? decision!.word : undefined;
+  const otherCase = accepted && accepted !== word ? accepted : card.otherCase;
   const isKnown = verdict ? verdict === 'yes' : !['open', 'later', 'no'].includes(card.standing);
-  const likely = likelyWord(card);
+  const likely = likelyWord(card) ?? rightCapitals(project, card);
   const theirs = (text: string) => <UserText language={language} size="plain">{text}</UserText>;
   const key = (letter: string) => (withKeys ? <Key>{letter}</Key> : null);
 
@@ -45,7 +47,7 @@ export function Ask({ project, card, onAnswer, writing, onWriting, withKeys = fa
       </p>
       <p class="soft ask-times"><Times card={card} /></p>
       <div class="ask-answers">
-        <Button icon="check" pressed={verdict === 'yes'} onClick={() => onAnswer({ verdict: 'yes', word })}>
+        <Button icon="check" pressed={accepted === word} onClick={() => onAnswer({ verdict: 'yes', word })}>
           {t('words.yes')}
           {key('Y')}
         </Button>
@@ -60,7 +62,7 @@ export function Ask({ project, card, onAnswer, writing, onWriting, withKeys = fa
       </div>
       <div class="ask-more">
         {otherCase && (
-          <Button onClick={() => onAnswer({ verdict: 'yes', word, as: otherCase })}>
+          <Button pressed={accepted === otherCase} onClick={() => onAnswer({ verdict: 'yes', word, as: otherCase })}>
             <span>{tx('words.yesWritten', { word: theirs(otherCase) })}</span>
           </Button>
         )}
@@ -93,8 +95,8 @@ function Times({ card: { count, sources } }: { card: WordCard }) {
 /** Free entry of the right word. The likely one stands there already, marked, so that Enter takes it and typing replaces it. */
 function Write({ project, card, onAnswer, onClose }: Pick<Props, 'project' | 'card' | 'onAnswer'> & { onClose: () => void }) {
   const { language } = project;
-  const { word } = card;
-  const text = useSignal(decisionOn(project, word)?.fix ?? likelyWord(card) ?? word);
+  const { word, otherCase } = card;
+  const text = useSignal(answerOn(project, card)?.fix ?? likelyWord(card) ?? rightCapitals(project, card) ?? word);
   const error = useSignal<'words.writeNotAWord' | 'words.writeSame' | null>(null);
   const input: Ref<HTMLInputElement> & { current: HTMLInputElement | null } = useRef(null);
 
@@ -113,6 +115,8 @@ function Write({ project, card, onAnswer, onClose }: Pick<Props, 'project' | 'ca
     const fix = readWord(text.value, language);
     if (!fix) error.value = 'words.writeNotAWord';
     else if (fix === word) error.value = 'words.writeSame';
+    // In these capitals the word passes too, so it does not stay out.
+    else if (fix === otherCase || passesWith(word, fix, language)) onAnswer({ verdict: 'yes', word, as: fix });
     else onAnswer({ verdict: 'fix', word, fix });
   };
 

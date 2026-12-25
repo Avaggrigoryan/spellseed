@@ -1,7 +1,7 @@
 import { useSignal } from '@preact/signals';
 import type { Project, Source } from '@spellseed/core';
 import { t, tx } from '../../../i18n/index.ts';
-import { store, worker, type ProjectChange } from '../../../state/index.ts';
+import { store } from '../../../state/index.ts';
 import type { Live } from '../../../state/live.ts';
 import { Button, Progress, toast, UserText } from '../../../ui/index.ts';
 import type { TextFacts } from '../../../worker/text-facts.ts';
@@ -9,6 +9,7 @@ import { offerUndo } from '../steps.ts';
 import { isSeen, setSeen } from './seen-notes.ts';
 import { TextDetails } from './TextDetails.tsx';
 import { LeftOut, TextNote } from './TextNotes.tsx';
+import { withoutText } from './without-text.ts';
 
 interface Props {
   project: Project;
@@ -89,23 +90,11 @@ function TextRow({ project, source, words, onEdit }: { project: Project; source:
   );
 }
 
-/** Takes the text out, together with what was said about its lines. */
 async function remove(source: Source): Promise<void> {
-  const project = store.project.value;
-  if (!project?.sources.some(({ id }) => id === source.id)) return;
-  const { sources, clean, sharedCounts } = project;
-  const excludedLines = clean.excludedLines.filter((key) => !key.startsWith(`${source.id}:`));
-  const set: ProjectChange['set'] = {
-    sources: sources.filter(({ id }) => id !== source.id),
-    ...(excludedLines.length < clean.excludedLines.length && { clean: { ...clean, excludedLines } }),
-  };
-  if (sharedCounts) {
-    set.sharedCounts = await worker.call('sharedCountsWithout', { id: source.id });
-    // Worked out for a project that has moved on meanwhile. Rare, and quick to do again.
-    if (store.project.peek() !== project) return remove(source);
-  }
+  const set = await withoutText(source.id);
+  if (!set) return;
   store.edit({ set }, { key: 'texts.stepRemove', values: { title: source.title } });
   // Without the text nobody can say which of the words that came with the project were in it.
-  const wordsStay = sharedCounts !== undefined && source.text === undefined && set.sources!.some(({ text }) => text === undefined);
+  const wordsStay = set.sharedCounts !== undefined && source.text === undefined && set.sources.some(({ text }) => text === undefined);
   toast(t(wordsStay ? 'texts.removedWordsStay' : 'texts.removed', { title: source.title }), offerUndo());
 }

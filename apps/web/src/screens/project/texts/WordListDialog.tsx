@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import type { Project } from '@spellseed/core';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, worker } from '../../../state/index.ts';
 import { Button, Dialog, FileDrop, Notice, Progress, toast, UserText } from '../../../ui/index.ts';
@@ -8,6 +8,7 @@ import type { NeedsEncoding, ReadList } from '../../../worker/reading.ts';
 import { signature } from '../words/reviewer.ts';
 import { EncodingChoice } from './EncodingChoice.tsx';
 import { problemText, type FileProblem } from './intake.ts';
+import { withoutText } from './without-text.ts';
 
 export interface ListFile {
   name: string;
@@ -55,15 +56,18 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
     if (given) void read(given);
   }, []);
 
-  const accept = ({ title, words }: ReadList) => {
+  const isAccepted = useRef(false);
+  const accept = async ({ title, words }: ReadList) => {
+    // On a slow computer somebody may press twice.
+    if (isAccepted.current) return;
+    isAccepted.current = true;
+    const here = store.summary.value!.id;
+    const { replaces } = file.value!;
+    const set = replaces === undefined ? null : await withoutText(replaces);
+    if (store.summary.value?.id !== here) return;
     const by = signature();
-    const now = store.project.value!;
-    const replaced = file.value!.replaces;
     store.edit(
-      {
-        decisions: words.map((word) => [word, { word, verdict: 'yes', ...by, note: title }]),
-        ...(replaced && { set: { sources: now.sources.filter(({ id }) => id !== replaced) } }),
-      },
+      { decisions: words.map((word) => [word, { word, verdict: 'yes', ...by, note: title }]), ...(set && { set }) },
       { key: 'texts.stepList', values: { count: words.length } },
     );
     onClose();
@@ -104,7 +108,7 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
       </div>
       <div class="dialog-actions">
         {list && list.words.length > 0 && (
-          <Button kind="primary" onClick={() => accept(list)}>
+          <Button kind="primary" onClick={() => void accept(list)}>
             {t('texts.listAccept', { count: list.words.length })}
           </Button>
         )}

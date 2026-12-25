@@ -48,7 +48,8 @@ keeps what did not change, so `===` tells whether something is new.
 - `project.report` is dropped as soon as something changes that a measurement depends on. Store it with
   `store.edit({ set: { report } }, label)` after measuring.
 - A button that takes one step back calls `undoStep(label)` from `screens/project/steps.ts`; a message offers it with
-  `offerUndo()`. When other steps have come after that one, it says so and takes nothing back.
+  `offerUndo()`, and goes when that step or the project does. When other steps have come after that one, the button says so
+  and takes nothing back.
 - A step may need something from the worker first. Wait for it with `forStep(...)`, which gives null when another project is
   open by then.
 - A project is open in one window at a time. Opening it in another takes it over.
@@ -89,6 +90,9 @@ and call it, typed from the table:
 
   A new list is a new question, even with the same words in it. So when an answer changes a signal that the question
   reads, change it only when there is something new. Otherwise the place asks without end. `rest.spec.ts` watches for that.
+
+  The last answer may be about a project or a word from before. Compare it with what is there now before you say something
+  because of it, such as that no word is left. `isLatest()` tells whether no other answer is on its way.
 
 `overview` in `state/index.ts` is such a value for the whole app: word counts, states and the known share.
 
@@ -136,6 +140,15 @@ about to press it. In Safari above all, where the page does not make up for what
   `letters.css`: with `display` the page would get shorter, and scroll. Safari gives no focus to a button that is clicked, so
   whatever was pressed must not be among what waits,
 - or comes up below everything else.
+
+Four more things move a page:
+
+- Browsers hold still what is on top of the window. Something that stays there while the page scrolls, or that changes with
+  every answer, needs `overflow-anchor: none`. Otherwise all the rest moves along with it.
+- A page that gets shorter is scrolled back when somebody has read to its end.
+- On a phone `dvh` changes while somebody scrolls. The height of a box in the page is measured in `svh`.
+- Safari's engine scrolls to a field that has only just been put in, even with `focus({ preventScroll: true })`, because it
+  does not know yet where that stands. Ask for `getBoundingClientRect()` first.
 
 `still.spec.ts` lets in one answer after the other and looks after each whether something has moved. What is there at the
 moment of a press is hit in any case, wherever it is when the finger goes up: `ui/keep-presses.ts` sees to that.

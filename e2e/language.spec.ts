@@ -166,6 +166,6 @@ test('has no such text in what can be odd about texts and letters', async ({ pag
 test("a right-to-left project in a left-to-right interface", async ({ page }) => {
   await makeProject(page, 'uyghur');
   await expect(page.locator('.page-sheet .sheet')).toHaveCSS('direction', 'rtl');
-  await expect(page.locator('.workspace-title bdi')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('.workspace-title')).toHaveCSS('direction', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 });

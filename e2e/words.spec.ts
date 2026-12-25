@@ -1,16 +1,27 @@
 import type { Page } from '@playwright/test';
-import { createProject, defaultLanguage, newSource, type Project } from '@spellseed/core';
-import { EXAMPLE, expect, goToPlace, openExample, openProject, reloadWhenSaved, switchLanguage, test } from './support.ts';
+import { createProject, defaultLanguage, newSource, type Decision, type Project } from '@spellseed/core';
+import { EXAMPLE, expect, goToPlace, holdable, openExample, openProject, reloadWhenSaved, switchLanguage, test, whileBusy } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 
-function projectWith(text: string): Project {
-  return { ...createProject(YORUBA, { title: 'Ìwé mi' }), sources: [newSource({ title: 'Ìwé kan', text }, YORUBA)] };
+/** A project with one text, and the words that somebody has said yes to. */
+function projectWith(text: string, yes: string[] = []): Project {
+  return {
+    ...createProject(YORUBA, { title: 'Ìwé mi' }),
+    sources: [newSource({ title: 'Ìwé kan', text }, YORUBA)],
+    decisions: new Map(yes.map((word): [string, Decision] => [word, { word, verdict: 'yes' }])),
+  };
 }
 
 const word = (page: Page) => page.locator('.ask-word .word');
 const news = (page: Page) => page.locator('.one-by-one > [role=status]');
 const answer = (page: Page, name: string) => page.locator('.ask-answers').getByRole('button', { name, exact: true });
+
+/** Opens the address that a link to this word has. */
+async function goToWord(page: Page, wanted: string): Promise<void> {
+  await page.goto(`${page.url().split('?')[0]}?word=${wanted}`);
+  await expect(word(page)).toHaveText(wanted);
+}
 
 /** The word being asked about, once it is another one than before. */
 async function nextWord(page: Page, before = ''): Promise<string> {
@@ -165,6 +176,33 @@ test('corrects a word, with the likely one at hand or a free one', async ({ page
   await expect(page.getByText('Kept out, should be “ọjà”')).toBeVisible();
 });
 
+test('a name in the list does not answer for the same word in small letters', async ({ page }) => {
+  await openProject(page, projectWith('Mo dé lagos. Mo rí lagos.', ['Lagos', 'mo', 'dé', 'rí']));
+  await expect(word(page)).toHaveText('lagos');
+  await page.getByRole('button', { name: 'It should be “Lagos”' }).click();
+  await expect(news(page)).toContainText('“lagos” stays out, and “Lagos” is suggested in its place.');
+  await expect(page.getByRole('heading', { name: 'Nothing left to ask' })).toBeVisible();
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByLabel('Search').fill('lagos');
+  await expect(page.locator('.word-row-word')).toHaveText(['lagos', 'Lagos']);
+  await expect(page.locator('.word-row-standing')).toHaveText(['Kept out, should be “Lagos”', 'Accepted']);
+  // The dictionary knows the difference.
+  await goToPlace(page, 'try');
+  await page.getByRole('textbox', { name: /^Your text in/ }).fill('Mo dé lagos. Mo rí Lagos.');
+  await expect(page.locator('.try-result > :not([data-hidden])')).toHaveText('1 of 6 words is not in the list');
+});
+
+test('a yes counts also after a yes with a capital', async ({ page }) => {
+  // At the beginning of a sentence nobody can tell whether it is a name.
+  await openProject(page, projectWith('Ama wá.', ['wá']));
+  await expect(word(page)).toHaveText('ama');
+  await page.getByRole('button', { name: 'Yes, but written “Ama”' }).click();
+  await page.keyboard.press('ArrowLeft');
+  await answer(page, 'Yes').click();
+  await page.getByRole('button', { name: 'All words' }).click();
+  await expect(page.locator('.word-row-word')).toHaveText(['ama', 'wá']);
+});
+
 test('a word on the page opens here, and the page follows the answer', async ({ page }) => {
   await openExample(page);
   await goToPlace(page, 'endings');
@@ -184,8 +222,9 @@ test('a word on the page opens here, and the page follows the answer', async ({ 
 test('says what the automatic rule does, and lets people change it', async ({ page }) => {
   await openExample(page);
   const rule = page.locator('.rule');
-  const count = async () => Number((await rule.locator('.reading').first().textContent())!.match(/[\d,]+/)![0].replace(',', ''));
-  await expect(rule).toContainText('Nobody has checked them.');
+  const says = rule.locator('.turns > :not([data-hidden])');
+  const count = async () => Number((await says.textContent())!.match(/[\d,]+/)![0].replace(',', ''));
+  await expect(says).toContainText('Nobody has checked them.');
   const atThree = await count();
   const number = rule.getByRole('spinbutton', { name: 'Accept words without asking from this many occurrences' });
   await number.fill('6');
@@ -193,6 +232,12 @@ test('says what the automatic rule does, and lets people change it', async ({ pa
   await expect.poll(count).toBeLessThan(atThree);
   const atSix = await count();
   await number.fill('1');
+  // Another window comes to the front. Browsers send this to the field as well, although it keeps the focus.
+  await number.evaluate((field) => {
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    field.dispatchEvent(new FocusEvent('blur'));
+  });
+  await expect(number).toHaveValue('1');
   await number.press('Tab');
   await expect(number).toHaveValue('6');
   // Also when somebody goes elsewhere with the caret still in the field.
@@ -211,12 +256,12 @@ test('says what the automatic rule does, and lets people change it', async ({ pa
   // Single ones can be taken out again.
   await page.locator('.word-row-word').first().click();
   await page.getByRole('dialog').getByRole('button', { name: 'No', exact: true }).click();
-  await expect(rule).toContainText(`${atSix - 1} words got in this way.`);
+  await expect(says).toContainText(`${atSix - 1} words got in this way.`);
 
   await rule.getByRole('checkbox', { name: 'Accept frequent words without asking' }).uncheck();
   await expect(rule).toContainText('Every word waits for your answer');
   await page.keyboard.press('ControlOrMeta+z');
-  await expect(rule).toContainText(`${atSix - 1} words got in this way.`);
+  await expect(says).toContainText(`${atSix - 1} words got in this way.`);
 });
 
 test('finds words and changes many at once', async ({ page }) => {
@@ -243,7 +288,25 @@ test('finds words and changes many at once', async ({ page }) => {
   await expect(page.locator('.word-list-count')).toContainText(`${total - 2} word`);
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
+  // The rows stay while somebody works in the list. Whoever comes back finds it put together anew.
+  await expect(page.locator('.word-list-count')).toContainText('0 words');
+  await expect(rows).toHaveCount(total - 1);
+  await expect(page.locator('[data-standing=no]')).toHaveCount(0);
+  await goToPlace(page, 'texts');
+  await goToPlace(page, 'words');
   await expect(page.getByText('No word fits this search.')).toBeVisible();
+});
+
+test('two presses on a slow computer change many words in one step', async ({ page }) => {
+  await holdable(page);
+  await openProject(page, projectWith('ilé ọmọ ìwé'));
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByRole('button', { name: 'Select all 3' }).click();
+  const accept = () => page.getByRole('button', { name: 'Accept 3 words' }).click();
+  await whileBusy(page, accept, accept);
+  await expect(page.locator('[data-standing=yes]')).toHaveCount(3);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.locator('[data-standing=open]')).toHaveCount(3);
 });
 
 test('adds words by hand', async ({ page }) => {
@@ -297,6 +360,38 @@ test('answers for words with the same odd letters together', async ({ page }) =>
   await expect(page.getByText(/^Undone: keeping out \d+ word|^Undone: keeping out “/)).toBeVisible();
 });
 
+test('a word is not asked about any more when it has its answer with others', async ({ page }) => {
+  await openExample(page);
+  await nextWord(page);
+  await goToWord(page, 'with');
+  await page.keyboard.press('n');
+  await nextWord(page, 'with');
+  await goToWord(page, 'this');
+  await page.locator('.ask-similar').getByRole('button', { name: 'Answer for all of them' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Keep out \d+ words/ }).click();
+  await nextWord(page, 'this');
+});
+
+test('the button beside an answer takes back that answer and no other step', async ({ page }) => {
+  await openExample(page);
+  await nextWord(page);
+  await page.goto(`${page.url()}?word=with`);
+  await expect(word(page)).toHaveText('with');
+  await page.keyboard.press('n');
+  await page.locator('.ask-similar').getByRole('button', { name: 'Answer for all of them' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Keep out \d+ words/ }).click();
+  const beside = page.locator('.ask-last').getByRole('button', { name: 'Undo' });
+  await beside.click();
+  await expect(page.getByText('Other steps came after this one.')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.getByText(/^Undone: keeping out \d+ words/)).toBeVisible();
+
+  const asked = await word(page).textContent();
+  await answer(page, 'Yes').click();
+  await beside.click();
+  await expect(page.getByText(`Undone: accepting “${asked}”`)).toBeVisible();
+});
+
 test('comes to an end, and says what is next', async ({ page }) => {
   await openProject(page, projectWith('ilé ọmọ ìwé'));
   const first = await nextWord(page);
@@ -320,6 +415,31 @@ test('comes to an end, and says what is next', async ({ page }) => {
   await expect(page.getByText('That is not the whole language')).toBeVisible();
   await page.locator('.finished').getByRole('link', { name: 'Endings' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Endings');
+});
+
+test('passing by the last word leads to the end as well', async ({ page }) => {
+  await openProject(page, projectWith('ilé ilé ọmọ ọmọ wá', ['wá']));
+  const passed = page.getByText(/^You passed by \d words? without an answer/);
+  await nextWord(page);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(passed).toHaveText('You passed by 2 words without an answer.');
+  // Words that got in since are not waiting any more.
+  await page.getByRole('button', { name: 'Accept words seen twice' }).click();
+  await expect(passed).toBeHidden();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(passed).toBeVisible();
+
+  await page.getByRole('button', { name: 'Go back to them' }).click();
+  const first = await nextWord(page);
+  await page.keyboard.press('l');
+  await nextWord(page, first);
+  await page.keyboard.press('l');
+  await page.locator('.finished').getByRole('button', { name: 'Look at them now' }).click();
+  await nextWord(page);
+  await page.keyboard.press('l');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('heading', { name: 'You have looked at all the words you put off' })).toBeVisible();
 });
 
 /** Seen as somebody sees it who has just come to the place and has not scrolled. */
@@ -420,7 +540,7 @@ test.describe('words seen twice', () => {
     const number = page.getByRole('spinbutton', { name: 'Accept words without asking from this many occurrences' });
     await expect(number).toHaveValue('2');
     await expect(offer(page)).toHaveCount(0);
-    await expect(page.locator('.rule')).toContainText('3 words got in this way.');
+    await expect(page.locator('.rule .turns > :not([data-hidden])')).toContainText('3 words got in this way.');
     await page.keyboard.press('ControlOrMeta+z');
     await expect(number).toHaveValue('3');
     await expect(offer(page)).toContainText('That is 2 more words.');
@@ -429,7 +549,7 @@ test.describe('words seen twice', () => {
   test('are not offered for a long text, where three is safer', async ({ page }) => {
     const project = projectWith(`${'ilé wa dára '.repeat(33_400)} ọmọ ọmọ`);
     await openProject(page, project);
-    await expect(page.locator('.rule')).toContainText('3 words got in this way.');
+    await expect(page.locator('.rule .turns > :not([data-hidden])')).toContainText('3 words got in this way.');
     await expect(offer(page)).toHaveCount(0);
     const number = page.getByRole('spinbutton', { name: 'Accept words without asking from this many occurrences' });
     await number.fill('2');

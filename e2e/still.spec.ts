@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { createProject, defaultLanguage, newSource, type Source } from '@spellseed/core';
+import type { Locator, Page } from '@playwright/test';
+import { createProject, defaultLanguage, newSource, type Project, type Source } from '@spellseed/core';
 import { openDisagreeing } from './disagreeing.ts';
 import { EXAMPLE, expect, goToPlace, makeProject, openExample, openProject, test } from './support.ts';
 import { chooseDictionary, loose, YORUBA } from './troubled-dictionaries.ts';
@@ -77,9 +77,15 @@ const watch = (page: Page) =>
     const places = () => {
       const found = new Map<Element, { name: string; onPage: [number, number]; inWindow: [number, number]; isHit: boolean }>();
       for (const element of document.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, summary')) {
-        const { left, top, width, height } = element.getBoundingClientRect();
-        if (height === 0 || element.closest(mayMove) || getComputedStyle(element).visibility === 'hidden') continue;
-        const name = (element.getAttribute('aria-label') ?? (element.textContent || (element as HTMLInputElement).labels?.[0]?.textContent) ?? '').trim();
+        const { left, top: seenAt, width, height } = element.getBoundingClientRect();
+        const { visibility, transform } = getComputedStyle(element);
+        if (height === 0 || element.closest(mayMove) || visibility === 'hidden') continue;
+        // A button that cannot be pressed lies flat on the paper, a few pixels lower than it stands otherwise.
+        const top = seenAt - new DOMMatrix(transform).f;
+        const label = (element as HTMLInputElement).labels?.[0];
+        // Without its hint, which may say something else after an answer.
+        const labelled = label?.textContent.replace(label.querySelector('.field-hint')?.textContent ?? '', '');
+        const name = (element.getAttribute('aria-label') ?? (element.textContent || labelled) ?? '').trim();
         // In a dialog that is scrolled, the page itself is not.
         const scrolled = element.closest('dialog') ?? document.documentElement;
         const hit = document.elementFromPoint(left + width / 2, top + height / 2);
@@ -151,6 +157,33 @@ async function expectStill(page: Page, what: string, act: () => Promise<unknown>
 /** The strictest case: nothing at all is known about the project yet. */
 const expectStillAfterLoading = (page: Page, what: string) => expectStill(page, `${what}, loaded again`, () => page.reload());
 
+/** Presses something that stays. Safari gives it no focus, so that it can be among what waits by mistake. */
+async function pressAndSee(what: Locator): Promise<void> {
+  await what.click();
+  await expect(what).toBeVisible();
+}
+
+const YORUBA_LANGUAGE = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
+const projectWith = (text: string): Project => ({
+  ...createProject(YORUBA_LANGUAGE, { title: 'Ìwé' }), sources: [newSource({ title: 'Text', text }, YORUBA_LANGUAGE)],
+});
+
+/** So many words that all take the same endings: balu, baluno, baluka, balushi, and so on. */
+const regular = (count: number) =>
+  projectWith([...'bdfgklmrst'].flatMap((first) => [...'aeiou'].map((second) => `${first}${second}lu`)).slice(0, count)
+    .flatMap((word) => [word, `${word}no`, `${word}ka`, `${word}shi`]).join(' '));
+
+/** Teaches a word, and accepts so many times what is on the screen. */
+async function teach(page: Page, base: string, forms: string[], times = 0): Promise<void> {
+  await page.getByRole('textbox', { name: 'One word' }).fill(base);
+  for (const [index, form] of forms.entries()) await page.getByRole('textbox', { name: `Form ${index + 1}` }).fill(form);
+  await page.getByRole('button', { name: 'Find words that behave alike' }).click();
+  for (let time = 0; time < times; time++) {
+    await page.locator('.alike .button-primary').click();
+    await expect(page.locator('.rest')).toContainText(time === 0 ? 'You have looked at 9' : 'You looked at 17');
+  }
+}
+
 for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone', 390, 844]] as const) {
   test.describe(`what comes late moves nothing on ${screen}:`, () => {
     test.use({ viewport: { width, height } });
@@ -194,20 +227,95 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expectStill(page, 'what is to be changed', () => page.getByRole('button', { name: 'Change name or forms' }).click(), '.teach');
     });
 
+    test('an ending, up to its last word and back', async ({ page }) => {
+      const many = page.getByRole('button', { name: /without looking$/ });
+      const forms = ['baluno', 'baluka', 'balushi'];
+      await openProject(page, regular(12), 'endings');
+      await teach(page, 'balu', forms);
+      await expectStill(page, 'all but three', () => page.getByRole('button', { name: 'Accept 8 words' }).click());
+
+      await openProject(page, regular(30), 'endings');
+      await teach(page, 'balu', forms, 2);
+      await expectStill(page, 'all the rest', () => many.click());
+      await expectStill(page, 'taken back', () => page.keyboard.press('ControlOrMeta+z'), '.form-grid');
+
+      await openExample(page);
+      await goToPlace(page, 'endings');
+      await teach(page, 'tala', ['talano', 'talaka', 'talan'], 2);
+      await expectStill(page, 'most of the rest', () => many.click());
+      await expectStill(page, 'switched off', () => pressAndSee(page.getByRole('checkbox', { name: 'Use it in the dictionary' })));
+    });
+
+    test('an ending that the texts suggest', async ({ page }) => {
+      await openExample(page);
+      await goToPlace(page, 'endings');
+      const suggestions = page.getByText('Endings that may be hidden in your texts');
+      const teachIt = page.locator('.suggestion').first().getByRole('button', { name: /^Yes, teach it with/ });
+      await suggestions.click();
+      await expect(teachIt).toBeVisible();
+      await expectStill(page, 'taught', () => teachIt.click(), '.teach input');
+      await expect(page.getByRole('textbox', { name: 'Form 2' })).toBeFocused();
+      await page.getByRole('button', { name: 'Cancel' }).click();
+      await suggestions.click();
+      await expect(teachIt).toBeVisible();
+      const menu = page.getByRole('button', { name: 'Menu' });
+      await expectStill(page, 'taught, with a look at the menu', () => teachIt.click().then(() => menu.focus()), '.teach input');
+      await expect(menu).toBeFocused();
+    });
+
+    test('the last word, and back from it', async ({ page }) => {
+      await openProject(page, projectWith('Ilé ilé ilé. Ọjà wa.'));
+      const answer = (name: string) => page.locator('.ask-answers').getByRole('button', { name }).click();
+      await answer('Yes');
+      await expectStill(page, 'answered', () => answer('Yes'), '.finished');
+      await expectStill(page, 'taken back', () => page.keyboard.press('u'), '.ask-word');
+      await expectStill(page, 'put off', () => answer('Later'), '.finished');
+      await expectStill(page, 'looked at', () => page.getByRole('button', { name: 'Look at it now' }).click(), '.ask-word');
+      await expectStill(page, 'passed by', () => page.getByRole('button', { name: 'Next word' }).click(), '.finished');
+      const number = page.getByRole('spinbutton');
+      await expectStill(page, 'a stricter rule', () => number.fill('5').then(() => number.press('Enter')));
+      await expect(page.locator('.finished').getByRole('button', { name: 'Back to the others' })).toBeVisible();
+    });
+
+    test('the list of words', async ({ page }) => {
+      await openExample(page);
+      await page.getByRole('button', { name: 'All words' }).click();
+      await page.getByLabel('Show').selectOption('open');
+      await page.getByRole('checkbox', { name: /^Select “/ }).first().check();
+      const words = page.locator('.word-row-word');
+      const before = await words.allTextContents();
+      await expectStill(page, 'one accepted', () => page.getByRole('button', { name: 'Accept 1 word' }).click());
+      // Also the one that has its answer now is still in its row, or the others would have moved up.
+      expect(await words.allTextContents()).toEqual(before);
+    });
+
     test('words that come back after the last one', async ({ page }) => {
-      const language = { ...defaultLanguage('yo'), name: 'Yorùbá' };
-      const text = 'Ilé wa dára. Ọjà náà tóbi. '.repeat(4);
-      await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [newSource({ title: 'Text', text }, language)] });
+      await openProject(page, projectWith('Ilé wa dára. Ọjà náà tóbi. '.repeat(4)));
       await expect(page.locator('.finished')).toBeVisible();
       const number = page.getByRole('spinbutton');
       const setRule = async (from: string) => {
         await number.fill(from);
         await number.press('Enter');
       };
-      await expectStill(page, 'a stricter rule', () => setRule('5'), '.finished > .turns > :last-child:not([data-hidden])');
+      await expectStill(page, 'a stricter rule', () => setRule('5'), '.finished > .turns > :nth-child(2):not([data-hidden])');
       await expectStill(page, 'the one from before', () => setRule('3'), '.finished > .turns > :first-child:not([data-hidden])');
       await expectStill(page, 'no rule', () => page.getByRole('checkbox', { name: 'Accept frequent words without asking' }).uncheck());
       await expectStill(page, 'and on', () => page.getByRole('button', { name: 'Go on' }).click(), '.ask-word');
+    });
+
+    test('the rule, and what it brings', async ({ page }) => {
+      await openExample(page);
+      const rule = page.getByRole('checkbox', { name: 'Accept frequent words without asking' });
+      await expect(page.locator('.seen-twice')).toBeVisible();
+      await expectStill(page, 'no rule', () => rule.uncheck());
+      await expectStill(page, 'the rule again', () => rule.check(), '.seen-twice');
+      const number = page.getByRole('spinbutton');
+      for (const [from, until] of [['2', 'main h1'], ['5', 'main h1'], ['3', '.seen-twice']] as const) {
+        await expectStill(page, `from ${from} on`, async () => {
+          await number.fill(from);
+          await number.press('Enter');
+        }, until);
+      }
     });
 
     test('letters, and what a change would do', async ({ page }) => {
@@ -223,6 +331,25 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       }
     });
 
+    test('letters that need an answer', async ({ page }) => {
+      await openTroubledLetters(page);
+      const alike = page.locator('.letter-setting').filter({ hasText: 'Letters that look alike' });
+      await alike.getByRole('checkbox').uncheck();
+      await alike.getByRole('button', { name: /^Change \d+ places$/ }).click();
+      const belongs = page.getByRole('button', { name: 'It belongs to the language' });
+      await expect(belongs).toHaveCount(2);
+      await expectStill(page, 'one belongs to the language', () => belongs.first().click());
+      await page.getByRole('button', { name: 'Keep these words out' }).first().click();
+      await expectStill(page, 'words are kept out', async () => {
+        await page.getByRole('button', { name: /^Keep \d+ words? out$/ }).click();
+        // It has to ask which ones.
+        await page.evaluate(() => answers.letOneIn());
+      });
+      await page.getByRole('combobox', { name: 'Write it in the dictionary as' }).selectOption('ʼ');
+      await expect(page.locator('.letter-setting .effect-examples')).toBeVisible();
+      await expectStill(page, 'something else, with a preview open', () => pressAndSee(page.getByRole('checkbox', { name: 'Accept them when all their parts are known' })));
+    });
+
     test('a text, while it is checked', async ({ page }) => {
       await openExample(page);
       await goToPlace(page, 'try');
@@ -231,6 +358,15 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expectStill(page, 'many words', () => box.fill('Baltu Halvar abret oketa novi zzyx. Nelami doant ovono ile shurino, xyzz ile. '.repeat(20)));
       await expectStill(page, 'a word looked up', () => page.locator('.try-side').getByRole('button', { name: 'zzyx' }).click(), '.try-popover');
       await expectStill(page, 'and added', () => page.getByRole('button', { name: 'Add “zzyx” to the word list' }).click(), '.try-added');
+      const scrolled = () => page.evaluate(() => scrollY);
+      let end = 0;
+      await expectStill(page, 'another one, and read on', async () => {
+        await page.locator('.try-side').getByRole('button', { name: 'xyzz' }).click();
+        await expect(page.locator('.try-popover')).toBeVisible();
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        end = await scrolled();
+      }, '.try-popover');
+      expect(await scrolled()).toBe(end);
       await expectStill(page, 'nothing any more', () => box.fill(''));
     });
 
@@ -242,16 +378,27 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expectStill(page, 'and the one after it', () => sides.last().click(), '.in-texts:not([data-hidden])');
     });
 
-    test('a project without text, and a good dictionary', async ({ page }) => {
+    test('a project without text, and its first one', async ({ page }) => {
       await makeProject(page, 'yor', 'Yorùbá');
       await expectStillAfterLoading(page, 'texts');
-      const language = { ...defaultLanguage('yo'), name: 'Yorùbá' };
-      const text = 'Ilé wa dára. Ọjà náà tóbi. Ọmọ náà ń ṣeré. '.repeat(700);
-      const [first, { text: _, ...missing }] = [text, `${text} Àwọn ọmọ.`].map((text, index) => newSource({ title: `Text ${index}`, text }, language)) as [Source, Source];
-      await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [first] }, 'home');
+      await page.getByRole('button', { name: 'Paste text' }).click();
+      await page.getByRole('dialog').getByLabel('The text').fill('Ilé wa dára. Ọjà náà tóbi.');
+      await expectStill(page, 'the first text', () => page.getByRole('button', { name: 'Add this text' }).click(), '.text-row');
+      await expectStill(page, 'taken out again', () => page.getByRole('button', { name: /^Remove/ }).click());
+    });
+
+    test('a good dictionary, and one with something to remark', async ({ page }) => {
+      const good = projectWith('Ilé wa dára. Ọjà náà tóbi. Ọmọ náà ń ṣeré. '.repeat(700));
+      const [first] = good.sources as [Source];
+      await openProject(page, good, 'home');
       await expectStillAfterLoading(page, 'home');
-      await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [first, missing] }, 'texts');
+      const { text: _, ...missing } = newSource({ title: 'Another', text: `${first.text} Àwọn ọmọ.` }, YORUBA_LANGUAGE);
+      await openProject(page, { ...good, sources: [first, missing] }, 'texts');
       await expectStillAfterLoading(page, 'texts, one of which is missing');
+      // As when somebody has changed the file outside the program.
+      await openProject(page, { ...good, sources: [{ ...first, sha256: '0'.repeat(64) }] }, 'home');
+      await expect(page.getByRole('heading', { name: 'What the program noticed' })).toBeVisible();
+      await expectStillAfterLoading(page, 'home, with a remark');
     });
 
     test('a dictionary to repair', async ({ page }) => {
@@ -266,6 +413,34 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
     });
   });
 }
+
+test.describe('what comes late takes nothing away that somebody types:', () => {
+  test.beforeEach(({ page }) => watch(page));
+
+  test('a passage from the texts', async ({ page }) => {
+    await openExample(page);
+    await goToPlace(page, 'try');
+    const box = page.getByRole('textbox', { name: /^Your text in/ });
+    await expectStill(page, 'a passage', async () => {
+      await page.getByRole('button', { name: 'Put in a passage from my texts' }).click();
+      await box.fill('Baltu ');
+    });
+    await expect(box).toHaveValue('Baltu ');
+  });
+
+  test('another word, chosen on the page before', async ({ page }) => {
+    await openExample(page);
+    const asked = await page.locator('.ask-word').innerText();
+    const field = page.getByRole('textbox', { name: 'It should be' });
+    await expectStill(page, 'another word', async () => {
+      await page.locator('.page-sheet a.page-word[href]').nth(4).click();
+      await page.getByRole('button', { name: 'Write what it should be' }).click();
+      await field.fill('talori');
+    });
+    await expect(field).toHaveValue('talori');
+    await expect(page.locator('.ask-word')).toHaveText(asked);
+  });
+});
 
 test.describe('nothing comes up before', () => {
   test.beforeEach(({ page }) =>

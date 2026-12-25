@@ -6,6 +6,7 @@ import { PlaceHead, Progress } from '../../../ui/index.ts';
 import { APOSTROPHE_SIGNS } from '../../../worker/signs.ts';
 import { hasWords, NeedsText } from '../NeedsText.tsx';
 import { Alphabet } from './Alphabet.tsx';
+import { Counting } from './counting.ts';
 import { MixedWords } from './MachineView.tsx';
 import { Settings } from './Settings.tsx';
 import { Unusual } from './Unusual.tsx';
@@ -27,12 +28,12 @@ export function Letters({ project: current }: { project: Project }) {
       {live.error.value && <p>{t('common.unexpected', { reason: live.error.value.message })}</p>}
       {!facts && live.busy.value && <Progress label={t('letters.working')} />}
       {facts && (
-        <>
+        <Counting.Provider value={live.busy}>
           <Unusual project={current} facts={facts} />
           <MixedWords facts={facts} language={current.language} />
           <Alphabet project={current} facts={facts} />
           <Settings project={current} facts={facts} apostrophes={[...APOSTROPHE_SIGNS]} />
-        </>
+        </Counting.Provider>
       )}
     </div>
   );

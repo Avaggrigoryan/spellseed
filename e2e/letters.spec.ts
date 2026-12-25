@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, expectNoSidewaysScroll, makeProject, openExample, reloadWhenSaved, test } from './support.ts';
+import { expect, expectNoSidewaysScroll, holdable, makeProject, openExample, reloadWhenSaved, test, whileBusy } from './support.ts';
 
 const file = (name: string, content: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(content) });
 const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
@@ -53,6 +53,27 @@ test('letters of another alphabet are one question', async ({ page }) => {
   await expect(unusual).toContainText('Nothing here needs an answer');
 });
 
+test('words are not kept out of another project that is opened meanwhile', async ({ page }) => {
+  await holdable(page);
+  await openExample(page);
+  const other = page.url();
+  await lettersOf(page, 'oss', OSSETIAN);
+  const mine = page.url();
+  const unusual = section(page, 'Unusual letters');
+  await unusual.getByRole('button', { name: 'Keep these words out' }).click();
+  const title = page.locator('.workspace-title');
+  await whileBusy(page, () => unusual.getByRole('button', { name: 'Keep 1 word out' }).click(), async () => {
+    await page.goto(other);
+    await expect(title).toHaveText('Talori (example)');
+  });
+  await expect(page.locator('.ask-word')).toBeVisible();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Undo' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.goto(mine);
+  await expect(unusual).toContainText('1 word has Latin letters');
+});
+
 test('a letter that was meant to be another is replaced after a preview', async ({ page }) => {
   // The turned e of another alphabet, typed for want of ẹ.
   await lettersOf(page, 'yor', 'Ǝni kan ní ǝbùn. Àwọn ọmọ ní ǝbùn náà.');
@@ -75,6 +96,22 @@ test('a letter that was meant to be another is replaced after a preview', async 
   await replace.getByRole('button', { name: 'Stop this: ǝ' }).click();
   await replace.getByRole('button', { name: /^Change \d+ places$/ }).click();
   await expect(thePage(page)).toContainText('ǝbùn');
+});
+
+test('of two settings that are looked at together, the second does not take back the first', async ({ page }) => {
+  await lettersOf(page, 'cat', "La col·lecció d'or. L'home és intel·ligent.");
+  const dot = setting(page, 'Signs inside words').getByLabel('Sign: middle dot');
+  const apostrophe = setting(page, 'Apostrophe').getByLabel('Write it in the dictionary as');
+  await dot.selectOption('ends');
+  await apostrophe.selectOption('ʼ');
+  const change = page.getByRole('button', { name: /^Change \d+ places?$/ });
+  await expect(change).toHaveCount(2);
+  await change.last().click();
+  await expect(change).toHaveCount(1);
+  await change.click();
+  await expect(change).toHaveCount(0);
+  await expect(dot).toHaveValue('ends');
+  await expect(apostrophe).toHaveValue('ʼ');
 });
 
 test('answers follow a word to its new spelling', async ({ page }) => {

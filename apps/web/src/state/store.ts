@@ -161,7 +161,8 @@ export class ProjectStore {
     } catch {
       isDamaged = true;
     }
-    if (stored && !isDamaged) await this.#options.prepare?.(stored.project);
+    const coming = this.#unsaved.value.get(id) ?? (isDamaged ? null : stored);
+    if (coming) await this.#options.prepare?.(coming.project);
     if (turn !== this.#turn) return;
     let unsaved = this.#unsaved.value.get(id);
     // Another window has gone on with what was stored. Its work must not be written over.
@@ -237,6 +238,11 @@ export class ProjectStore {
    */
   keepReport(report: ReportCard): void {
     this.#apply({ set: { report } });
+  }
+
+  /** Whether this step is still one that undo comes to. */
+  hasDone(step: ChangeLabel): boolean {
+    return this.#done.value.some(({ label }) => label === step);
   }
 
   /** Takes the last step back and returns its name, or null when there is none. */

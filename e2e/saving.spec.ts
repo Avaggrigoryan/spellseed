@@ -49,7 +49,10 @@ test('what was asked for one project does not get into another one that is opene
   await holdable(page);
   await openProject(page, projectWith([], 'Ìwé kejì'), 'texts');
   const other = page.url();
-  await openProject(page, projectWith(['ènìyàn']), 'texts');
+  const own = projectWith(['ènìyàn']);
+  // A text that stays out of the file. Because of it, the worker has to count again when another one is removed.
+  own.sources.push({ ...newSource({ title: 'Lẹ́tà', text: 'Gbogbo ènìyàn' }, own.language), shareText: false });
+  await openProject(page, own, 'texts');
   const mine = page.url();
   const title = page.locator('.workspace-title');
 
@@ -71,6 +74,10 @@ test('what was asked for one project does not get into another one that is opene
 
   await whileBusy(page, () => fromMenu(page, 'Merge a colleague’s copy', 'hers.spellseed', ['gbogbo', 'ẹ̀tọ́']), goElsewhere);
   await expectUntouched('a merge');
+
+  await whileBusy(page, () => page.getByRole('button', { name: 'Remove “Àpilẹ̀kọ kìíní”' }).click(), goElsewhere);
+  await expectUntouched('the removal of a text that both have');
+  await expect(page.locator('.text-row')).toHaveCount(2);
 
   await page.getByRole('button', { name: 'Paste text' }).click();
   await page.getByRole('dialog').getByLabel('The text').fill('Ilé wa dára.');

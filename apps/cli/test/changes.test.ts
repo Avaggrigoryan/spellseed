@@ -1,4 +1,6 @@
-import { applyOp, createProject, defaultLanguage, findCandidates, type Decision, type Project } from '@spellseed/core';
+import {
+  applyOp, buildLexicon, createProject, defaultLanguage, findCandidates, newSource, settlingFor, type Decision, type Project,
+} from '@spellseed/core';
 import { describe, expect, it } from 'vitest';
 import { correcting, deciding } from '../../web/src/screens/project/words/answers.ts';
 import { applyAnswers, decisionFor, type Answer } from '../src/project/change.ts';
@@ -7,11 +9,14 @@ import { asWord, sentenceAround } from '../src/project/words.ts';
 import { View } from '../src/project/view.ts';
 
 const AT = '2026-03-01';
-const project = (decisions: Decision[] = [], tag = 'cy'): Project => {
+const project = (decisions: Decision[] = [], tag = 'cy', text = ''): Project => {
   const made = createProject(defaultLanguage(tag), {});
   for (const decision of decisions) made.decisions.set(decision.word, decision);
+  if (text) made.sources = [newSource({ title: 'a', text }, made.language)];
   return made;
 };
+/** The texts of people who write names without a capital. */
+const SMALL = 'aeth hi i bangor a bangor. Bangor yw hi.';
 const answer = (word: string, verdict: Answer['verdict'], fix?: string): Answer => ({ word, verdict, ...(fix === undefined ? {} : { fix }) });
 
 describe('applyAnswers', () => {
@@ -33,15 +38,45 @@ describe('applyAnswers', () => {
   });
 
   it('takes an answer back, whatever capitals it was given with', () => {
-    const p = project([{ word: 'Teh', verdict: 'yes' }]);
+    for (const verdict of ['no', 'later'] as const) {
+      const p = project([{ word: 'Teh', verdict }]);
+      expect(applyAnswers(p, [answer('teh', 'open')], { at: AT }).open).toBe(1);
+      expect(p.decisions.size).toBe(0);
+    }
+    const p = project([{ word: 'Teh', verdict: 'yes' }], 'cy', 'a Teh a Teh a teh');
     expect(applyAnswers(p, [answer('teh', 'open')], { at: AT }).open).toBe(1);
     expect(p.decisions.size).toBe(0);
+  });
+
+  it('knows a yes to a name from one to the word in small letters', () => {
+    const name: Decision = { word: 'Bangor', verdict: 'yes', by: 'Mair', at: '2025-01-01' };
+    const p = project([name], 'cy', SMALL);
+    expect(decisionFor(p, 'bangor', buildLexicon(p))).toBeUndefined();
+    expect(applyAnswers(p, [answer('bangor', 'open')], { at: AT })).toMatchObject({ open: 0, unchanged: 1 });
+    expect(applyAnswers(p, [answer('bangor', 'no')], { at: AT })).toMatchObject({ no: 1, changedTheirMind: [] });
+    expect([...p.decisions.values()]).toEqual([name, { word: 'bangor', verdict: 'no', at: AT }]);
+    // What it should be is there already, with the name of whoever said so.
+    expect(applyAnswers(p, [answer('bangor', 'no', 'Bangor')], { at: AT })).toMatchObject({ yes: 0, no: 1, unchanged: 1, changedTheirMind: [] });
+    expect([...p.decisions.values()]).toEqual([name, { word: 'bangor', verdict: 'no', fix: 'Bangor', at: AT }]);
+  });
+
+  it('does not take a correction of capitals for a change of mind', () => {
+    const p = project([{ word: 'bangor', verdict: 'no' }], 'cy', SMALL);
+    expect(applyAnswers(p, [answer('bangor', 'no', 'Bangor')], { at: AT })).toMatchObject({ yes: 1, no: 1, changedTheirMind: [] });
+    expect([...p.decisions.keys()].sort()).toEqual(['Bangor', 'bangor']);
+  });
+
+  it('hears nothing new in a no or a later that was said about other capitals', () => {
+    const before: Decision[] = [{ word: 'Teh', verdict: 'no', fix: 'the', by: 'Mair' }, { word: 'the', verdict: 'yes' }, { word: 'Ysgol', verdict: 'later' }];
+    const p = project(before);
+    expect(applyAnswers(p, [answer('teh', 'no', 'the'), answer('ysgol', 'later')], { at: AT })).toMatchObject({ yes: 0, no: 0, later: 0, unchanged: 3 });
+    expect([...p.decisions.values()]).toEqual(before);
   });
 
   it('does not lose the mark that a word is never offered', () => {
     const p = project([{ word: 'llyfr', verdict: 'yes', noSuggest: true }]);
     expect(applyAnswers(p, [answer('llyfr', 'yes')], { at: AT }).unchanged).toBe(1);
-    expect(decisionFor(p, 'Llyfr')?.noSuggest).toBe(true);
+    expect(decisionFor(p, 'Llyfr', buildLexicon(p))?.noSuggest).toBe(true);
   });
 
   it('keeps a word when the same word with a capital is accepted as well', () => {
@@ -55,7 +90,9 @@ describe('applyAnswers', () => {
     expect(applyAnswers(p, [answer('Rose', 'yes')], { at: AT })).toMatchObject({ yes: 0, unchanged: 1 });
     // A correction says that only the one spelling is right.
     applyAnswers(p, [answer('rose', 'no', 'Rose')], { at: AT });
-    expect([...p.decisions.keys()]).toEqual(['Rose']);
+    expect([...p.decisions.values()].map(({ word, verdict }) => [word, verdict])).toEqual([['rose', 'no'], ['Rose', 'yes']]);
+    applyAnswers(p, [answer('Rose', 'no', 'rose')], { at: AT });
+    expect([...p.decisions.values()].map(({ word, verdict }) => [word, verdict])).toEqual([['rose', 'yes']]);
   });
 
   it('puts a word with capitals inside in the place of its form from the start of a sentence', () => {
@@ -70,13 +107,20 @@ describe('applyAnswers', () => {
     ['a correction', [], answer('teh', 'no', 'the')],
     ['a correction to a word that somebody accepted', [{ word: 'the', verdict: 'yes', by: 'Mair' }], answer('teh', 'no', 'the')],
     ['a correction to a word that somebody refused', [{ word: 'the', verdict: 'no' }], answer('teh', 'no', 'the')],
-    ['a correction of capitals', [{ word: 'cymru', verdict: 'later' }], answer('cymru', 'no', 'Cymru')],
+    ['a correction of capitals', [{ word: 'bangor', verdict: 'later' }], answer('bangor', 'no', 'Bangor')],
+    ['a correction to a name that is in', [{ word: 'Bangor', verdict: 'yes', by: 'Mair' }], answer('bangor', 'no', 'Bangor')],
+    ['a correction that keeps nothing out', [], answer('Aeth', 'no', 'aeth')],
+    ['a no to the small letters of a name', [{ word: 'Bangor', verdict: 'yes', by: 'Mair' }], answer('bangor', 'no')],
+    ['a yes to the small letters of a name', [{ word: 'Bangor', verdict: 'yes', by: 'Mair' }], answer('bangor', 'yes')],
+    ['a no to a name', [{ word: 'Bangor', verdict: 'yes' }, { word: 'bangor', verdict: 'no' }], answer('Bangor', 'no')],
   ] as [string, Decision[], Answer][])('records the same as the app: %s', (_, before, given) => {
-    const [ours, theirs] = [project(before), project(before)];
+    const [ours, theirs] = [project(before, 'cy', SMALL), project(before, 'cy', SMALL)];
     applyAnswers(ours, [given], { at: AT });
-    const changes = given.fix === undefined
-      ? deciding(theirs, [{ word: given.word, verdict: given.verdict as Decision['verdict'], at: AT }])
-      : correcting(theirs, given.word, given.fix, { at: AT });
+    const { word, verdict, fix } = given;
+    const asked = { word, settling: settlingFor(word, buildLexicon(theirs), 'default') };
+    const changes = fix === undefined
+      ? deciding(theirs, [asked], { verdict: verdict as Decision['verdict'], at: AT })
+      : correcting(theirs, asked, fix, { at: AT });
     for (const [word, decision] of changes) decision === null ? theirs.decisions.delete(word) : theirs.decisions.set(word, decision);
     expect(new Map([...ours.decisions].sort())).toEqual(new Map([...theirs.decisions].sort()));
   });

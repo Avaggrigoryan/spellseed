@@ -9,6 +9,8 @@ import { SeenTwice, useSeenTwice } from './SeenTwice.tsx';
 /** One occurrence is no evidence, so the rule starts at two. */
 const LEAST = 2;
 const MOST = 999;
+/** With so many words the sentence is as long as it gets. */
+const MANY = 100_000;
 
 /** How words get into the dictionary without anybody looking at them, and the numbers to change that. */
 export function Rule({ project, onShow }: { project: Project; onShow: () => void }) {
@@ -30,18 +32,16 @@ export function Rule({ project, onShow }: { project: Project; onShow: () => void
         <>
           <p class="rule-sentence">{tx('words.rule', { number: <RuleNumber value={autoMinCount} onValue={(value) => set({ autoMinCount: value })} /> })}</p>
           {states && (
-            <p class="reading">
-              {states.auto === 0 ? (
-                t('words.ruleNone')
-              ) : (
-                <>
-                  {t('words.ruleCount', { count: states.auto })} {t('words.ruleHonest')}{' '}
-                  <Button kind="quiet" onClick={onShow}>{t('words.ruleShow', { count: states.auto })}</Button>
-                </>
-              )}
-            </p>
+            <div class="turns">
+              <p class="reading" data-hidden={states.auto > 0 || undefined}>{t('words.ruleNone')}</p>
+              {[states.auto, MANY].map((count, twin) => (
+                <p key={twin} class="reading" data-hidden={twin === 1 || count === 0 || undefined}>
+                  {t('words.ruleCount', { count })} {t('words.ruleHonest')}{' '}
+                  <Button kind="quiet" onClick={onShow}>{t('words.ruleShow', { count })}</Button>
+                </p>
+              ))}
+            </div>
           )}
-          {twice.value.value && <SeenTwice project={project} facts={twice.value.value} onSet={set} />}
         </>
       ) : (
         <p class="reading">{t('words.ruleOff')}</p>
@@ -52,6 +52,7 @@ export function Rule({ project, onShow }: { project: Project; onShow: () => void
         checked={includeOpen}
         onChecked={(checked) => set({ includeOpen: checked })}
       />
+      {autoAccept && twice.value.value && <SeenTwice project={project} facts={twice.value.value} onSet={set} />}
     </section>
   );
 }
@@ -72,8 +73,8 @@ function RuleNumber({ value, onValue }: { value: number; onValue: (value: number
       value={typed.value}
       onInput={(event) => typed.onValue(event.currentTarget.value)}
       onBlur={typed.onBlur}
-      // Comes with Enter and with its own arrows, too.
-      onChange={() => typed.onBlur()}
+      // Comes with Enter and with its own arrows, too, and in some browsers when only the window is left.
+      onChange={typed.onBlur}
     />
   );
 }

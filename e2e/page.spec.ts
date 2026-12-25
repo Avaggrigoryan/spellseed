@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, makeProject, openExample, test } from './support.ts';
+import { expect, holdable, makeProject, openExample, test, whileBusy } from './support.ts';
 
 const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
 const underlined = (page: Page) => thePage(page).locator('a.page-word[href]');
@@ -65,10 +65,57 @@ test('another passage can be asked for', async ({ page }) => {
 });
 
 test('on a phone the page folds away again when a word is chosen', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
+  await page.setViewportSize({ width: 390, height: 664 });
   await openExample(page);
   await page.getByRole('button', { name: 'Show the page' }).click();
-  await underlined(page).first().click();
+  await underlined(page).last().click();
   await expect(page.getByRole('button', { name: 'Show the page' })).toBeVisible();
   await expect(thePage(page).locator('.page-sheet-text')).toBeHidden();
+  await expect(page.locator('.ask-word')).toBeInViewport({ ratio: 1 });
+});
+
+test('unfolded on a phone, the page shows no other passage before the one with the word', async ({ page }) => {
+  await holdable(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExample(page);
+  const here = thePage(page).locator('[data-here]');
+  await expect(here).toHaveCount(0);
+  const text = thePage(page).locator('.page-sheet-text');
+  await whileBusy(page, () => page.getByRole('button', { name: 'Show the page' }).click(), () => expect(text).toBeHidden());
+  await expect(text).toBeVisible();
+  await expect(here.first()).toBeInViewport();
+});
+
+test('unfolded on a phone, the page keeps its height when it is turned', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openExample(page);
+  await page.getByRole('button', { name: 'Show the page' }).click();
+  const height = () => thePage(page).evaluate((element) => element.getBoundingClientRect().height);
+  const before = await height();
+  const text = thePage(page).locator('.page-sheet-text');
+  for (let turn = 0; turn < 3; turn++) {
+    const passage = await text.innerText();
+    // Until a word is asked about that stands on another page.
+    await expect(async () => {
+      await page.locator('.ask-answers').getByRole('button', { name: 'No' }).click();
+      await expect(text).not.toHaveText(passage, { timeout: 2000 });
+    }).toPass();
+    expect(await height()).toBe(before);
+  }
+});
+
+test('a word can be chosen from anywhere, and again after something else', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 660 });
+  await openExample(page);
+  const chosen = underlined(page).nth(3);
+  const text = await chosen.innerText();
+  // Its question stands far above.
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('.ask-word')).not.toBeInViewport();
+  for (const elsewhere of [() => page.getByRole('button', { name: 'All words' }).click(), () => Promise.resolve()]) {
+    await chosen.click();
+    await expect(page.locator('.ask-word')).toHaveText(text, { ignoreCase: true });
+    await expect(page.locator('.ask-word')).toBeInViewport({ ratio: 1 });
+    await elsewhere();
+  }
 });

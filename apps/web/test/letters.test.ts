@@ -123,6 +123,8 @@ describe('a wish for other settings', () => {
     const own = [{ from: 'ǝ', to: 'ẹ' }, { from: 'Ǝ', to: 'A' }];
     expect(withoutCapitals(own, language)).toEqual(own);
     expect(withoutReplacement(own, own[0]!, language)).toEqual([own[1]]);
+    // The same one, but not the same object: the worker has given the list back meanwhile.
+    expect(withoutReplacement(structuredClone(both), both[0]!, language)).toEqual([]);
   });
 
   it('gives a sign one of three roles', () => {

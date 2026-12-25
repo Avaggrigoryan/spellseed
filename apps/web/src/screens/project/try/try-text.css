@@ -25,7 +25,7 @@
   }
 
   .try-frame {
-    max-block-size: min(65dvh, 42rem);
+    max-block-size: min(65svh, 42rem);
     overflow-y: auto;
     border: var(--line) solid var(--ink);
     background: var(--paper);

@@ -13,8 +13,10 @@ export function newPattern(project: Project, { base, forms, name }: Lesson): Pat
   return { ...derivePattern(base, forms), id: makeId(base, taken), name: name || base };
 }
 
-const sameOp = (a: FormOp) => (b: FormOp) =>
-  a.pre.strip === b.pre.strip && a.pre.add === b.pre.add && a.suf.strip === b.suf.strip && a.suf.add === b.suf.add;
+/** What tells a form apart from the others, whatever its place among them. */
+export const opKey = ({ pre, suf }: FormOp): string => JSON.stringify([pre.strip, pre.add, suf.strip, suf.add]);
+
+const sameOp = (a: FormOp) => (b: FormOp) => opKey(a) === opKey(b);
 
 /** Forms of the lesson that the pattern does not have yet. */
 export function newOps(pattern: Pattern, { base, forms }: Lesson): FormOp[] {
@@ -35,11 +37,13 @@ export function reshape(pattern: Pattern, lesson: Lesson, toAll: boolean): Patte
       const isOff = (old: number) => (old < 0 ? !toAll : member.except.includes(old));
       return { ...member, except: before.flatMap((old, index) => (isOff(old) ? [index] : [])) };
     });
+  const isSame = ops.length === pattern.ops.length && before.every((old, index) => old === index);
   return {
     ...pattern,
     name: lesson.name || lesson.base,
     example,
-    ops: ops.map((op, index) => pattern.ops[before[index]!] ?? op),
+    // The same list, so that whatever was worked out with it still holds.
+    ops: isSame ? pattern.ops : ops.map((op, index) => pattern.ops[before[index]!] ?? op),
     members: [...taught, ...members],
   };
 }

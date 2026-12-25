@@ -2,7 +2,7 @@
   "title": "La page",
   "passage": "Un passage de vos textes",
   "underlined": { "one": "{count} mot sur {total} encore souligné", "many": "{count} mots sur {total} encore soulignés", "other": "{count} mots sur {total} encore soulignés" },
-  "allKnown": { "one": "Le seul mot de cette page est connu", "many": "Les {count} mots sont tous connus", "other": "Les {count} mots sont tous connus" },
+  "allKnown": { "one": "Le seul mot est connu", "many": "Les {count} mots sont tous connus", "other": "Les {count} mots sont tous connus" },
   "refused": { "one": "{count} d’entre eux parce que vous lui avez dit non.", "many": "{count} d’entre eux parce que vous leur avez dit non.", "other": "{count} d’entre eux parce que vous leur avez dit non." },
   "from": "Extrait de « {source} »",
   "show": "Montrer la page",

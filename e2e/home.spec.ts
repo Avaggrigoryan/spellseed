@@ -4,7 +4,7 @@ import type { Page, TestInfo } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, unpackProject, type Decision, type Project } from '@spellseed/core';
 import { createEngine } from '@spellseed/engine';
 import { strFromU8, unzipSync } from 'fflate';
-import { expect, goToPlace, openExample, openProject, reloadWhenSaved, switchLanguage, test } from './support.ts';
+import { expect, goToPlace, holdable, openExample, openProject, reloadWhenSaved, switchLanguage, test, whileBusy } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 const WORDS = ['ilé', 'wa', 'dára', 'ọjà', 'ẹ̀tọ́'];
@@ -153,18 +153,26 @@ test.describe('the title page', () => {
     await reloadWhenSaved(page);
     await expect(page.getByLabel('Something else')).toBeChecked();
     await expect(page.getByLabel('Name of the licence')).toHaveValue('Only for schools');
+    // One of those in the list stays there as well when it is typed.
+    await page.getByLabel('Name of the licence').fill('CC0-1.0');
+    await page.getByLabel('Name of the licence').blur();
+    await expect(page.getByLabel('Name of the licence')).toHaveValue('CC0-1.0');
   });
 
-  test('says at the field what is wrong with a version', async ({ page }) => {
+  test('says at the field what is wrong with a version, however busy the worker is', async ({ page }) => {
+    await holdable(page);
     await openProject(page, yoruba(), 'home');
     const version = page.getByLabel('Version');
-    await version.fill('one');
-    await version.blur();
-    await expect(page.getByText('“one” is not a version number.')).toBeVisible();
-    await expect(version).toHaveAttribute('aria-invalid', 'true');
-    await version.fill('1.2');
-    await version.blur();
-    await expect(page.getByText('is not a version number')).toHaveCount(0);
+    await whileBusy(page, async () => {
+      await version.fill('one');
+      await version.blur();
+      await expect(page.getByText('“one” is not a version number.')).toBeVisible();
+      await expect(version).toHaveAttribute('aria-invalid', 'true');
+    }, async () => {
+      await version.fill('1.2');
+      await version.blur();
+      await expect(page.getByText('is not a version number')).toHaveCount(0);
+    });
   });
 });
 
@@ -184,6 +192,7 @@ test.describe('what is downloaded works', () => {
   });
 
   test('Firefox, with an id of its own', async ({ page }, info) => {
+    await holdable(page);
     await openProject(page, yoruba(), 'home');
     const idIn = async () => {
       const { name, bytes } = await save(page, info, 'Download the add-on');
@@ -196,13 +205,16 @@ test.describe('what is downloaded works', () => {
     const firefox = part(page, 'Firefox and Thunderbird');
     await expect(firefox).toContainText('Firefox only takes add-ons that Mozilla has signed');
     const id = firefox.getByLabel('Id of the add-on');
-    await id.fill('my dictionary');
-    await id.blur();
-    await expect(firefox.getByText('Firefox would refuse this id.')).toBeVisible();
-    await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeDisabled();
-    await id.fill('yoruba@example.org');
-    await id.blur();
-    await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeEnabled();
+    await whileBusy(page, async () => {
+      await id.fill('my dictionary');
+      await id.blur();
+      await expect(firefox.getByText('Firefox would refuse this id.')).toBeVisible();
+      await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeDisabled();
+    }, async () => {
+      await id.fill('yoruba@example.org');
+      await id.blur();
+      await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeEnabled();
+    });
     expect(await idIn()).toBe('yoruba@example.org');
   });
 

@@ -44,9 +44,9 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
     const start = language.direction === 'rtl' ? line.right - popover.offsetWidth : line.left;
     popover.style.left = `${Math.max(0, Math.min(start - page.left, page.width - popover.offsetWidth))}px`;
     popover.style.top = `${line.bottom - page.top + 6}px`;
-    // Before the answer it is as high as it usually becomes. So the page moves at once, and not under the hand later on.
-    popover.scrollIntoView({ block: 'nearest' });
   }, [found.value]);
+  // Before the answer it is as high as it usually becomes. So the page moves at once, and not under the hand later on.
+  useLayoutEffect(() => element.current!.scrollIntoView({ block: 'nearest' }), []);
 
   // Not only at first: a word that was clicked shows this as well, and F7 leads into it from there.
   useLayoutEffect(() => {

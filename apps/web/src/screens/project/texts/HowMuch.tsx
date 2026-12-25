@@ -1,5 +1,6 @@
 import { ENOUGH_TEXT, type Source } from '@spellseed/core';
 import { formatPercent, t } from '../../../i18n/index.ts';
+import { overview } from '../../../state/index.ts';
 import type { Overview } from '../../../worker/overview.ts';
 import type { TextFacts } from '../../../worker/text-facts.ts';
 
@@ -12,10 +13,13 @@ const areComparable = (sources: readonly Source[]) =>
 
 /** How much text there is, and what more of it would bring. Only what was counted: no promises. */
 export function HowMuch({ now, sources, facts }: { now: Overview; sources: readonly Source[]; facts: TextFacts | undefined }) {
-  const { textWords, distinctWords, known } = now;
+  // With the first text, the numbers are still about a project that had none.
+  const words = sources.reduce((sum, source) => sum + source.words, 0);
+  const isWaiting = now.textWords === 0 && words > 0 && overview.busy.value;
+  const { textWords, distinctWords, known } = isWaiting ? { textWords: words, distinctWords: words, known: SOME_SHARE } : now;
   const onlyInOne = facts ? facts.onlyInOneText : areComparable(sources) ? SOME_SHARE : null;
   return (
-    <section class="stack how-much" aria-labelledby="how-much">
+    <section class="stack how-much" aria-labelledby="how-much" data-hidden={isWaiting || undefined}>
       <h2 id="how-much" class="how-much-count">
         {t('texts.total', { count: textWords, distinct: distinctWords })}
       </h2>

@@ -140,8 +140,7 @@ function Theirs({ project, children }: { project: Project; children: string }) {
 function Page({ title, onBack, children }: { title: ComponentChildren; onBack?: () => void; children: ComponentChildren }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    // A form that starts in one of its fields has the focus already.
-    if (!heading.current!.parentElement!.contains(document.activeElement)) heading.current!.focus();
+    heading.current!.focus();
     scrollTo({ top: 0 });
   }, []);
   return (

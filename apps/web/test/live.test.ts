@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { batch, signal } from '@preact/signals';
 import { describe, expect, it, vi } from 'vitest';
 import { live } from '../src/state/live.ts';
 import { deferred, settle } from './helpers.ts';
@@ -21,6 +21,30 @@ describe('live', () => {
     gates[1]!.resolve('three');
     await settle();
     expect([now.value.value, now.busy.value]).toEqual(['three', false]);
+    now.stop();
+  });
+
+  it('knows whether another answer is to come, also before anybody else could', async () => {
+    const question = signal<number | null>(1);
+    const now = live(() => question.value, async (at) => {
+      if (at === 3) throw new Error('No memory left');
+      return at;
+    });
+    expect(now.isLatest()).toBe(false);
+    await settle();
+    expect(now.isLatest()).toBe(true);
+    batch(() => {
+      question.value = 2;
+      expect([now.busy.value, now.isLatest()]).toEqual([false, false]);
+    });
+    expect([now.busy.value, now.isLatest()]).toEqual([true, false]);
+    for (const at of [3, null, 4]) {
+      await settle();
+      expect(now.isLatest()).toBe(true);
+      question.value = at;
+      // Without a question there is nothing to wait for.
+      expect(now.isLatest()).toBe(at === null);
+    }
     now.stop();
   });
 

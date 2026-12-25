@@ -1,4 +1,5 @@
-import { expect, expectNoSidewaysScroll, goToPlace, makeProject, openExample, test } from './support.ts';
+import { createProject, defaultLanguage } from '@spellseed/core';
+import { expect, expectNoSidewaysScroll, goToPlace, makeProject, openExample, openProject, switchLanguage, test } from './support.ts';
 import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const places = ['Texts', 'Letters', 'Words', 'Endings', 'Try it', 'Take it home'];
@@ -115,6 +116,25 @@ test('another place starts at its top', async ({ page }) => {
   await page.getByRole('main').getByRole('link', { name: 'Go to the words' }).click();
   await expect(page.locator('.ask-word')).toBeInViewport();
   expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('a long title is cut at its end, whichever way the interface and the language run', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 600 });
+  const beginningIsThere = async () => {
+    const [title, first] = await page.locator('.workspace-title').evaluate((element) => {
+      const range = document.createRange();
+      range.setStart(document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()!, 0);
+      range.setEnd(range.startContainer, 1);
+      return [element, range].map((each) => each.getBoundingClientRect()).map(({ left, right }) => ({ left, right }));
+    });
+    return first!.left >= title!.left && first!.right <= title!.right;
+  };
+  await openExample(page);
+  await switchLanguage(page, 'ar');
+  expect(await beginningIsThere()).toBe(true);
+  await switchLanguage(page, 'en');
+  await openProject(page, createProject(defaultLanguage('ur'), { title: 'Urdu word list for schools, 2026' }), 'texts');
+  expect(await beginningIsThere()).toBe(true);
 });
 
 test('folds the page away on a phone, and keeps the current place in view', async ({ page }) => {

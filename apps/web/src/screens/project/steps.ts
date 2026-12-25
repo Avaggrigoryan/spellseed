@@ -28,8 +28,8 @@ export async function forStep<T>(needed: Promise<T>): Promise<T | null> {
   return store.summary.value?.id === id ? found : null;
 }
 
-/** For the message about the step that was made just now. */
+/** For the message about the step that was made just now. It goes when that step has been taken back, and with the project. */
 export function offerUndo(): ToastAction {
   const step = store.canUndo.value!;
-  return { label: t('common.undo'), run: () => undoStep(step) };
+  return { label: t('common.undo'), run: () => undoStep(step), isPossible: () => store.hasDone(step) };
 }

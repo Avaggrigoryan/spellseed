@@ -5,7 +5,7 @@ import { formatNumber, t, tx } from '../../../i18n/index.ts';
 import { errorText } from '../../../state/errors.ts';
 import { store, worker } from '../../../state/index.ts';
 import { AS_TYPED, announce, Button, Notice, Sheet, toast, UserText } from '../../../ui/index.ts';
-import { deciding } from '../words/answers.ts';
+import { asWritten, deciding } from '../words/answers.ts';
 import { signature } from '../words/reviewer.ts';
 import { MarkedText, type Findings, type Place } from './marked-text.ts';
 import { WordPopover } from './WordPopover.tsx';
@@ -102,9 +102,10 @@ export function TryText({ project }: { project: Project }) {
   const showPassage = async () => {
     try {
       const at = passage.value ? passage.value.at + 1 : 0;
+      const before = box.current!.value;
       const { pieces, source } = await worker.call('page', { at });
-      // Somebody may have gone elsewhere.
-      if (!box.current) return;
+      // Somebody may have gone elsewhere, or written something meanwhile.
+      if (box.current?.value !== before) return;
       typeAll(pieces.map(([text]) => text).join(''));
       passage.value = { at, source };
     } catch (error) {
@@ -116,7 +117,7 @@ export function TryText({ project }: { project: Project }) {
     // "Tóbi" and "TÓBI" pass once "tóbi" is in the list.
     marked.current!.expect((written) => passingSpellings(written, language.casing).includes(word));
     close(box.current);
-    store.edit({ decisions: deciding(project, [{ word, verdict: 'yes', ...signature() }]) }, { key: 'try.stepAdd', values: { word } });
+    store.edit({ decisions: deciding(project, [asWritten(project, word)], { verdict: 'yes', ...signature() }) }, { key: 'try.stepAdd', values: { word } });
   };
 
   const showFirst = (word: string, opener: HTMLElement) => {

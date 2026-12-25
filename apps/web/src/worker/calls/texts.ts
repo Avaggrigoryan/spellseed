@@ -1,4 +1,4 @@
-import { addSources, newSource, removeSource, wordKey, type Source } from '@spellseed/core';
+import { addSources, removeSource, wordKey, type Source } from '@spellseed/core';
 import type { CallTable } from '../context.ts';
 import { effectOf, type CleaningDraft } from '../effect.ts';
 import { entriesWith, isOpen, letterFacts } from '../letters.ts';
@@ -19,7 +19,6 @@ export const textCalls = {
   /** The same for a list of words. */
   readList: ({ project, view }, file: FileContent) =>
     readList(project, (word) => view.lexicon.byKey.has(wordKey(word, project.language.casing)), file),
-  pastedText: ({ project }, { title, text }: { title: string; text: string }) => newSource({ title, text }, project.language),
   /** The word counts of a project that came without some of its texts, once these are added. undefined when there are none. */
   sharedCountsWith: ({ project }, { added }: { added: Source[] }) => addSources(project, added).sharedCounts,
   /** The same once a text is taken out. */

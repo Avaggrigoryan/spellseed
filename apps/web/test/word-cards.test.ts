@@ -50,8 +50,22 @@ describe('the card of a word', () => {
 
   it('exists for a word that is in no text', () => {
     const more = { ...project, decisions: new Map([['ọkọ̀', yes('ọkọ̀')]]) };
-    expect(cardFor(more, view(more), 'ọkọ̀')).toEqual({ word: 'ọkọ̀', count: 0, sources: 0, standing: 'yes', reasons: [], sentences: [] });
+    expect(cardFor(more, view(more), 'ọkọ̀')).toEqual({
+      word: 'ọkọ̀', settling: ['ọkọ̀'], count: 0, sources: 0, standing: 'yes', reasons: [], sentences: [],
+    });
     expect(cardFor(more, view(more), 'bàtà').standing).toBe('open');
+  });
+
+  it('exists for a name that is in, while the texts mostly have it in small letters', () => {
+    const texts = [source('a', 'Mo dé kano. Ó wà ní kano. Kano tóbi.')];
+    const named = projectWith(texts, { decisions: new Map([['Kano', yes('Kano')], ['kano', no('kano')]]) });
+    expect(cardFor(named, view(named), 'Kano')).toMatchObject({
+      word: 'Kano', count: 1, standing: 'yes', sentences: [{ before: '', word: 'Kano', after: ' tóbi.' }],
+    });
+    expect(cardFor(named, view(named), 'kano')).toMatchObject({ word: 'kano', count: 3, standing: 'no' });
+    // Without a yes to the name there is only one word.
+    const plain = projectWith(texts);
+    expect(cardFor(plain, view(plain), 'Kano')).toMatchObject({ word: 'kano', count: 3 });
   });
 });
 
@@ -83,8 +97,8 @@ it('finds the undecided words with the same odd letters', () => {
   const { similar } = cardIn(project);
   expect(similar?.letters).toBe('q');
   expect(similar?.words.toSorted((one, other) => one.word.localeCompare(other.word))).toEqual([
-    { word: 'qami', count: 1, standing: 'open' },
-    { word: 'qaro', count: 2, standing: 'open' },
+    { word: 'qami', settling: ['qami'], count: 1, standing: 'open' },
+    { word: 'qaro', settling: ['qaro'], count: 2, standing: 'open' },
   ]);
   expect(cardIn({ ...project, decisions: new Map([['qami', no('qami')], ['qaro', no('qaro')]]) })).not.toHaveProperty('similar');
   // One word alone is not worth a question about many.

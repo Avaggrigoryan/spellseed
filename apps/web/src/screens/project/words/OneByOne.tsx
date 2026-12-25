@@ -9,7 +9,7 @@ import { pageWord } from '../../../state/page-word.ts';
 import { announce, Button, Notice, Progress, Squiggle, UserText } from '../../../ui/index.ts';
 import type { NextCards, Similar } from '../../../worker/word-cards.ts';
 import { undo, undoStep } from '../steps.ts';
-import { decisionOn } from './answers.ts';
+import { answerOn, type Asked } from './answers.ts';
 import { Ask } from './Ask.tsx';
 import { Finished } from './Finished.tsx';
 import { KeyList } from './KeyList.tsx';
@@ -23,7 +23,7 @@ import { WordFacts } from './WordFacts.tsx';
 const AHEAD = 12;
 
 export function OneByOne({ project }: { project: Project }) {
-  const review = useMemo(() => new Review(() => store.project.value!), []);
+  const review: Review = useMemo(() => new Review(() => store.project.value!, () => next.isLatest()), []);
   // A word in the address was tapped on the page at the side.
   const asked = route.value.name === 'project' ? route.value.word : undefined;
   const waitsForAsked = useSignal(Boolean(asked));
@@ -42,9 +42,8 @@ export function OneByOne({ project }: { project: Project }) {
 
   useSignalEffect(() => {
     const answer = next.value.value;
-    const areLatest = !next.busy.value;
     untracked(() => {
-      if (answer?.which === review.which.value) review.receive(answer.cards, areLatest);
+      if (answer?.which === review.which.value) review.receive(answer.cards);
     });
   });
 
@@ -55,9 +54,14 @@ export function OneByOne({ project }: { project: Project }) {
     if (!now) return;
     known.current = now;
     if (now === ours.current || now.decisions === before.decisions) return;
-    review.follow(before, now);
-    last.value = null;
+    batch(() => {
+      if (review.follow(before, now)) writing.value = false;
+      last.value = null;
+    });
+    freeAddress();
   }), []);
+  // Nor does it name a word when the list is shown instead.
+  useLayoutEffect(() => freeAddress, []);
 
   useEffect(() => {
     let wanted = true;
@@ -86,26 +90,32 @@ export function OneByOne({ project }: { project: Project }) {
 
   const counts = next.value.value;
 
-  /** Moves to another word, and frees the address, so that the same word can be tapped again. */
+  const write = (open: boolean) => {
+    writing.value = open;
+    // Whoever writes means the word on the screen, not one that was tapped before and is still on its way.
+    if (open) freeAddress();
+  };
+
+  /** Moves to another word. */
   const move = (step: () => void) => {
     batch(() => {
       writing.value = false;
       step();
     });
-    if (route.peek().name === 'project' && asked) go({ name: 'project', id: store.summary.peek()!.id, place: 'words' }, { replace: true });
+    freeAddress();
   };
+  const forward = () => move(() => review.next());
+  const back = () => move(() => review.back());
+  const start = (which: Which) => move(() => review.start(which));
 
   const answer = (given: Answer) => {
-    const { word } = given;
-    const before = decisionOn(store.project.value!, word);
-    const isNew = given.verdict === 'fix' ? before?.fix !== given.fix : before?.verdict !== given.verdict || Boolean(before.fix) || Boolean(given.as);
     move(() => {
-      if (isNew) record(given);
+      const isNew = record(given, card!);
       ours.current = store.project.value!;
       last.value = { answer: given, step: isNew ? store.canUndo.value : null };
       review.next();
     });
-    const others = given.verdict !== 'later' && card?.similar && withoutAnswer(store.project.value!, card.similar);
+    const others = given.verdict !== 'later' && card!.similar && withoutAnswer(store.project.value!, card!.similar);
     // A single one comes up by itself soon enough.
     if (others && others.words.length > 1) {
       similar.value = others;
@@ -113,12 +123,19 @@ export function OneByOne({ project }: { project: Project }) {
     }
   };
 
-  const answerSimilar = (verdict: Verdict, words: string[]) =>
-    batch(() => {
+  const answerSimilar = (verdict: Verdict, words: Asked[]) => {
+    const answerThem = () => {
       recordMany(verdict, words);
       ours.current = store.project.value!;
       similar.value = null;
+    };
+    // The word on the screen may have its answer with them.
+    if (!words.some(({ word }) => word === card?.word)) return batch(answerThem);
+    move(() => {
+      answerThem();
+      review.next();
     });
+  };
 
   /** A key answers only about a word that can be seen. When it cannot, the key brings it into view instead. */
   const onSight = (act: () => void) => () => {
@@ -130,8 +147,6 @@ export function OneByOne({ project }: { project: Project }) {
     announce(t('words.nowInView'));
   };
 
-  const forward = () => card && move(() => review.next());
-  const back = () => move(() => review.back());
   const isRtl = direction.value === 'rtl';
   useKeys(
     card
@@ -139,7 +154,7 @@ export function OneByOne({ project }: { project: Project }) {
           y: onSight(() => answer({ verdict: 'yes', word: card.word })),
           n: onSight(() => answer({ verdict: 'no', word: card.word })),
           l: onSight(() => answer({ verdict: 'later', word: card.word })),
-          e: onSight(() => (writing.value = true)),
+          e: onSight(() => write(true)),
           u: undo,
           [isRtl ? 'ArrowRight' : 'ArrowLeft']: back,
           [isRtl ? 'ArrowLeft' : 'ArrowRight']: forward,
@@ -153,7 +168,7 @@ export function OneByOne({ project }: { project: Project }) {
   if (!counts) return <Progress label={t('words.reading')} />;
 
   const which = review.which.value;
-  const effect = <Effect counts={counts} which={which} onStart={(other) => review.start(other)} />;
+  const effect = <Effect counts={counts} which={which} onStart={start} />;
   const others = similar.value && withoutAnswer(project, similar.value);
 
   return (
@@ -172,7 +187,7 @@ export function OneByOne({ project }: { project: Project }) {
               card={card}
               onAnswer={answer}
               writing={writing.value}
-              onWriting={(open) => (writing.value = open)}
+              onWriting={write}
               withKeys
             />
           </section>
@@ -199,18 +214,26 @@ export function OneByOne({ project }: { project: Project }) {
       ) : review.isDone.value ? (
         <Finished
           which={which}
-          passed={review.passed.value.length}
-          left={counts.left}
+          hasPassed={review.passed.value.length > 0}
           open={counts.open}
           later={counts.later}
-          onGoOn={() => review.next()}
-          onStart={(other) => review.start(other)}
+          left={counts.left}
+          onGoOn={forward}
+          onStart={start}
         />
       ) : (
         <Progress label={t('words.reading')} />
       )}
     </div>
   );
+}
+
+/** The address names a word until another one is on the screen. Otherwise the same word could not be tapped again. */
+function freeAddress(): void {
+  const now = route.peek();
+  // Not when the address is about another project by now.
+  if (now.name !== 'project' || now.id !== store.summary.peek()?.id || now.place !== 'words' || !now.word) return;
+  go({ name: 'project', id: now.id, place: 'words' }, { replace: true });
 }
 
 /** Read before it is painted too: a word that takes more than the window counts when its beginning is there. */
@@ -240,19 +263,15 @@ function Said({ project, answer, release = false }: { project: Project; answer: 
 
 const withoutAnswer = (project: Project, { letters, words }: Similar): Similar => ({
   letters,
-  words: words.filter(({ word }) => (decisionOn(project, word)?.verdict ?? 'later') === 'later'),
+  words: words.filter((each) => (answerOn(project, each)?.verdict ?? 'later') === 'later'),
 });
 
-/** So many words are put off by few people. With them the line is as long as it gets. */
+/** So many words are put off by few people, and so many wait in few projects. With them the lines are as long as they get. */
 const MANY = 1000;
+const VERY_MANY = 100_000;
 
 /** What the next answers are good for, in shares of the user's own text. */
 function Effect({ counts, which, onStart }: { counts: NextCards; which: Which; onStart: (which: Which) => void }) {
-  const { answers, share } = counts.next;
-  const isLittle = share < 0.001;
-  const endings = (text: ComponentChildren) => (
-    <a href={href({ name: 'project', id: store.summary.value!.id, place: 'endings' })}>{text}</a>
-  );
   if (which === 'later') {
     return (
       <p class="words-effect">
@@ -261,18 +280,14 @@ function Effect({ counts, which, onStart }: { counts: NextCards; which: Which; o
       </p>
     );
   }
-  if (answers === 0) return null;
+  // The room of both lines is always there. What is below would move otherwise when the worker has counted, and just then
+  // somebody may be about to press it.
   return (
     <div class="words-effect">
-      <p>
-        <strong>
-          {isLittle
-            ? t('words.nextAnswersFew', { count: answers })
-            : t('words.nextAnswers', { count: answers, share: formatPercent(share, share < 0.1 ? 1 : 0) })}
-        </strong>{' '}
-        {t('words.waiting', { count: counts.open })} {isLittle && tx('words.tryEndings', { link: endings })}
-      </p>
-      {/* Its room is always there. What is below would move otherwise, just after somebody has put off the first word. */}
+      <div class="turns">
+        <NextAnswers {...counts.next} open={counts.open} isHidden={counts.next.answers === 0} />
+        <NextAnswers answers={50} share={0} open={VERY_MANY} isHidden />
+      </div>
       <div class="turns">
         {[counts.later, MANY].map((count, twin) => (
           <p key={twin} data-hidden={twin === 1 || count === 0 || undefined}>
@@ -282,5 +297,22 @@ function Effect({ counts, which, onStart }: { counts: NextCards; which: Which; o
         ))}
       </div>
     </div>
+  );
+}
+
+function NextAnswers({ answers, share, open, isHidden }: NextCards['next'] & { open: number; isHidden: boolean }) {
+  const isLittle = share < 0.001;
+  const endings = (text: ComponentChildren) => (
+    <a href={href({ name: 'project', id: store.summary.value!.id, place: 'endings' })}>{text}</a>
+  );
+  return (
+    <p data-hidden={isHidden || undefined}>
+      <strong>
+        {isLittle
+          ? t('words.nextAnswersFew', { count: answers })
+          : t('words.nextAnswers', { count: answers, share: formatPercent(share, share < 0.1 ? 1 : 0) })}
+      </strong>{' '}
+      {t('words.waiting', { count: open })} {isLittle && tx('words.tryEndings', { link: endings })}
+    </p>
   );
 }

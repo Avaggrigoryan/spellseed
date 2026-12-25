@@ -1,5 +1,6 @@
 import {
-  similarDecisions, titleCase, wordKey, type Lexicon, type Project, type Sample, type SuspicionReason, type WordEntry,
+  decisionAbout, settlingFor, settlingSpellings, similarDecisions, timesWritten, titleCase, wordKey, type Lexicon, type Project,
+  type Sample, type SuspicionReason, type WordEntry,
 } from '@spellseed/core';
 import type { View } from './view.ts';
 import type { Standing } from './word-rows.ts';
@@ -16,9 +17,11 @@ export interface Sentence {
 export interface WordCard {
   /** As it would stand in the dictionary. */
   word: string;
+  /** The spellings in which a yes is one to this word. */
+  settling: string[];
   /** 0 for a word that is in none of the texts. */
   count: number;
-  /** In how many texts. */
+  /** In how many texts. 0 when that is not known. */
   sources: number;
   standing: Standing;
   reasons: SuspicionReason[];
@@ -61,11 +64,13 @@ export function cardOf(project: Project, view: View, id: number): WordCard {
   const { lexicon, suspicions, states, knownBy } = view;
   const entry = lexicon.entries[id]!;
   const { word, key, count, caseGuess, lower, sources } = entry;
-  const title = titleCase(key, project.language.casing);
+  const { casing } = project.language;
+  const title = titleCase(key, casing);
   const other = caseGuess ? title : word === title && lower === 0 ? key : word;
-  const similar = similarTo(view, id);
+  const similar = similarTo(project, view, id);
   return {
     word,
+    settling: settlingSpellings(entry, casing),
     count,
     sources: sources.length,
     standing: knownBy[id] ?? states[id]!,
@@ -76,11 +81,23 @@ export function cardOf(project: Project, view: View, id: number): WordCard {
   };
 }
 
-/** The card for any word, also one that is not in the texts. */
+/** The card for any word, also for one that is not in the texts, or a name that they mostly have in small letters. */
 export function cardFor(project: Project, view: View, word: string): WordCard {
-  const id = view.lexicon.byKey.get(wordKey(word, project.language.casing));
-  if (id !== undefined) return cardOf(project, view, id);
-  return { word, count: 0, sources: 0, standing: project.decisions.get(word)?.verdict ?? 'open', reasons: [], sentences: [] };
+  const { lexicon } = view;
+  const { casing } = project.language;
+  const entry = lexicon.entries[lexicon.byKey.get(wordKey(word, casing)) ?? -1];
+  const isApart = !entry || (project.decisions.get(word)?.verdict === 'yes' && !settlingSpellings(entry, casing).includes(word));
+  if (!isApart) return cardOf(project, view, entry.id);
+  const settling = settlingFor(word, lexicon, casing);
+  return {
+    word,
+    settling,
+    count: entry ? timesWritten(word, entry, casing) : 0,
+    sources: 0,
+    standing: decisionAbout(word, settling, project)?.verdict ?? 'open',
+    reasons: [],
+    sentences: entry ? sentencesWith(entry, lexicon).filter((sentence) => sentence.word === word) : [],
+  };
 }
 
 export interface NextCards {
@@ -117,19 +134,20 @@ export function nextCards(project: Project, view: View, which: 'open' | 'later',
 
 export interface Similar {
   letters: string;
-  words: { word: string; count: number; standing: Standing }[];
+  words: { word: string; settling: string[]; count: number; standing: Standing }[];
 }
 
 /** Other words with the odd letters of this one, for answering them together. */
-export function similarTo({ lexicon, suspicions, states, knownBy }: View, id: number): Similar | null {
+export function similarTo(project: Project, { lexicon, suspicions, states, knownBy }: View, id: number): Similar | null {
   const similar = similarDecisions(lexicon, suspicions, states, id);
   // A single one comes up by itself soon enough.
   if (!similar || similar.ids.length < 2) return null;
   return {
     letters: similar.letters,
     words: similar.ids.map((other) => {
-      const { word, count } = lexicon.entries[other]!;
-      return { word, count, standing: knownBy[other] ?? states[other]! };
+      const entry = lexicon.entries[other]!;
+      const { word, count } = entry;
+      return { word, settling: settlingSpellings(entry, project.language.casing), count, standing: knownBy[other] ?? states[other]! };
     }),
   };
 }

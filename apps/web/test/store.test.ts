@@ -53,6 +53,20 @@ describe('opening', () => {
     expect(store.summary.value!.id).toBe(quick);
   });
 
+  it('prepares a project as well that could not be stored', async () => {
+    const storage = memoryStorage();
+    storage.write = async () => {
+      throw new DOMException('Full.', 'QuotaExceededError');
+    };
+    const { worker, claims } = setUp(storage);
+    const prepare = vi.fn(async (_: Project) => undefined);
+    const store = new ProjectStore({ storage, worker, claims, prepare, now: () => 0, newId: () => 'a' });
+    const project = projectWith([source('a', 'ilé')]);
+    await store.open(await store.add(project));
+    expect([store.status.value, store.project.value]).toEqual(['open', project]);
+    expect(prepare.mock.calls).toEqual([[project]]);
+  });
+
   it('says when there is no such project', async () => {
     const { store, claims } = setUp();
     await store.open('gone');

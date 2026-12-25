@@ -10,7 +10,7 @@ interface Props<T> {
   children: (item: T, index: number) => ComponentChildren;
   /** All rows are equally high, in pixels at the default text size. */
   rowHeight?: number;
-  /** Height of the window onto the list, any CSS length. */
+  /** Height of the window onto the list, any CSS length. Not in `dvh`: that changes on phones whenever somebody scrolls. */
   height?: string;
   /** Told which rows are built, from `first` up to but not including `last`: for rows that have to be fetched. */
   onView?: (first: number, last: number) => void;
@@ -20,7 +20,7 @@ interface Props<T> {
 const MARGIN = 8;
 
 /** A list of any length that only builds the rows in view. 100,000 words cost as much as 30. */
-export function LongList<T>({ label, items, keyOf, children, rowHeight = 56, height = '60dvh', onView }: Props<T>) {
+export function LongList<T>({ label, items, keyOf, children, rowHeight = 56, height = '60svh', onView }: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ first: 0, last: 30 });
   // Rows grow with the text size of the browser, otherwise large text would be cut off.

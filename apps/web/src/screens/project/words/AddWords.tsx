@@ -6,7 +6,7 @@ import { href } from '../../../router.ts';
 import { store } from '../../../state/index.ts';
 import { Button, Dialog, TextArea, toast, UserText } from '../../../ui/index.ts';
 import { offerUndo } from '../steps.ts';
-import { decisionOn } from './answers.ts';
+import { asWritten, decisionOn, isAccepted } from './answers.ts';
 import { recordMany } from './record.ts';
 
 /** So many words are shown back, to see at a glance that they were read as they were meant. */
@@ -21,7 +21,7 @@ export function AddWords({ project, onClose }: { project: Project; onClose: () =
   const add = (event: SubmitEvent) => {
     event.preventDefault();
     if (words.length === 0) return;
-    recordMany('yes', words, { key: 'words.stepAdd', values: { count: words.length } });
+    recordMany('yes', words.map((word) => asWritten(project, word)), { key: 'words.stepAdd', values: { count: words.length } });
     toast(t('words.added', { count: words.length }), offerUndo());
     onClose();
   };
@@ -64,10 +64,9 @@ export function AddWords({ project, onClose }: { project: Project; onClose: () =
   );
 }
 
-/** The words of a text that somebody still has to accept, each once. */
+/** The words of a text that somebody still has to accept, each once. "Rose" is known when "rose" is, but not the other way round. */
 export function sortOut(text: string, project: Project): { words: string[]; known: number; refused: number } {
-  const found = new Set(Array.from(tokenize(text.normalize('NFC'), project.language), ({ word }) => word));
-  const verdicts = new Map([...found].map((word) => [word, decisionOn(project, word)?.verdict]));
-  const words = [...found].filter((word) => verdicts.get(word) !== 'yes');
-  return { words, known: found.size - words.length, refused: words.filter((word) => verdicts.get(word) === 'no').length };
+  const found = [...new Set(Array.from(tokenize(text.normalize('NFC'), project.language), ({ word }) => word))];
+  const words = found.filter((word) => !isAccepted(project, word));
+  return { words, known: found.length - words.length, refused: words.filter((word) => decisionOn(project, word)?.verdict === 'no').length };
 }

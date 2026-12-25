@@ -106,9 +106,12 @@ function lastingFacts(project: Project, lexicon: Lexicon): LastingFacts {
   const isLetter = ({ char }: CharacterInfo) => /^[\p{L}\p{M}]/u.test(char) && !APOSTROPHES.includes(char);
   const letters = characters.filter(isLetter);
   const isForeign = ({ issue }: CharacterInfo) => issue === 'other-script';
+  const main = mainScript(letters);
+  // By the script alone, so that a letter stays where it is when somebody says that it belongs to the language.
+  const isElsewhere = ({ script }: CharacterInfo) => script !== main && script !== 'Zyyy';
   const collator = new Intl.Collator(language.tag);
   const byAlphabet = (a: CharacterInfo, b: CharacterInfo) =>
-    Number(isForeign(a)) - Number(isForeign(b)) || collator.compare(a.char, b.char) || (a.char < b.char ? -1 : 1);
+    Number(isElsewhere(a)) - Number(isElsewhere(b)) || collator.compare(a.char, b.char) || (a.char < b.char ? -1 : 1);
 
   // Digits and signs between letters are a matter of the settings, unless they stand for a letter.
   const isOdd = (info: CharacterInfo) => info.issue === 'rare' || info.issue === 'look-alike' || (info.issue === 'digit' && info.meant !== undefined);
@@ -116,7 +119,7 @@ function lastingFacts(project: Project, lexicon: Lexicon): LastingFacts {
   const foreign = letters.filter(isForeign);
   const surroundings = new Surroundings(lexicon);
   return {
-    mainScript: mainScript(letters),
+    mainScript: main,
     rareFrom: lexicon.entries.length < WORDS_TO_CALL_RARE ? WORDS_TO_CALL_RARE : null,
     odd,
     foreign: foreignScripts(lexicon, foreign),

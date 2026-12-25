@@ -1,6 +1,6 @@
 import {
-  applyOp, bulkAdvice, findCandidates, formsOf, rowsToCheck, suggestEndings, titleCase, wordKey, type EndingSuggestion, type Pattern,
-  type PatternCandidate, type PatternMember, type Project,
+  applyOp, bulkAdvice, decisionAbout, findCandidates, formsOf, rowsToCheck, settlingFor, suggestEndings, titleCase, wordKey,
+  type EndingSuggestion, type Pattern, type PatternCandidate, type PatternMember, type Project,
 } from '@spellseed/core';
 import type { View } from './view.ts';
 
@@ -45,14 +45,13 @@ export interface PatternFacts {
 
 const find = (project: Project, id: string) => project.patterns.find((pattern) => pattern.id === id);
 
-function rowMaker(project: Project, { lexicon, states }: View, pattern: Pattern) {
-  const { casing } = project.language;
+function rowMaker(project: Project, { lexicon }: View, pattern: Pattern) {
+  const { decisions, language: { casing } } = project;
   return (word: string): FormRow => {
     const forms = formsOf(pattern, word).map((text): FormCell | null => {
       if (text === null) return null;
-      const id = lexicon.byKey.get(wordKey(text, casing));
-      const isRefused = project.decisions.get(text)?.verdict === 'no' || (id !== undefined && states[id] === 'no');
-      return { text, standing: isRefused ? 'refused' : id === undefined ? 'guessed' : 'seen' };
+      const isRefused = decisions.size > 0 && decisionAbout(text, settlingFor(text, lexicon, casing), project)?.verdict === 'no';
+      return { text, standing: isRefused ? 'refused' : lexicon.byKey.has(wordKey(text, casing)) ? 'seen' : 'guessed' };
     });
     const id = lexicon.byKey.get(wordKey(word, casing));
     return { word, count: id === undefined ? 0 : lexicon.entries[id]!.count, forms };

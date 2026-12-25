@@ -140,6 +140,8 @@ One line for every word that somebody decided about, sorted by `word`. Words tha
 | `at` | | when, `YYYY-MM-DD` |
 | `note` | | free text |
 
+The same word can have another line for other capitals: *lagos* with `no` beside *Lagos* with `yes` says that the name is right only with its capital. How a word is counted that the texts have in several ways is left to the program.
+
 A decision always outweighs the automatic rule. A word that stands on two lines, as can happen after a merge by lines, is treated as two opinions and settled as in section 9.
 
 ## 5. `counts.tsv`

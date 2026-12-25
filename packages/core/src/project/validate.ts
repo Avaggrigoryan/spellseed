@@ -40,6 +40,9 @@ function isLanguageTag(tag: string): boolean {
   }
 }
 
+/** Whether LibreOffice and Firefox can tell from it which dictionary is the newer one. */
+export const isVersion = (version: string): boolean => /^\d+(?:\.\d+){0,3}$/.test(version);
+
 /** git and mail programs change line ends. That is not an edit. */
 function matchesHash(text: string, expected: string): boolean {
   if (sha256(text) === expected) return true;
@@ -63,7 +66,7 @@ export function validateProject(project: Project): ProjectProblem[] {
   if (info.licence.trim() === '') {
     add('warning', 'no-licence', 'info.licence', 'No licence is chosen, so nobody else may pass the dictionary on.');
   }
-  if (!/^\d+(?:\.\d+){0,3}$/.test(info.version)) {
+  if (!isVersion(info.version)) {
     add('warning', 'bad-version', 'info.version', `"${info.version}" is not a version number such as 1.0.0. LibreOffice and Firefox only understand numbers.`);
   }
   for (const char of language.edgeChars) {

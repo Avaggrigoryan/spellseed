@@ -14,7 +14,7 @@ export function BulkList({ project, pattern, members, onClose }: Props) {
   return (
     <Dialog title={t('endings.bulkList')} onClose={onClose}>
       <div class="forms-list">
-        <LongList label={t('endings.bulkList')} items={members} keyOf={({ word }) => word} rowHeight={72} height="50dvh">
+        <LongList label={t('endings.bulkList')} items={members} keyOf={({ word }) => word} rowHeight={72} height="50svh">
           {(member) => <WordAndForms project={project} pattern={pattern} member={member} />}
         </LongList>
       </div>
