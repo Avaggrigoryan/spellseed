@@ -160,3 +160,27 @@ for (const width of [320, 390, 820, 1440]) {
     }
   });
 }
+
+test('says when the languages were counted, and where that can be read', async ({ page }) => {
+  await page.goto('./');
+  const numbers = page.locator('section').filter({ has: page.getByRole('heading', { name: /More than 7,000 languages/ }) }).last();
+  await expect(numbers).toContainText('In May 2021');
+  await expect(numbers).toContainText('a dictionary for 635');
+  await expect(numbers.getByRole('link', { name: 'SIL International' })).toHaveAttribute('href', /^https:/);
+});
+
+test('offers nothing that leads to the source code when its address is not known', async ({ page }) => {
+  await page.goto('./');
+  const others = page.locator('.others');
+  await expect(others.getByRole('link', { name: 'Repair a dictionary' })).toBeVisible();
+  // These tests build the page without an address.
+  await expect(others.getByRole('heading', { level: 3 })).toHaveCount(1);
+  await expect(others).not.toContainText('command line');
+});
+
+test('says in the language menu how much of the page is translated', async ({ page }) => {
+  await page.goto('./');
+  const options = page.locator('.language-menu select').first().locator('option');
+  await expect(options.filter({ hasText: 'Français' })).toHaveText(/^Français \((draft|\d+%) translat(ion|ed)\)$/);
+  await expect(options.filter({ hasText: 'English' })).toHaveText('English');
+});

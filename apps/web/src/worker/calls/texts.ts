@@ -1,4 +1,4 @@
-import { addSources, newSource, wordKey, type Source } from '@spellseed/core';
+import { addSources, newSource, removeSource, wordKey, type Source } from '@spellseed/core';
 import type { CallTable } from '../context.ts';
 import { effectOf, type CleaningDraft } from '../effect.ts';
 import { entriesWith, isOpen, letterFacts } from '../letters.ts';
@@ -22,6 +22,8 @@ export const textCalls = {
   pastedText: ({ project }, { title, text }: { title: string; text: string }) => newSource({ title, text }, project.language),
   /** The word counts of a project that came without some of its texts, once these are added. undefined when there are none. */
   sharedCountsWith: ({ project }, { added }: { added: Source[] }) => addSources(project, added).sharedCounts,
+  /** The same once a text is taken out. */
+  sharedCountsWithout: ({ project }, { id }: { id: string }) => removeSource(project, id).sharedCounts,
   textFacts: ({ project, view }) => textFacts(project, view),
   textLines: ({ project }, { keys }: { keys: string[] }) => linesOf(project, keys),
   letterFacts: ({ project, view }) => letterFacts(project, view),

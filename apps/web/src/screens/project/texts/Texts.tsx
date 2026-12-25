@@ -13,7 +13,8 @@ import { TextList } from './TextList.tsx';
 import { WordListDialog, type ListFile } from './WordListDialog.tsx';
 import './texts.css';
 
-const ACCEPT = IMPORT_EXTENSIONS.join(',');
+/** Dictionaries as well: they cannot be read here, but whoever chooses one is told where it goes. */
+const ACCEPT = [...IMPORT_EXTENSIONS, '.oxt', '.xpi', '.aff', '.dic'].join(',');
 
 export function Texts({ project }: { project: Project }) {
   const { language, sources } = project;

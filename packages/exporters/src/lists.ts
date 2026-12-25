@@ -1,6 +1,7 @@
 import { buildLexicon, expandDictionary, isDraft, reportToJson, wordKey } from '@spellseed/core';
-import { dictionaryTitle, DRAFT_NOTICE, fileName, languageName, oneLine } from './common.ts';
+import { dictionaryTitle, DRAFT_NOTICE, fileName, languageName, reportToShare } from './common.ts';
 import { licenceOf } from './licences.ts';
+import { oneLine } from './text.ts';
 import type { PackageFile, PackageInput } from './types.ts';
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -17,7 +18,7 @@ export function canBeListed({ compiled }: PackageInput): boolean {
  * breaks inside, or that a spreadsheet would take for a formula, are not written into a list.
  */
 function words({ compiled }: PackageInput): string[] {
-  return expandDictionary(compiled.aff, compiled.dic, MAX_LISTED).filter((word) => !/^[=+@#]|[\p{Cc}\u2028\u2029]/u.test(word));
+  return expandDictionary(compiled.aff, compiled.dic, MAX_LISTED).filter((word) => !/^[=+@#"]|[\p{Cc}\u2028\u2029]/u.test(word));
 }
 
 /** One word per line and nothing else, so that any program can read it. */
@@ -60,6 +61,7 @@ export function toKeymanTsv(input: PackageInput): PackageFile {
 }
 
 export function toReportJson(input: PackageInput): PackageFile {
-  if (input.report === null) throw new Error('There is no report card, because this dictionary has not been measured.');
-  return { name: fileName(input, '.json', 'report'), mime: 'application/json', bytes: encode(reportToJson(input.report)) };
+  const report = reportToShare(input.report);
+  if (report === null) throw new Error('There is no report card, because this dictionary has not been measured on enough text.');
+  return { name: fileName(input, '.json', 'report'), mime: 'application/json', bytes: encode(reportToJson(report)) };
 }

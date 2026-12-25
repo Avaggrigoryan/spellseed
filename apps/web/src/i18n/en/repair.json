@@ -21,6 +21,10 @@
   "chooseBody": "“{file}” contains more than one dictionary.",
   "openThis": "Open {name}",
 
+  "notAProject": "“{file}” is a spelling dictionary, not a project. You can open it under “Repair a dictionary”.",
+  "openThere": "Open it there",
+  "notReplaced": "“{file}” was not opened, because this dictionary has changes that are not saved. Save it, or choose “Open another dictionary”.",
+
   "heading": "Repair “{name}”",
   "entries": { "one": "{count} entry in the word list", "other": "{count} entries in the word list" },
   "rules": { "one": "{count} rule for endings and beginnings", "other": "{count} rules for endings and beginnings" },
@@ -59,7 +63,13 @@
   "what_no_encoding": "The dictionary does not say how its letters are stored",
   "why_no_encoding": "Hunspell then assumes an old way for Western Europe. Words with other letters are never found.",
   "fix_no_encoding": { "one": "Say that it is Unicode", "other": "Say that it is Unicode" },
-  "todo_no_encoding": "The files are not in Unicode. Somebody who knows them has to name the right encoding in a line that begins with SET.",
+  "todo_no_encoding": "Hunspell knows only these ways of storing letters. Somebody who knows the files has to turn them into Unicode, and add the line “SET UTF-8” to the rules.",
+  "encodingAsk": "Are these words written correctly?",
+  "encodingYes": "Yes, they are right",
+  "encodingNo": "No, their letters are wrong",
+  "encodingYesHint": "Then one line in the rules says how to read them: {line}.",
+  "encodingOthers": "Here are the same words in every way that fits. Choose the one you can read.",
+  "encodingNone": "None of these is right",
   "what_byte_order_mark": "A file begins with an invisible sign",
   "why_byte_order_mark": "Older programs take it for a part of the first line, and then do not understand that line.",
   "fix_byte_order_mark": { "one": "Take the sign out", "other": "Take the signs out" },
@@ -178,6 +188,7 @@
   "note_forms_kept": "refused, but its forms with endings are still accepted",
   "note_already_forbidden": "not changed, the dictionary refuses it already",
   "note_is_a_capital": "still accepted, because the same word in small letters is in the list. Remove that one",
+  "note_still_accepted": "still accepted: Hunspell makes it in a way that no line of the list can stop",
   "note_not_found": "not changed, it is not in the list and no rule makes it",
 
   "saveTitle": "Save it",

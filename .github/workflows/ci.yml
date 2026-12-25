@@ -1,0 +1,170 @@
+# Every step is a command that works the same on your own computer. docs/RELEASING.md has the list.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # The release asks for the same tests.
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Another push to a pull request makes the tests of the one before pointless.
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FORCE_COLOR: 1
+
+jobs:
+  # In somebody's copy of the repository nothing starts by itself. They can still start it under "Actions".
+  source:
+    name: Source code
+    if: github.event_name != 'push' || !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run typecheck
+      - run: npm audit
+      - name: Check these workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  programs:
+    name: Unit tests and programs, ${{ matrix.target }}
+    if: github.event_name != 'push' || !github.event.repository.fork
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: linux-x64
+          - runner: windows-latest
+            target: windows-x64
+          # Not part of a release yet. It shows how far it is, and stops nothing.
+          - runner: macos-latest
+            target: macos-arm64
+            optional: true
+    runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.optional || false }}
+    timeout-minutes: 30
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: npm ci
+      # First, because some tests look at the finished app and are left out without it.
+      - run: npm run build
+      - run: npm run test:unit
+      - name: Pack the npm package and go the whole way with it
+        run: |
+          mkdir -p release
+          npm pack --workspace spellseed --pack-destination release
+          node scripts/try-program.mjs release/spellseed-*.tgz
+      - name: Build the program for this system and go the whole way with it
+        run: |
+          npm run build:programs -- "$TARGET"
+          node scripts/try-program.mjs release/spellseed-*-"$TARGET".*
+
+  judges:
+    name: Hunspell, LibreOffice and Mozilla's linter
+    if: github.event_name != 'push' || !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Install Hunspell and LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends hunspell libreoffice-writer python3-uno xvfb
+      # The tests leave out what is not installed. Here nothing may be left out.
+      - name: Make sure that they are there
+        run: |
+          hunspell --version
+          soffice --version
+          /usr/bin/python3 -c 'import uno'
+          command -v xvfb-run
+      - run: npm run test:slow
+      - run: npx vitest run apps/cli/test/program.test.ts packages/core/test/hunspell/agreement.test.ts
+      - run: npm run build:cli
+      - name: Ask Mozilla's linter about a Firefox add-on
+        run: |
+          node apps/cli/dist/spellseed.js example "$RUNNER_TEMP/talori"
+          node apps/cli/dist/spellseed.js build "$RUNNER_TEMP/talori" --out "$RUNNER_TEMP/files"
+          npx --yes addons-linter@10.18.0 "$RUNNER_TEMP"/files/*.xpi
+
+  browser:
+    name: App in the browser, Linux
+    if: github.event_name != 'push' || !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - run: npm run build:site
+      - name: As a website, with the headers for Vercel
+        run: npm run e2e:site
+        env:
+          SITE: vercel
+      - name: As a website, with the headers for Netlify
+        run: npm run e2e:site
+        env:
+          SITE: netlify
+
+  browser-windows:
+    name: App in the browser, Windows
+    if: github.event_name != 'push' || !github.event.repository.fork
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run e2e:smoke

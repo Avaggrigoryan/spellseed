@@ -1,0 +1,73 @@
+# Publishes the package "spellseed" on npm. Only by hand, and only from a tag: choose the tag under "Use workflow from".
+name: Publish on npm
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pack:
+    if: github.ref_type == 'tag' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm run check -- "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run build:cli
+      - name: Write into the package where it comes from, which npm compares with the proof
+        run: npm pkg set "repository.type=git" "repository.url=git+$VITE_SOURCE_URL.git" "repository.directory=apps/cli"
+        working-directory: apps/cli
+      - run: |
+          mkdir -p release
+          npm pack --workspace spellseed --pack-destination release
+      - run: node scripts/try-program.mjs release/spellseed-*.tgz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: release/*.tgz
+          if-no-files-found: error
+          retention-days: 14
+
+  # Apart from the job above, so that no code from other packages runs where publishing is allowed.
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write # says to npm who is publishing, and signs from which source code the package was made
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24 # its npm can publish without a password
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: package
+      - name: Publish
+        run: |
+          if [ -n "$NPM_TOKEN" ]; then npm config set --location=user "//registry.npmjs.org/:_authToken=$NPM_TOKEN"; fi
+          npm publish ./package/*.tgz --provenance --access public
+        env:
+          # Only for the very first version. docs/RELEASING.md says why.
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

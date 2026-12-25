@@ -37,12 +37,15 @@ export function Words({ project }: { project: Project }) {
   const hasAny = hasWords(project) || project.decisions.size > 0;
   return (
     <>
-      <PlaceHead title={t('words.title')}>{t('words.intro')}</PlaceHead>
       {hasAny ? (
         <>
-          <div class="row ways" ref={ways} role="group" aria-label={t('words.ways')}>
-            <Button pressed={way.value === 'one'} onClick={() => (way.value = 'one')}>{t('words.oneByOne')}</Button>
-            <Button pressed={way.value === 'list'} onClick={() => (way.value = 'list')}>{t('words.all')}</Button>
+          {/* Without a sentence about the place: the word to answer about says it better, and has to be in view at once. */}
+          <div class="words-head">
+            <PlaceHead title={t('words.title')} />
+            <div class="row ways" ref={ways} role="group" aria-label={t('words.ways')}>
+              <Button pressed={way.value === 'one'} onClick={() => (way.value = 'one')}>{t('words.oneByOne')}</Button>
+              <Button pressed={way.value === 'list'} onClick={() => (way.value = 'list')}>{t('words.all')}</Button>
+            </div>
           </div>
           {way.value === 'one' ? <OneByOne project={project} /> : <WordList project={project} onAdd={() => setAdding(true)} />}
           <Rule
@@ -58,6 +61,7 @@ export function Words({ project }: { project: Project }) {
         </>
       ) : (
         <>
+          <PlaceHead title={t('words.title')}>{t('words.intro')}</PlaceHead>
           <NeedsText title={t('words.emptyTitle')}>{t('words.emptyBody')}</NeedsText>
           <div class="row">
             <Button onClick={() => setAdding(true)}>{t('words.add')}</Button>

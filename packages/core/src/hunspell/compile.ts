@@ -1,11 +1,12 @@
 import { createChecker } from '@spellseed/checker';
 import { irregularForms } from '../patterns/ops.ts';
 import { includedWords } from '../review/states.ts';
+import { SMALL_PALOCHKA } from '../text/scripts.ts';
 import { wordCleaner } from '../text/words.ts';
 import type { CompiledDictionary, EdgeEdit, LanguageSettings, Lexicon, Pattern, Project, WordState } from '../types.ts';
 import { compareWords, lowerCase, titleCase, upperCase } from '../util.ts';
 import { affixRules, confirmedForms, ruleForms, sameWords } from './affixes.ts';
-import { countLetters, inputConversions, relatedLetters, tryCharacters, wordCharacters, type LetterCounts } from './alphabet.ts';
+import { breakingSigns, countLetters, inputConversions, palochkaConversions, relatedLetters, tryCharacters, wordCharacters, type LetterCounts } from './alphabet.ts';
 import { capitalHelper } from './capitals.ts';
 import { DictionaryError } from './errors.ts';
 import { CAPITALS, FORBIDDEN, LAST_PATTERN_FLAG, NO_SUGGEST } from './flags.ts';
@@ -73,6 +74,8 @@ class DictionaryWriter {
   /** What the user said no to. */
   readonly #unwanted: readonly string[];
   readonly #ignore: string;
+  /** Signs at which Hunspell takes a word apart, to look up the pieces. */
+  readonly #breaks: readonly string[];
   #patterns = 0;
 
   constructor(project: Project, included: readonly { word: string }[], unwanted: readonly string[]) {
@@ -80,6 +83,7 @@ class DictionaryWriter {
     this.#unwanted = unwanted;
     this.#clean = wordCleaner(project.language, false);
     this.#ignore = ignorableMarks(project.language, included);
+    this.#breaks = breakingSigns(project.language, this.#clean);
   }
 
   addWord(text: string, noSuggest: boolean): void {
@@ -129,19 +133,18 @@ class DictionaryWriter {
   }
 
   finish(): CompiledDictionary {
-    const { language } = this.#project;
     const accepts = this.#accepted.size;
     const warnings = this.#warnings();
     const aff = this.#affixFile();
     const forms = this.#capitalForms();
-    const refused = language.splitAtHyphen ? this.#refusedHyphenated() : [];
+    const refused = this.#refusedInPieces();
     if (forms.size > 0 || refused.length > 0) {
       // Hunspell judges the lines so far; what it gets wrong for readers is then said outright.
       const hunspell = createChecker(aff, this.#wordFile());
       for (const word of refused) if (hunspell.check(word)) this.#list(word, [FORBIDDEN]);
       for (const [form, quiet] of forms) {
         // Nobody wants İSTANBUL for a slip in "istanbul"; Hunspell writes suggestions in capitals by itself.
-        const isQuiet = quiet || form === upperCase(form, language.casing);
+        const isQuiet = quiet || form === upperCase(form, this.#project.language.casing);
         if (!hunspell.check(form)) this.#list(form, isQuiet ? [NO_SUGGEST, CAPITALS] : [CAPITALS]);
       }
     }
@@ -204,8 +207,8 @@ class DictionaryWriter {
   }
 
   /** Words like "foo-bar" that the user refused, and that Hunspell may accept because foo and bar are fine. */
-  #refusedHyphenated(): string[] {
-    return [...new Set(this.#unwanted.filter((word) => word.includes('-')).map((word) => this.#clean(word)))]
+  #refusedInPieces(): string[] {
+    return [...new Set(this.#unwanted.filter((word) => this.#breaks.some((sign) => word.includes(sign))).map((word) => this.#clean(word)))]
       .filter((word) => !this.#accepted.has(word) && this.#refusal(word) === undefined);
   }
 
@@ -221,7 +224,7 @@ class DictionaryWriter {
     const { language, info } = this.#project;
     const { casing } = language;
     const counts = this.#letterCounts();
-    const conversions = inputConversions(counts, language, this.#clean);
+    const conversions = inputConversions(counts, language, this.#clean, palochkaConversions(this.#accepted.keys(), language));
     const table = (name: string, rows: readonly string[]) =>
       rows.length > 0 ? [`${name} ${rows.length}`, ...rows.map((row) => `${name} ${row}`)] : [];
 
@@ -235,7 +238,8 @@ class DictionaryWriter {
       ...line('WORDCHARS', wordCharacters(counts, language, conversions)),
       ...line('IGNORE', this.#ignore),
       ...table('ICONV', conversions.map((pair) => pair.join(' '))),
-      ...(language.splitAtHyphen ? table('BREAK', ['-', '^-', '-$']) : ['BREAK 0']),
+      // Only hyphens are also handed over at the edge of a word.
+      ...(this.#breaks.length === 0 ? ['BREAK 0'] : table('BREAK', this.#breaks.flatMap((sign) => (sign === '-' ? ['-', '^-', '-$'] : [sign])))),
       `NOSUGGEST ${NO_SUGGEST}`,
       `FORBIDDENWORD ${FORBIDDEN}`,
       `SUBSTANDARD ${CAPITALS}`,
@@ -254,15 +258,17 @@ class DictionaryWriter {
 
   /** From the word list and the endings, in small letters; going through all forms would take long and change little. */
   #letterCounts(): LetterCounts {
-    const { casing } = this.#project.language;
     const counts: LetterCounts = new Map();
+    // Unicode has a small palochka, but where that is a letter the words are all written with the other one.
+    const palochka = this.#clean(SMALL_PALOCHKA);
+    const small = (text: string) => lowerCase(text, this.#project.language.casing).replaceAll(SMALL_PALOCHKA, palochka);
     const uses = new Map<number, number>();
     for (const [word, flags] of this.#lines) {
-      countLetters(counts, lowerCase(word, casing));
+      countLetters(counts, small(word));
       for (const flag of flags) uses.set(flag, (uses.get(flag) ?? 0) + 1);
     }
     for (const { flag, rules } of this.#classes) {
-      for (const { add } of rules) countLetters(counts, lowerCase(add, casing), uses.get(flag));
+      for (const { add } of rules) countLetters(counts, small(add), uses.get(flag));
     }
     return counts;
   }

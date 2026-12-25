@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { allBunLicences } from '../apps/cli/build/bun-licences.ts';
 import { bundle, buildWebApp, CLI, REPOSITORY, runOrStop, thirdPartyLicences, VERSION, WASM } from '../apps/cli/build/parts.mjs';
 import { setWindowsDetails } from '../apps/cli/build/windows-details.mjs';
 import { writeZip } from '../packages/core/src/index.ts';
@@ -39,12 +40,12 @@ function bunVersion() {
 }
 
 function bunLicence(version) {
-  const name = `apps/cli/build/bun-licences/bun-${version}.md`;
-  if (!existsSync(join(REPOSITORY, name))) {
-    throw new Error(`The licences of what is inside of Bun ${version} are missing. Save https://raw.githubusercontent.com/oven-sh/bun/bun-v${version}/LICENSE.md as ${name}`);
+  const [list, texts] = [`bun-${version}.md`, `bun-${version}-texts.txt`].map((name) => join(CLI, 'build/bun-licences', name));
+  if (!existsSync(list) || !existsSync(texts)) {
+    throw new Error(`The licences of what is inside of Bun ${version} are missing. Get them with: node scripts/gather-bun-licences.ts ${version}`);
   }
   const relinking = `The program inside is the file dist/spellseed.js of the npm package "spellseed" ${VERSION}. With a Bun of your own, you can pack it yourself: scripts/build-binaries.mjs in the source code of Spellseed.`;
-  return { title: `Bun ${version}, which runs this program`, licence: 'MIT and others', text: `${readFileSync(join(REPOSITORY, name), 'utf8')}\n${relinking}` };
+  return { title: `Bun ${version}, which runs this program`, licence: 'MIT and others', text: `${relinking}\n\n${allBunLicences(readFileSync(list, 'utf8'), readFileSync(texts, 'utf8'))}` };
 }
 
 function readMe(target) {

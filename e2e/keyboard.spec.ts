@@ -1,4 +1,6 @@
-import { expect, openExample, test } from './support.ts';
+import type { Locator, Page } from '@playwright/test';
+import { createProject, defaultLanguage, newSource } from '@spellseed/core';
+import { expect, goToPlace, makeProject, openExample, openProject, test } from './support.ts';
 
 test('makes a project without a mouse', async ({ page }) => {
   await page.goto('./');
@@ -91,4 +93,58 @@ test('undoes and redoes with the usual keys', async ({ page }, info) => {
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   await expect(page.getByText('Nothing to undo')).toBeVisible();
+});
+
+/** Presses Enter on it as somebody without a mouse does. Afterwards the keyboard has to be somewhere, and not at the top. */
+async function enter(page: Page, button: Locator, isDone: () => Promise<void>): Promise<void> {
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await isDone();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.localName ?? 'body')).not.toBe('body');
+  // And it stays there.
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => document.activeElement?.localName ?? 'body')).not.toBe('body');
+}
+
+test.describe('the focus is not lost with the button that was pressed', () => {
+  test('among the texts', async ({ page }) => {
+    await makeProject(page, 'yor', 'Yorùbá');
+    const rows = page.locator('.text-row');
+    for (const [count, text] of ['Ǝni kan ní ilé.', 'Ọmọ náà wá sí ilé.'].entries()) {
+      await page.getByRole('button', { name: 'Paste text' }).first().click();
+      await page.getByRole('dialog').getByLabel('The text').fill(text);
+      await enter(page, page.getByRole('button', { name: 'Add this text' }), () => expect(rows).toHaveCount(count + 1));
+    }
+    await enter(page, page.getByRole('button', { name: /^Remove “/ }).last(), () => expect(rows).toHaveCount(1));
+    await enter(page, page.locator('.toast').getByRole('button', { name: 'Undo' }), () => expect(rows).toHaveCount(2));
+    const reminder = page.locator('.notice').filter({ hasText: 'Your work is saved in this browser.' });
+    await enter(page, reminder.getByRole('button').last(), () => expect(reminder).toHaveCount(0));
+  });
+
+  test('among the letters', async ({ page }) => {
+    await makeProject(page, 'yor', 'Yorùbá');
+    await page.getByRole('button', { name: 'Paste text' }).first().click();
+    await page.getByRole('dialog').getByLabel('The text').fill('Ǝni kan ní ilé.');
+    await page.getByRole('button', { name: 'Add this text' }).click();
+    await goToPlace(page, 'letters');
+    const setting = page.locator('.letter-setting').filter({ has: page.getByRole('heading', { name: 'Read one thing as another', exact: true }) });
+    const fields = setting.getByRole('textbox');
+    await fields.nth(0).fill('Ǝ');
+    await fields.nth(1).fill('Ẹ');
+    await fields.nth(1).press('Enter');
+    const change = setting.getByRole('button', { name: 'Change 1 place' });
+    await enter(page, change, () => expect(change).toHaveCount(0));
+  });
+
+  test('among the words', async ({ page }) => {
+    const language = defaultLanguage('yo');
+    const project = { ...createProject(language, { title: 'Ìwé' }), sources: [newSource({ title: 'Ìtàn', text: 'ilé ọmọ' }, language)] };
+    await openProject(page, { ...project, decisions: new Map([['ọmọ', { word: 'ọmọ', verdict: 'yes' as const }]]) });
+    await page.locator('.ask-answers').getByRole('button', { name: 'Later' }).click();
+    const look = page.getByRole('button', { name: 'Look at it now' }).first();
+    await enter(page, look, () => expect(page.locator('.ask-word .word')).toHaveText('ilé'));
+    await page.getByRole('button', { name: 'All words' }).click();
+    await enter(page, page.getByRole('button', { name: /^Select all/ }), () => expect(page.locator('.word-list-change')).toBeVisible());
+    await enter(page, page.getByRole('button', { name: 'Accept 2 words' }), () => expect(page.locator('.word-list-change')).toHaveCount(0));
+  });
 });

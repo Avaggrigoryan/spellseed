@@ -1,4 +1,4 @@
-import { titleCase, tokenize, upperCase, wordKey, type Decision, type LanguageSettings, type Project } from '@spellseed/core';
+import { decisionSpellings, tokenize, wordKey, type Decision, type LanguageSettings, type Project } from '@spellseed/core';
 import type { ProjectChange } from '../../../state/change.ts';
 
 type Changes = NonNullable<ProjectChange['decisions']>;
@@ -6,16 +6,10 @@ type Changes = NonNullable<ProjectChange['decisions']>;
 /** Who answers and when, for those who want that kept. */
 export type Signature = Pick<Decision, 'by' | 'at'>;
 
-/** Every way to write the word that decisions may be stored under. */
-function spellings(word: string, { casing }: LanguageSettings): string[] {
-  const key = wordKey(word, casing);
-  return [word, key, titleCase(key, casing), upperCase(key, casing)];
-}
-
 /** What the project says about the word, whichever capitals it was decided with. */
 export function decisionOn(project: Project, word: string): Decision | undefined {
   const { decisions, language } = project;
-  return decisions.get(word) ?? spellings(word, language).map((spelling) => decisions.get(spelling)).find(Boolean);
+  return decisionSpellings(word, language.casing).map((spelling) => decisions.get(spelling)).find(Boolean);
 }
 
 /**
@@ -29,7 +23,7 @@ export function deciding(project: Project, decisions: readonly Decision[]): Chan
 /** The changes that take back every decision about these words. */
 export function forgetting({ decisions, language }: Project, words: readonly string[]): Changes {
   if (decisions.size === 0) return [];
-  const known = new Set(words.flatMap((word) => spellings(word, language)).filter((spelling) => decisions.has(spelling)));
+  const known = new Set(words.flatMap((word) => decisionSpellings(word, language.casing)).filter((spelling) => decisions.has(spelling)));
   return [...known].map((spelling) => [spelling, null]);
 }
 

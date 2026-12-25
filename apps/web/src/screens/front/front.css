@@ -49,6 +49,10 @@
   .hero .squiggle {
     --wave-size: 0.42em 0.17em;
   }
+  /* Here the underlined words take two lines on a phone: the wave of the first stays clear of the second. */
+  .hero:is(:lang(ru), :lang(hy)) {
+    --leading: 1.25;
+  }
 
   .sample {
     margin-block-start: clamp(2rem, 5vh, 3.5rem);
@@ -155,6 +159,9 @@
     background: var(--field);
     color: var(--on-field);
     padding-block: var(--space-8);
+  }
+  .numbers a {
+    color: inherit;
   }
   .numbers-title {
     --leading: 1.12;

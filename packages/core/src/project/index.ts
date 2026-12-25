@@ -1,4 +1,4 @@
-export { addSources } from './add.ts';
+export { addSources, removeSource } from './add.ts';
 export { createProject } from './create.ts';
 export { differenceKey, openDifferences, settleDifference, settleDifferences, type DifferenceChoice } from './differences.ts';
 export { ProjectError, type ProjectErrorCode } from './errors.ts';

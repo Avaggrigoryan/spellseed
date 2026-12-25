@@ -1,10 +1,10 @@
 import {
-  importFile, ImportError, importWordList, newSource, wordKey, type EncodingPreview, type ImportProblem, type Project, type Source,
+  importFile, ImportError, importWordList, newSource, passingSpellings, wordKey, type EncodingPreview, type ImportProblem, type Project, type Source,
 } from '@spellseed/core';
 import { respell } from './respell.ts';
 
 /** Why a file could not be read, fine enough to say what to do about it. */
-export type ReadProblem = Exclude<ImportProblem, 'unsupported'> | 'pdf' | 'old-document' | 'word-list' | 'project' | 'unknown-kind' | 'no-letters';
+export type ReadProblem = Exclude<ImportProblem, 'unsupported'> | 'pdf' | 'old-document' | 'word-list' | 'dictionary' | 'project' | 'unknown-kind' | 'no-letters';
 
 /** The file does not say which letters its bytes stand for. Somebody has to look at the previews and choose. */
 export interface NeedsEncoding {
@@ -41,6 +41,7 @@ function problemOf({ code }: ImportError, name: string, bytes: Uint8Array): Read
   if (startsWith(bytes, '%PDF')) return 'pdf';
   if (startsWith(bytes, '{\\rtf') || /\.(doc|rtf)$/i.test(name)) return 'old-document';
   if (/\.(dic|aff)$/i.test(name)) return 'word-list';
+  if (/\.(oxt|xpi)$/i.test(name)) return 'dictionary';
   return /\.spellseed$/i.test(name) ? 'project' : 'unknown-kind';
 }
 
@@ -95,13 +96,17 @@ export function readList(
     const file = importWordList(name, bytes, encoding === undefined ? {} : { encoding });
     if (file.needsEncoding) return { previews: file.previews };
     const { language, clean, decisions } = project;
-    const isDecided = new Set(Array.from(decisions.keys(), (word) => wordKey(word, language.casing)));
+    const { casing } = language;
+    const notYes = new Set([...decisions.values()].filter(({ verdict }) => verdict !== 'yes').map(({ word }) => wordKey(word, casing)));
+    /** A yes to "Polish" leaves "polish" open; the other way round it holds for both. */
+    const isDecided = (word: string): boolean =>
+      notYes.has(wordKey(word, casing)) || passingSpellings(word, casing).some((spelling) => decisions.get(spelling)?.verdict === 'yes');
     const words = new Set<string>();
     const unfit: string[] = [];
     let decided = 0;
     for (const { as, word } of respell(file.words.map((listed) => listed.word), language, clean)) {
       if (word === null) unfit.push(as);
-      else if (isDecided.has(wordKey(word, language.casing))) decided++;
+      else if (isDecided(word)) decided++;
       else words.add(word);
     }
     if (words.size === 0 && decided === 0) return { problem: 'no-letters' as const };

@@ -1,7 +1,7 @@
 import { useSignal } from '@preact/signals';
 import type { Project, Source } from '@spellseed/core';
 import { t, tx } from '../../../i18n/index.ts';
-import { store, type ChangeLabel } from '../../../state/index.ts';
+import { store, worker, type ChangeLabel, type ProjectChange } from '../../../state/index.ts';
 import type { Live } from '../../../state/live.ts';
 import { Button, Progress, toast, UserText } from '../../../ui/index.ts';
 import type { TextFacts } from '../../../worker/text-facts.ts';
@@ -79,7 +79,7 @@ function TextRow({ project, source, words, onEdit }: { project: Project; source:
         <Button kind="quiet" onClick={onEdit} label={t('texts.editOne', { title })}>
           {t('texts.edit')}
         </Button>
-        <Button kind="quiet" onClick={() => remove(source)} label={t('texts.removeOne', { title })}>
+        <Button kind="quiet" onClick={() => void remove(source)} label={t('texts.removeOne', { title })}>
           {t('texts.remove')}
         </Button>
       </div>
@@ -88,20 +88,25 @@ function TextRow({ project, source, words, onEdit }: { project: Project; source:
 }
 
 /** Takes the text out, together with what was said about its lines. */
-function remove(source: Source): void {
-  const { sources, clean } = store.project.value!;
+async function remove(source: Source): Promise<void> {
+  const project = store.project.value!;
+  const { sources, clean, sharedCounts } = project;
+  if (!sources.some(({ id }) => id === source.id)) return;
   const label: ChangeLabel = { key: 'texts.stepRemove', values: { title: source.title } };
   const excludedLines = clean.excludedLines.filter((key) => !key.startsWith(`${source.id}:`));
-  store.edit(
-    {
-      set: {
-        sources: sources.filter(({ id }) => id !== source.id),
-        ...(excludedLines.length < clean.excludedLines.length && { clean: { ...clean, excludedLines } }),
-      },
-    },
-    label,
-  );
-  toast(t('texts.removed', { title: source.title }), {
+  const set: ProjectChange['set'] = {
+    sources: sources.filter(({ id }) => id !== source.id),
+    ...(excludedLines.length < clean.excludedLines.length && { clean: { ...clean, excludedLines } }),
+  };
+  if (sharedCounts) {
+    set.sharedCounts = await worker.call('sharedCountsWithout', { id: source.id });
+    // Worked out for a project that has moved on meanwhile. Rare, and quick to do again.
+    if (store.project.peek() !== project) return remove(source);
+  }
+  store.edit({ set }, label);
+  // Without the text nobody can say which of the words that came with the project were in it.
+  const wordsStay = sharedCounts !== undefined && source.text === undefined && set.sources!.some(({ text }) => text === undefined);
+  toast(t(wordsStay ? 'texts.removedWordsStay' : 'texts.removed', { title: source.title }), {
     label: t('common.undo'),
     run() {
       // The message stays until it is used, and by then other steps may lie on top of this one.

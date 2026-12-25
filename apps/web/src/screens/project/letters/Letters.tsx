@@ -1,8 +1,9 @@
 import { computed } from '@preact/signals';
-import { APOSTROPHES, type Project } from '@spellseed/core';
+import type { Project } from '@spellseed/core';
 import { t } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import { PlaceHead, Progress } from '../../../ui/index.ts';
+import { APOSTROPHE_SIGNS } from '../../../worker/signs.ts';
 import { hasWords, NeedsText } from '../NeedsText.tsx';
 import { Alphabet } from './Alphabet.tsx';
 import { MixedWords } from './MachineView.tsx';
@@ -30,7 +31,7 @@ export function Letters({ project: current }: { project: Project }) {
           <Unusual project={current} facts={facts} />
           <MixedWords facts={facts} language={current.language} />
           <Alphabet project={current} facts={facts} />
-          <Settings project={current} facts={facts} apostrophes={[...APOSTROPHES]} />
+          <Settings project={current} facts={facts} apostrophes={[...APOSTROPHE_SIGNS]} />
         </>
       )}
     </div>

@@ -1,4 +1,5 @@
 import type { WordEntry } from '../types.ts';
+import { wordKey } from '../text/lexicon.ts';
 import { lowerCase, titleCase, upperCase, type Casing } from '../util.ts';
 
 /**
@@ -42,4 +43,11 @@ export function passingSpellings(word: string, casing: Casing): string[] {
   if (word !== lower && (word === title || capitals)) spellings.push(lower);
   if (word !== title && capitals) spellings.push(title);
   return spellings;
+}
+
+/** Every way to write `word` that a decision about it may be stored under, itself first: "isiZulu" also as "IsiZulu". */
+export function decisionSpellings(word: string, casing: Casing): string[] {
+  if (casing === 'none') return [word];
+  const key = wordKey(word, casing);
+  return [...new Set([word, key, titleCase(key, casing), upperCase(key, casing), titleCase(word, casing)])];
 }

@@ -6899,7 +6899,7 @@
       "high": 0.2611
      },
      "everything": {
-      "value": 0.3874,
+      "value": 0.3875,
       "low": 0.3646,
       "high": 0.4009
      }
@@ -6912,8 +6912,8 @@
       "high": 0.3845
      },
      "everything": {
-      "value": 0.5002,
-      "low": 0.4923,
+      "value": 0.5003,
+      "low": 0.4924,
       "high": 0.5076
      }
     },
@@ -6926,7 +6926,7 @@
      },
      "everything": {
       "value": 0.6262,
-      "low": 0.6202,
+      "low": 0.6203,
       "high": 0.6306
      }
     },
@@ -6938,9 +6938,9 @@
       "high": 0.5461
      },
      "everything": {
-      "value": 0.6805,
-      "low": 0.6805,
-      "high": 0.6805
+      "value": 0.6806,
+      "low": 0.6806,
+      "high": 0.6806
      }
     }
    ],
@@ -6954,11 +6954,11 @@
     "words": 1075
    },
    "everything": {
-    "known": 0.6805,
-    "caught": 0.9757,
+    "known": 0.6806,
+    "caught": 0.9755,
     "range": {
-     "low": 0.6679,
-     "high": 0.6918
+     "low": 0.6681,
+     "high": 0.6922
     },
     "words": 5822
    },
@@ -7041,7 +7041,7 @@
      "maxSuspicion": 0.1,
      "accepted": 1896,
      "mistakes": 1,
-     "known": 0.5836
+     "known": 0.584
     },
     {
      "per100": 1,
@@ -7049,7 +7049,7 @@
      "maxSuspicion": 0.25,
      "accepted": 1935,
      "mistakes": 1,
-     "known": 0.5971
+     "known": 0.5975
     },
     {
      "per100": 1,
@@ -7057,7 +7057,7 @@
      "maxSuspicion": 0.4,
      "accepted": 1939,
      "mistakes": 2,
-     "known": 0.5973
+     "known": 0.5977
     },
     {
      "per100": 1,
@@ -7065,7 +7065,7 @@
      "maxSuspicion": 1,
      "accepted": 1942,
      "mistakes": 2,
-     "known": 0.5977
+     "known": 0.5981
     },
     {
      "per100": 1,
@@ -7169,7 +7169,7 @@
      "maxSuspicion": 0.1,
      "accepted": 1869,
      "mistakes": 10,
-     "known": 0.5899
+     "known": 0.5906
     },
     {
      "per100": 3,
@@ -7177,7 +7177,7 @@
      "maxSuspicion": 0.25,
      "accepted": 1907,
      "mistakes": 14,
-     "known": 0.5959
+     "known": 0.5965
     },
     {
      "per100": 3,
@@ -7185,7 +7185,7 @@
      "maxSuspicion": 0.4,
      "accepted": 1912,
      "mistakes": 15,
-     "known": 0.5962
+     "known": 0.5968
     },
     {
      "per100": 3,
@@ -7193,7 +7193,7 @@
      "maxSuspicion": 1,
      "accepted": 1916,
      "mistakes": 18,
-     "known": 0.5962
+     "known": 0.5968
     },
     {
      "per100": 3,

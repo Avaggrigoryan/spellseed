@@ -1,4 +1,4 @@
-import { isDraft, type Project, type ReportCard } from '@spellseed/core';
+import { ENOUGH_TEXT, isDraft, type Project, type ReportCard } from '@spellseed/core';
 import type { ComponentChildren } from 'preact';
 import { t, tx } from '../../../i18n/index.ts';
 import { store } from '../../../state/index.ts';
@@ -121,8 +121,14 @@ export function Destinations({ project, facts, report }: Props) {
         </Part>
         {report && (
           <Part title={t('home.reportTitle')}>
-            <p class="reading">{t('home.reportAbout')}</p>
-            <Download kind="report" label={t('home.reportDownload')} />
+            {report.grade === 'not-enough-text' ? (
+              <p class="reading">{t('home.reportNone', { count: ENOUGH_TEXT })}</p>
+            ) : (
+              <>
+                <p class="reading">{t('home.reportAbout')}</p>
+                <Download kind="report" label={t('home.reportDownload')} />
+              </>
+            )}
           </Part>
         )}
       </div>

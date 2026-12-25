@@ -1,7 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import { version } from '../../../package.json';
-import { locale, t } from '../../i18n/index.ts';
-import { SOURCE_URL } from '../../links.ts';
+import { locale, t, tx } from '../../i18n/index.ts';
+import { COUNTS_URL, SOURCE_URL } from '../../links.ts';
 import { Main, PageHead } from '../../ui/index.ts';
 import { EARLIER, PARTS } from './parts.ts';
 import './about.css';
@@ -51,7 +51,9 @@ export function About() {
         <ul class="ruled about-list">
           <li>{t('about.udhr')}</li>
           <li>{t('about.names')}</li>
-          <li>{t('about.numbers')}</li>
+          <li>
+            <span>{tx('about.numbers', { link: (text) => <a href={COUNTS_URL}>{text}</a> })}</span>
+          </li>
         </ul>
 
         <h2>{t('about.earlierTitle')}</h2>

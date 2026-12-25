@@ -165,8 +165,15 @@ test.describe('what is downloaded works', () => {
     expect(strFromU8(list.bytes).trim().split(/\r?\n/).sort()).toEqual([...WORDS].sort());
     const keyman = await save(page, info, 'Download for Keyman');
     expect(strFromU8(keyman.bytes)).toMatch(/^ọjà\t1$/m);
+  });
+
+  test('the report card, once there is one', async ({ page }, info) => {
+    await openExample(page);
+    await goToPlace(page, 'home');
     const card = await save(page, info, 'Download the report card');
-    expect(JSON.parse(strFromU8(card.bytes))).toMatchObject({ grade: 'not-enough-text', textWords: 10 });
+    const { grade, textWords } = JSON.parse(strFromU8(card.bytes)) as { grade: string; textWords: number };
+    expect(grade).not.toBe('not-enough-text');
+    expect(textWords).toBeGreaterThan(5000);
   });
 
   test('the page for everybody else, in the language of the interface', async ({ page, context }, info) => {
@@ -250,4 +257,10 @@ test('works in Arabic from right to left', async ({ page }) => {
   await expect(page.locator('.cover-name')).toHaveText('Yorùbá');
   const [name, cover] = [(await page.locator('.cover-name .squiggle').boundingBox())!, (await page.locator('.cover').boundingBox())!];
   expect(name.x + name.width).toBeGreaterThan(cover.width / 2);
+});
+
+test('offers no report card before there is enough text for one', async ({ page }) => {
+  await openProject(page, yoruba(), 'home');
+  await expect(part(page, 'Report card')).toContainText('There is no report card yet. It takes 5,000 words of text.');
+  await expect(part(page, 'Report card').getByRole('button')).toHaveCount(0);
 });

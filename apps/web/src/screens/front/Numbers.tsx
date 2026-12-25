@@ -1,6 +1,8 @@
 import { t, tx } from '../../i18n/index.ts';
+import { COUNTS_URL } from '../../links.ts';
 
 const LANGUAGES = 7000;
+/** In May 2021. */
 const WITH_FIREFOX = 110;
 
 /** A mark is wider than it is high. */
@@ -43,7 +45,7 @@ export function Numbers() {
           <Marks columns={50} class="marks marks-narrow" />
           <figcaption>
             <p>{t('front.numbersCaption')}</p>
-            <p>{t('front.numbersSource')}</p>
+            <p>{tx('front.numbersSource', { link: (text) => <a href={COUNTS_URL}>{text}</a> })}</p>
           </figcaption>
         </figure>
       </div>

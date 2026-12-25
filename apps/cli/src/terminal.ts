@@ -1,3 +1,5 @@
+import { inHundred } from '@spellseed/core';
+
 /** What can be written to: process.stdout, process.stderr, or a list of pieces in tests. */
 export interface Stream {
   write(text: string): unknown;
@@ -19,7 +21,7 @@ export function count(value: number, one: string, many = `${one}s`): string {
 
 /** "94 of 100", and never "100 of 100" when something was missed or "0 of 100" when something was not. */
 export function ofHundred(share: number): string {
-  const rounded = Math.round(share * 100);
+  const rounded = inHundred(share);
   if (rounded === 100 && share < 1) return '99 of 100';
   return rounded === 0 && share > 0 ? 'fewer than 1 of 100' : `${rounded} of 100`;
 }
@@ -39,9 +41,18 @@ export function widthOf(text: string): number {
   return width;
 }
 
-/** For words, titles and file names: control characters could make the terminal do things. */
+/**
+ * Control characters can make the terminal do things, such as erase lines or change the title of its window. The others
+ * turn the direction of writing around, so that a file name looks like another one.
+ */
+const HARMFUL = '[\\p{Cc}\\u2028-\\u202e\\u2066-\\u2069]';
+const HARMFUL_RUN = new RegExp(`${HARMFUL}+`, 'gu');
+/** The same, but for line ends and for the styles that are used below. */
+const HARMFUL_OR_STYLE = new RegExp(`\\u001b\\[(?:1|2|22|4;31|24;39)m|(?!\\n)${HARMFUL}`, 'gu');
+
+/** For words, titles and file names. */
 export function harmless(text: string): string {
-  return text.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ');
+  return text.replace(HARMFUL_RUN, ' ');
 }
 
 /** A path the way it has to be typed. Double quotation marks work in all shells of Linux and Windows. */
@@ -99,8 +110,10 @@ export class Terminal {
     return this.#style(text, '4;31', '24;39');
   }
 
+  /** Everything goes through here, so nothing that a project, a text or a file name holds can reach the terminal as a command. */
   line(text = ''): void {
-    this.#stream.write(`${text}\n`);
+    const safe = text.replace(HARMFUL_OR_STYLE, (found) => (this.#styled && found.length > 1 ? found : found.length > 1 ? '' : ' '));
+    this.#stream.write(`${safe}\n`);
   }
 
   heading(text: string): void {

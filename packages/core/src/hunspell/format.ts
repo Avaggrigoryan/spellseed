@@ -1,4 +1,4 @@
-import { DEFAULT_ENCODING, decoderFor } from './encoding.ts';
+import { DEFAULT_ENCODING, decoderFor, type Decoder } from './encoding.ts';
 import { DictionaryError } from './errors.ts';
 
 /** How flags are written: one character each, two characters each, or numbers between commas. */
@@ -104,7 +104,7 @@ export function parseHunspell(affBytes: Uint8Array, dicBytes: Uint8Array): Hunsp
   return model;
 }
 
-function readFile(bytes: Uint8Array, decoder: TextDecoder): HunspellFile {
+function readFile(bytes: Uint8Array, decoder: Decoder): HunspellFile {
   const starts = [0];
   for (let end = bytes.indexOf(10); end >= 0; end = bytes.indexOf(10, end + 1)) starts.push(end + 1);
   // A file that ends with a line end has no further line behind it.

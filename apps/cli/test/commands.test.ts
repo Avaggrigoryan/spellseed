@@ -52,7 +52,7 @@ describe('add', () => {
     expect(skipped).toEqual([path.join('in', 'photo.jpg')]);
     expect(words).toBe(27);
     const again = await data(folder, ['add', project, 'in/*.txt']);
-    expect([again.added, again.alreadyThere]).toEqual([[], ['in/one.txt']]);
+    expect([again.added, again.alreadyThere]).toEqual([[], [path.join('in', 'one.txt')]]);
     const { texts } = await data(folder, ['status', project]);
     expect(texts).toMatchObject([{ title: 'two', stored: true }, { title: 'one', stored: true }]);
   });
@@ -69,6 +69,46 @@ describe('add', () => {
     const alone = await data(folder, ['status', 'private']);
     await cli(folder, ['add', 'private', 'in/more/two.txt']);
     expect((await data(folder, ['status', 'private'])).words).toBe(alone.words + 8);
+  });
+
+  it('writes no sentence of a private text into a table, unless somebody asks for it', async () => {
+    await cli(folder, ['new', 'mixed', '--language', 'yo']);
+    put(folder, 'secret.txt', 'Mo fẹ́ràn aṣọ pupa yìí.\n');
+    put(folder, 'open.txt', 'Aṣọ dára.\n');
+    await cli(folder, ['add', 'mixed', 'secret.txt', '--private']);
+    await cli(folder, ['add', 'mixed', 'open.txt']);
+    const said = async (...more: string[]) => {
+      const { out } = await cli(folder, ['words', 'mixed', '--text', 'secret.txt', '--export', 'mixed.tsv', '--force', ...more]);
+      const rows = read('mixed.tsv').trim().split('\n').slice(1).map((line) => line.split('\t'));
+      return { out: out.replace(/\s+/g, ' '), sentences: Object.fromEntries(rows.map(([word, , , sentence]) => [word, sentence])) };
+    };
+    const { out, sentences } = await said();
+    expect(sentences).toMatchObject({ pupa: '', aṣọ: 'Aṣọ dára.', dára: 'Aṣọ dára.' });
+    expect(out).toContain('4 words have no example, because they stand only in private texts.');
+    const all = await said('--private-sentences');
+    expect(all.sentences['pupa']).toBe('Mo fẹ́ràn aṣọ pupa yìí.');
+    expect(all.out).not.toContain('private');
+    const piped = await cli(folder, ['words', 'mixed', '--text', 'secret.txt', '--export', '-']);
+    expect(piped.out).not.toContain('Mo fẹ́ràn');
+    expect(piped.err).toContain('4 words have no example');
+  });
+
+  it('shows no control characters from a hostile project, in no kind of output', async () => {
+    const evil = '\u001b]0;gotcha\u0007\u009b2J\u202e';
+    mkdirSync(file('evil'));
+    put(folder, 'evil/spellseed.json', JSON.stringify({ format: 'spellseed-project', version: '1.0', language: { tag: 'yo', name: `Yo${evil}` }, info: { title: evil } }));
+    put(folder, 'evil/words.tsv', `word\tverdict\nile\tmaybe${evil}\n`);
+    for (const more of [[], ['--json']]) {
+      const { code, out, err } = await cli(folder, ['status', 'evil', ...more], { env: { SPELLSEED_DEBUG: '1' } });
+      expect(code).toBe(3);
+      expect(out + err).toContain('maybe');
+      expect(out + err).not.toMatch(/(?!\n)[\p{Cc}\u202a-\u202e]/u);
+    }
+    put(folder, 'evil/words.tsv', `word\tverdict\tnote\nile\tyes\t${evil}\n`);
+    for (const command of [['status', 'evil'], ['words', 'evil', '--yes'], ['words', 'evil', '--yes', '--json'], ['build', 'evil', '--out', 'evil-out']]) {
+      const { out, err } = await cli(folder, command);
+      expect(out + err, command.join(' ')).not.toMatch(/(?!\n)[\p{Cc}\u202a-\u202e]/u);
+    }
   });
 
   it('asks how old files store their letters', async () => {
@@ -446,6 +486,6 @@ describe('on Windows', () => {
     const { out } = await cli(folder, ['status', 'lang-hy', '--json'], { platform: 'win32' });
     expect(out).toMatch(/^[\n -~]*$/);
     expect(JSON.parse(out).language.name).toBe('հայերեն');
-    expect((await cli(folder, ['status', 'lang-hy', '--json'])).out).toContain('հայերեն');
+    expect((await cli(folder, ['status', 'lang-hy', '--json'], { platform: 'linux' })).out).toContain('հայերեն');
   });
 });

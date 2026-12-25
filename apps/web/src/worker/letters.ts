@@ -3,6 +3,7 @@ import {
   type WordState, WORDS_TO_CALL_RARE,
 } from '@spellseed/core';
 import { hyphenEffect, type HyphenEffect } from './effect.ts';
+import { APOSTROPHE_SIGNS } from './signs.ts';
 import type { View } from './view.ts';
 
 /** Letters of a script that is not the language's own, taken together: one question instead of twenty. */
@@ -126,7 +127,7 @@ function lastingFacts(project: Project, lexicon: Lexicon): LastingFacts {
     invisible: characters.filter(({ char }) => /^[\u180e\u200c\u200d]/.test(char)),
     inner: innerCharacters(project, characters, surroundings),
     apostrophes: characters
-      .filter(({ char }) => APOSTROPHES.includes(char))
+      .filter(({ char }) => APOSTROPHE_SIGNS.includes(char))
       .map(({ char, count, examples }) => ({ char, count, examples: examples.slice(0, EXAMPLES) })),
     apostropheEdges: [...surroundings.find(atEdge(classOf(APOSTROPHES))).values()].flatMap(({ examples }) => examples).slice(0, EXAMPLES),
     marks: marksOf(project, letters, surroundings),

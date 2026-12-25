@@ -25,7 +25,7 @@ export const repairCalls = {
   auditFresh: ({ progress }, { dictionary, changes, tag, text }: AboutDictionary & { text: number }) =>
     auditFresh(shopFor(dictionary), dictionary, changes, tag, text, progress),
   checkFresh: async (_, { dictionary, changes, words }: AboutDictionary & { words: string[] }) =>
-    askHunspell(shopFor(dictionary).edited(changes).files, (hunspell) => words.map((word) => hunspell.check(word))),
-  writeDictionary: (_, { dictionary, changes, pkg, found }: AboutDictionary & { pkg: DictionaryPackage; found: FoundDictionary }) =>
-    writeDictionaryPackage(pkg, found, shopFor(dictionary).edited(changes).files),
+    askHunspell((await shopFor(dictionary).edited(changes)).files, (hunspell) => words.map((word) => hunspell.check(word))),
+  writeDictionary: async (_, { dictionary, changes, pkg, found }: AboutDictionary & { pkg: DictionaryPackage; found: FoundDictionary }) =>
+    writeDictionaryPackage(pkg, found, (await shopFor(dictionary).edited(changes)).files),
 } satisfies CallTable;

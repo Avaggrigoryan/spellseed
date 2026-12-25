@@ -1,5 +1,6 @@
 import type { LanguageSettings } from '@spellseed/core';
 import { t, tx } from '../../../i18n/index.ts';
+import { openInRepair } from '../../../state/files.ts';
 import { store } from '../../../state/index.ts';
 import { Button, Notice, Progress, UserText } from '../../../ui/index.ts';
 import { EncodingChoice } from './EncodingChoice.tsx';
@@ -36,6 +37,11 @@ export function IntakeNews({ news, language, onList }: Props) {
                 {/\.dic$/i.test(file.name) && problem === 'word-list' && (
                   <Button kind="quiet" onClick={() => void openAsList(file, onList)}>
                     {t('texts.openAsList')}
+                  </Button>
+                )}{' '}
+                {(problem === 'word-list' || problem === 'dictionary') && (
+                  <Button kind="quiet" onClick={() => void openInRepair(file)}>
+                    {t('repair.openThere')}
                   </Button>
                 )}
               </li>

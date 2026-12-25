@@ -1,6 +1,6 @@
 import {
-  auditText, editHunspell, fixHunspell, FIXES, languageOfDictionary, lintHunspell, parseHunspell, sampleForms,
-  type AuditReport, type EditNote, type FixCode, type HunspellModel, type LanguageSettings, type LintIssue,
+  auditText, declareEncoding, editAndCheck, encodingReadings, fixHunspell, FIXES, languageOfDictionary, lintHunspell, parseHunspell, sampleForms,
+  type AuditReport, type EditNote, type EncodingReading, type FixCode, type HunspellModel, type LanguageSettings, type LintIssue,
 } from '@spellseed/core';
 import { askHunspell } from './engine.ts';
 
@@ -20,6 +20,8 @@ type Files = Pick<OpenedFiles, 'aff' | 'dic'>;
 
 /** Everything somebody did to a dictionary. Applied to the opened files it gives the new ones, always the same. */
 export interface Changes {
+  /** What the dictionary did not say itself: how its letters are stored. Somebody recognised the words. */
+  encoding?: string;
   fixes: FixCode[];
   add: string[];
   remove: string[];
@@ -48,6 +50,8 @@ export interface DictionaryFacts {
   done: { code: FixCode; places: number }[];
   /** What became of each added and removed word. */
   notes: EditNote[];
+  /** Its words in every encoding it may be in, as long as it does not name one and the bytes do not tell. */
+  readings: EncodingReading[];
   isChanged: { aff: boolean; dic: boolean };
 }
 
@@ -99,26 +103,45 @@ class Workshop {
     return this.#last('model', null, () => parseHunspell(this.#opened.aff, this.#opened.dic));
   }
 
-  fixed({ fixes }: Changes) {
-    return this.#last('fixed', fixes, () => {
-      if (fixes.length === 0) return { model: this.model, fixed: new Map<FixCode, number>() };
-      const { aff, dic, fixed } = fixHunspell(this.model, fixes);
-      return { model: parseHunspell(aff, dic), fixed };
+  /** With its encoding, if it needed somebody to name it. */
+  #named({ encoding }: Changes): HunspellModel {
+    if (encoding === undefined) return this.model;
+    return this.#last('named', encoding, () => parseHunspell(declareEncoding(this.model, encoding), this.#opened.dic));
+  }
+
+  fixed(changes: Changes) {
+    const { encoding, fixes } = changes;
+    return this.#last('fixed', [encoding, fixes], () => {
+      const model = this.#named(changes);
+      const named: [FixCode, number][] = encoding === undefined ? [] : [['no-encoding', 1]];
+      if (fixes.length === 0) return { model, fixed: new Map(named) };
+      const { aff, dic, fixed } = fixHunspell(model, fixes);
+      return { model: parseHunspell(aff, dic), fixed: new Map([...named, ...fixed]) };
     });
   }
 
-  edited(changes: Changes) {
-    const { fixes, add, remove } = changes;
-    return this.#last('edited', [fixes, add, remove], () => {
+  readings(changes: Changes): EncodingReading[] {
+    const isOpen = this.issues(changes).some(({ code, fixable }) => code === 'no-encoding' && fixable === 0);
+    return isOpen ? this.#last('readings', null, () => encodingReadings(this.model)) : [];
+  }
+
+  edited(changes: Changes): Promise<{ files: Files; notes: EditNote[] }> {
+    const { encoding, fixes, add, remove } = changes;
+    const question = [encoding, fixes, add, remove];
+    const answer = this.#last('edited', question, async () => {
       const { model } = this.fixed(changes);
-      if (add.length + remove.length === 0) return { files: fixes.length === 0 ? this.files : { aff: model.aff.bytes, dic: model.dic.bytes }, notes: [] };
-      const { notes, ...files } = editHunspell(model, { add, remove });
+      if (add.length + remove.length === 0) return { files: model === this.model ? this.files : { aff: model.aff.bytes, dic: model.dic.bytes }, notes: [] };
+      const { notes, ...files } = await editAndCheck(model, { add, remove }, (files, words) =>
+        askHunspell(files, (hunspell) => words.filter((word) => hunspell.check(word))));
       return { files, notes };
     });
+    // A failure is not an answer to keep.
+    answer.catch(() => this.#memory.delete('edited'));
+    return answer;
   }
 
   issues(changes: Changes): IssueGroup[] {
-    return this.#last('issues', changes.fixes, () => {
+    return this.#last('issues', [changes.encoding, changes.fixes], () => {
       const { model } = this.fixed(changes);
       const { fixed: possible } = fixHunspell(model, FIXES);
       const groups = new Map<LintCode, IssueGroup>();
@@ -133,12 +156,12 @@ class Workshop {
   }
 
   language(changes: Changes, tag: string | undefined): LanguageSettings {
-    return this.#last('language', [changes.fixes, tag], () => languageOfDictionary(this.fixed(changes).model, tag));
+    return this.#last('language', [changes.encoding, changes.fixes, tag], () => languageOfDictionary(this.fixed(changes).model, tag));
   }
 
-  facts(changes: Changes, tag: string | undefined): DictionaryFacts {
+  async facts(changes: Changes, tag: string | undefined): Promise<DictionaryFacts> {
     const { model, fixed } = this.fixed(changes);
-    const { files, notes } = this.edited(changes);
+    const { files, notes } = await this.edited(changes);
     return {
       entries: model.entries.length,
       rules: model.affixes.reduce((sum, { rules }) => sum + rules.length, 0),
@@ -147,6 +170,7 @@ class Workshop {
       open: this.issues(changes),
       done: [...fixed].map(([code, places]) => ({ code, places })),
       notes,
+      readings: this.readings(changes),
       isChanged: { aff: !same(files.aff, this.files.aff), dic: !same(files.dic, this.files.dic) },
     };
   }
@@ -180,7 +204,7 @@ export function shopFor(id: number): Workshop {
 export async function effectOf(shop: Workshop, changes: Changes): Promise<{ tried: number; before: number; after: number }> {
   const words = sampleForms(shop.fixed(changes).model);
   const count = (files: Files) => askHunspell(files, (hunspell) => words.filter((word) => hunspell.check(word)).length);
-  return { tried: words.length, before: await count(shop.files), after: await count(shop.edited({ ...changes, add: [], remove: [] }).files) };
+  return { tried: words.length, before: await count(shop.files), after: await count((await shop.edited({ ...changes, add: [], remove: [] })).files) };
 }
 
 /** null when there are no words in the text. */
@@ -197,7 +221,7 @@ export async function auditFresh(
     before = { key, report: await audit(shop.files) };
   }
   await progress(1, 2);
-  const { files } = shop.edited(changes);
+  const { files } = await shop.edited(changes);
   const report = files === shop.files ? before.report : await audit(files);
   if (!report || !before.report) return null;
   const [then, now] = [before.report, report].map(({ unknown }) => new Set(unknown.map(({ word }) => word))) as [Set<string>, Set<string>];

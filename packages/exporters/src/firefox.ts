@@ -1,5 +1,6 @@
 import { isDraft, writeZip, type Project } from '@spellseed/core';
-import { dictionaryName, dictionaryTitle, fileName, languageName, numericVersion, oneLine, papers, safeTag } from './common.ts';
+import { dictionaryName, dictionaryTitle, fileName, languageName, numericVersion, papers, safeTag } from './common.ts';
+import { oneLine } from './text.ts';
 import type { PackageFile, PackageInput } from './types.ts';
 
 export interface XpiOptions {

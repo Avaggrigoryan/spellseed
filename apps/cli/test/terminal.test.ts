@@ -38,6 +38,7 @@ describe('quoted', () => {
 describe('harmless', () => {
   it('takes away what could steer a terminal', () => {
     expect(harmless('a\u001b]0;x\u0007b\nc')).toBe('a ]0;x b c');
+    expect(harmless('letter\u202etxt.exe\u2069')).toBe('letter txt.exe ');
   });
 });
 
@@ -49,6 +50,20 @@ describe('Terminal', () => {
     expect(written({}, {}, show)).toBe('x\n');
     expect(written({ isTTY: true }, { NO_COLOR: '1' }, show)).toBe('x\n');
     expect(written({ isTTY: true }, { TERM: 'dumb' }, show)).toBe('x\n');
+  });
+
+  it('lets nothing through that could steer the terminal, whoever forgot to look', () => {
+    const evil = 'a\u001b[2Jb\u001b]0;title\u0007c\u009b1Ad\re\u202ef';
+    for (const stream of [{ isTTY: true }, {}]) {
+      const out = written(stream, {}, (terminal) => {
+        terminal.line(evil);
+        terminal.text(evil);
+        terminal.table([[evil, evil]]);
+        terminal.heading(evil);
+      });
+      expect(out.replace(/\u001b\[(1|22)m/g, '')).not.toMatch(/(?!\n)[\p{Cc}\u202a-\u202e]/u);
+    }
+    expect(written({}, {}, (terminal) => terminal.line('a\u001b[1mb\nc'))).toBe('ab\nc\n');
   });
 
   it('takes a terminal that does not know its size for a usual one', () => {

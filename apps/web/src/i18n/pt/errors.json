@@ -1,0 +1,9 @@
+{
+  "notAProject": "Não é um arquivo de projeto do Spellseed. Esses terminam em .spellseed.",
+  "newerVersion": "Foi feito com uma versão mais nova do Spellseed. Recarregue esta página com conexão para obter essa versão.",
+  "damaged": "O arquivo está danificado ou incompleto. Se veio de outra pessoa, peça que ela envie de novo.",
+  "badContent": "Há algo nele que não pode ser lido: {detail}",
+  "gitConflict": "Duas versões do projeto foram unidas no git, e o conflito ainda está no arquivo: {detail}",
+  "tooBig": "O arquivo é maior do que qualquer um que o Spellseed faz, por isso não foi aberto.",
+  "other": "O programa disse: {detail}"
+}

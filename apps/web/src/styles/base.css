@@ -102,8 +102,11 @@
     outline: 3px solid var(--focus, var(--action));
     outline-offset: 3px;
   }
-  /* Headings get the focus when the screen changes. Readers hear them; nobody needs to see a box. */
-  :is(h1, h2, main):focus-visible {
+  /*
+   * Headings get the focus when the screen changes or a button goes away with its work. Readers hear them; nobody needs
+   * to see a box.
+   */
+  :is(h1, h2, h3, main, [data-focus-stop]):focus-visible {
     outline: none;
   }
 

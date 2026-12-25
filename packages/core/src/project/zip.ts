@@ -37,7 +37,7 @@ export const ZIP_LIMITS: Readonly<ZipLimits> = {
 };
 
 export interface ReadZipOptions extends Partial<ZipLimits> {
-  /** Unpack only these. Skipped files do not count towards the size limits. */
+  /** Unpack only these. Nothing about the others matters: neither their size nor what is wrong with their names. */
   filter?: (name: string) => boolean;
 }
 
@@ -201,9 +201,10 @@ export function readZip(bytes: Uint8Array, options: ReadZipOptions = {}): Map<st
     at = next;
 
     const isFolder = name.endsWith('/');
+    if (options.filter && !options.filter(name)) continue;
     const problem = nameProblem(isFolder ? name.slice(0, -1) : name);
     if (problem !== null) throw new ZipError('unsafe-name', `A file in this zip ${problem}: ${JSON.stringify(name)}.`);
-    if (isFolder || (options.filter && !options.filter(name))) continue;
+    if (isFolder) continue;
     if (files.has(name)) throw new ZipError('unsafe-name', `This zip holds ${JSON.stringify(name)} twice.`);
 
     if (flags & 1) throw new ZipError('unsupported', 'This zip file is locked with a password.');

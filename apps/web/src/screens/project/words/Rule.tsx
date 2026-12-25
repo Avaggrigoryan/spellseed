@@ -3,6 +3,7 @@ import type { Project, ReviewSettings } from '@spellseed/core';
 import { t, tx } from '../../../i18n/index.ts';
 import { overview, store } from '../../../state/index.ts';
 import { Button, Checkbox } from '../../../ui/index.ts';
+import { SeenTwice } from './SeenTwice.tsx';
 
 /** One occurrence is no evidence, so the rule starts at two. */
 const LEAST = 2;
@@ -34,6 +35,7 @@ export function Rule({ project, onShow }: { project: Project; onShow: () => void
               )}
             </p>
           )}
+          <SeenTwice project={project} onSet={set} />
         </>
       ) : (
         <p class="reading">{t('words.ruleOff')}</p>

@@ -55,6 +55,12 @@ describe('decisions and capitals', () => {
     expect(words(p, lex)).toEqual(['Leyla']);
   });
 
+  test('a refused word does not come back in when more text shows its small first letter', () => {
+    const lex = lexicon(['IsiZulu sihle . IsiZulu isiZulu']);
+    expect(lex.entries[0]!.word).toBe('isiZulu');
+    expect(states(project({ decisions: decide('no', 'IsiZulu') }), lex)).toMatchObject({ isizulu: 'no' });
+  });
+
   test('a refused word does not come back in through a lower-case twin', () => {
     const p = project({ decisions: decide('no', 'Teh') });
     expect(states(p, lexicon(['teh teh teh teh']))).toEqual({ teh: 'no' });

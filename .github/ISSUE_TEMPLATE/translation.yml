@@ -1,0 +1,27 @@
+name: Translate the app
+description: Offer a translation of the app, or correct one.
+body:
+  - type: markdown
+    attributes:
+      value: You do not need to know programming. The file docs/TRANSLATING.md explains how it works.
+  - type: input
+    id: language
+    attributes:
+      label: Which language?
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What would you like to do?
+      options:
+        - Begin a new translation
+        - Read a draft as a native speaker
+        - Correct single sentences
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: For corrections, the sentence as it is and as it should be. If you cannot work with files on GitHub, say so here.

@@ -1,4 +1,5 @@
 import { expect, expectNoSidewaysScroll, makeProject, openExample, test } from './support.ts';
+import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const places = ['Texts', 'Letters', 'Words', 'Endings', 'Try it', 'Take it home'];
 
@@ -185,4 +186,27 @@ test('says when a screen cannot be fetched', async ({ page, problems }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Licence and credits');
   // The refused file is the point of this test.
   problems.length = 0;
+});
+
+test('a dictionary opened as a project is led to where it can be opened', async ({ page }) => {
+  await page.goto('./');
+  const open = async (name: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Open a saved project' }).click();
+    await (await chooser).setFiles(archive(name, { 'yo.aff': YORUBA.aff, 'yo.dic': YORUBA.dic }));
+  };
+  await open('old.oxt');
+  const message = page.locator('.toast');
+  await expect(message).toContainText('“old.oxt” is a spelling dictionary, not a project. You can open it under “Repair a dictionary”.');
+  await message.getByRole('button', { name: 'Open it there' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Repair “old.oxt”');
+
+  // Changes that nobody has saved are not lost to a second one.
+  await page.getByRole('button', { name: /^Put right what is safe/ }).click();
+  await expect(page.locator('.repair-done').first()).toBeAttached();
+  await page.evaluate(() => (location.hash = '#/'));
+  await open('new.oxt');
+  await message.getByRole('button', { name: 'Open it there' }).click();
+  await expect(message).toContainText('“new.oxt” was not opened');
+  await expect(page.locator('.repair-done').first()).toBeAttached();
 });

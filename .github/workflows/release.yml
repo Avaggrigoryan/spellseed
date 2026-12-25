@@ -1,0 +1,121 @@
+# A tag such as v1.2.0 makes a draft of a release, with all files in it. A person looks at the draft and publishes it.
+# Started by hand under "Actions", it is a rehearsal: everything is built and tried, and nothing is released.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.fork
+    uses: ./.github/workflows/ci.yml
+
+  # Without caches, so that nothing an earlier run left behind gets into a release.
+  build:
+    if: github.event_name == 'workflow_dispatch' || !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Compare the tag with the versions in the files
+        if: github.ref_type == 'tag'
+        run: npm run check -- "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run build:programs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: programs
+          path: release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  try:
+    name: Try ${{ matrix.target }}
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: linux-x64
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+          - runner: windows-latest
+            target: windows-x64
+          - runner: windows-11-arm
+            target: windows-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: programs
+          path: release
+      - run: node scripts/try-program.mjs release/spellseed-*-"$TARGET".*
+
+  draft:
+    name: Draft of the release
+    needs: [test, build, try]
+    if: github.ref_type == 'tag' && github.event_name == 'push' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # makes the draft
+      id-token: write # says to the signing service who is asking
+      attestations: write # stores from which source code the files were made
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: programs
+          path: release
+      - name: Compare the files with their checksums
+        run: sha256sum --check --strict SHA256SUMS.txt
+        working-directory: release
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: release/SHA256SUMS.txt
+      - name: Make the draft
+        run: |
+          node scripts/release-notes.mjs > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Spellseed ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" release/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

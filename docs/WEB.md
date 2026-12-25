@@ -15,7 +15,7 @@ without brackets is one that translators cannot reach.
 
     apps/web/
       index.html                content policy, icons, preloaded fonts
-      build/                    two small Vite plugins: the service worker's file list, the order of the style layers
+      build/                    for Vite: the service worker's file list, the order of the style layers, the share translated
       scripts/                  make src/data and public/icons again (run by hand, results are committed)
       src/
         main.tsx, app.tsx       start, and which address shows which screen
@@ -107,6 +107,10 @@ A new screen outside a project needs three things: a name in `router.ts`, a case
 a component that renders `<PageHead />` and `<Main>`. `Main` takes the focus when the screen changes; every screen has one,
 with one `h1`.
 
+When a button goes away with what it did, `ui/keep-focus.ts` takes the keyboard to the nearest thing that is left: a
+line marked `data-focus-stop`, or the heading of that part. If you know a better place, set the focus there yourself.
+Otherwise there is nothing to do, but a test in `keyboard.spec.ts` is worth it.
+
 ## Add a text
 
 Texts are in `src/i18n/en/<place>.json`. Add it there and use it; a missing or unused key fails the tests and `tsc`.
@@ -127,6 +131,7 @@ Texts are in `src/i18n/en/<place>.json`. Add it there and use it; a missing or u
 
 Copy `en/` to a folder named after the language code, translate the values, and add a line to `i18n/languages.ts` with
 the name in the language itself and its direction. Leave `draft: true` until a native speaker has read it all in the app.
+While texts are missing, the language menu says how much is translated: "Français (18% translated)". The build counts it.
 Missing files or keys show in English. The tests compare placeholders and plural categories with the language's own rules.
 
 ## Add a component
@@ -172,6 +177,7 @@ Nothing has to be done when files are added. `npm run dev` runs without it.
 ## Settings
 
 `VITE_SOURCE_URL` at build time, for example `https://github.com/you/spellseed`, adds the links to the source code and the
-file format in the footer. Without it they are left out.
+file format in the footer, and the ways to the command line and to translating on the first page. Without it they are
+left out.
 
 Browsers: Firefox 125, Chrome and Edge 109, Safari 16.4 or newer. Firefox sets the limit with `Intl.Segmenter`.

@@ -24,6 +24,8 @@ export const LIMITS = {
   fileBytes: 100 * MEGABYTE,
   zipEntries: 10_000,
   /** Of the parts of a document that are read, once unpacked. */
-  unpackedBytes: 200 * MEGABYTE,
+  unpackedBytes: 100 * MEGABYTE,
+  /** One inside the other, as with a text box in a paragraph. */
+  openParagraphs: 200,
   words: 5_000_000,
 } as const;

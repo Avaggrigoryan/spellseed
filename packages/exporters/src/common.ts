@@ -1,5 +1,6 @@
 import { inHundred, isDraft, leadingScript, reportToJson, scriptCounts, type Project, type ReportCard } from '@spellseed/core';
 import { licenceOf, licenceText } from './licences.ts';
+import { oneLine, plainLines } from './text.ts';
 import type { PackageInput } from './types.ts';
 
 /** What every package has in common: names, version numbers and the plain-language papers inside. */
@@ -9,11 +10,6 @@ export function escapeXml(text: string): string {
     // XML 1.0 has no way at all to write most control characters or half a surrogate pair.
     .replace(/[^\t\n\r\u0020-\ud7ff\ue000-\ufffd\u{10000}-\u{10ffff}]/gu, '')
     .replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
-/** One line, whatever people typed. \p{Cs} is half a surrogate pair, left over when a program cut a text. */
-export function oneLine(text: string): string {
-  return text.replace(/[\s\p{Cc}\p{Cs}]+/gu, ' ').trim();
 }
 
 /** The language for people who may not know its own name: "Cymraeg (Welsh)". */
@@ -71,6 +67,11 @@ export const DRAFT_NOTICE = 'DRAFT. This dictionary is not finished. It will und
 
 export const NOT_WRONG = 'An underlined word is not a wrong word. It is a word that is not in the list yet.';
 
+/** The report card when it can be handed on. With too little text it holds figures, but any of them would be a guess. */
+export function reportToShare(report: ReportCard | null): ReportCard | null {
+  return report?.grade === 'not-enough-text' ? null : report;
+}
+
 /** The report card in sentences. */
 export function reportInWords(report: ReportCard | null): string[] {
   if (report === null) return ['It has not been measured how well this dictionary works, because there was no text to measure it with.'];
@@ -102,7 +103,7 @@ function readme(input: PackageInput, howTo: readonly string[]): string {
     `${dictionaryTitle(project)}\n${'='.repeat([...dictionaryTitle(project)].length)}\n` +
       `Language: ${languageName(project)}, ${project.language.tag}\nVersion ${oneLine(info.version)}, ${oneLine(date)}\n`,
     ...(isDraft(report) ? [`${DRAFT_NOTICE}\n`] : []),
-    ...(info.description.trim() === '' ? [] : [`${info.description.trim()}\n`]),
+    ...(plainLines(info.description) === '' ? [] : [`${plainLines(info.description)}\n`]),
     section('How to use it', howTo),
     section('How good it is', [...reportInWords(report), `It accepts ${compiled.stats.accepts} words.`, NOT_WRONG]),
     section('Who made it', [
@@ -126,13 +127,13 @@ function licenceFile({ project, date }: PackageInput): string {
   return `${head}This dictionary is released under this licence: ${licence.name}\n${licence.url === null ? '' : `${licence.url}\n`}${full === null ? '' : `\n${full}`}`;
 }
 
+/** Not in it: who gave permission and on what terms. That is a note for those who work on the project, with names and more. */
 function sourcesFile({ project }: PackageInput): string {
   const line = (name: string, value: string | undefined): string[] => (value?.trim() ? [`  ${name}: ${oneLine(value)}`] : []);
   const entries = project.sources.map((source) => [
     `- ${oneLine(source.title)}`,
     ...line('Author', source.author),
     ...line('Licence of the text', source.licence),
-    ...line('Permission', source.permission),
     `  Words: ${source.words}`,
   ].join('\n'));
   return [
@@ -146,10 +147,11 @@ function sourcesFile({ project }: PackageInput): string {
 
 /** The papers that go into every archive. */
 export function papers(input: PackageInput, howTo: readonly string[]): [string, string][] {
+  const report = reportToShare(input.report);
   return [
     ['README.txt', readme(input, howTo)],
     ['LICENSE.txt', licenceFile(input)],
     ['SOURCES.txt', sourcesFile(input)],
-    ...(input.report === null ? [] : [['report.json', reportToJson(input.report)] as [string, string]]),
+    ...(report === null ? [] : [['report.json', reportToJson(report)] as [string, string]]),
   ];
 }

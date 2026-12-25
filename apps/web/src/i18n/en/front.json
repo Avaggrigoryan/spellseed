@@ -59,11 +59,11 @@
   "stepHomeZip": "Hunspell files for other programs",
   "stepHomeKeyman": "Word list for Keyman keyboards",
 
-  "numbersTitle": "More than 7,000 languages are spoken today. <count>110</count> have a spell checker for Firefox.",
-  "numbersHunspell": "56 have a dictionary for Hunspell, the checker inside LibreOffice and many other programs.",
+  "numbersTitle": "More than 7,000 languages are spoken today. In May 2021, <count>110</count> had a spell checker for Firefox.",
+  "numbersHunspell": "56 had a dictionary for Hunspell, the checker inside LibreOffice and many other programs. Google’s keyboard for phones had a dictionary for 635.",
   "numbersPicture": "7,000 marks, one for each language. 110 are straight lines, all the others are red squiggles.",
-  "numbersCaption": "Each mark is one language. The straight ones have a spell checker for Firefox.",
-  "numbersSource": "Counts: SIL International, data on digital language support, 2022.",
+  "numbersCaption": "Each mark is one language. The straight ones had a spell checker for Firefox.",
+  "numbersSource": "<link>SIL International</link>, counted in May 2021, published in 2022.",
 
   "limitsTitle": "What it cannot do",
   "limitSpaces": "Languages written without spaces",
@@ -85,7 +85,7 @@
   "commandLine": "Use it from the command line",
   "commandLineBody": "For Linux and Windows, with the same results. <code>spellseed app</code> also opens this page without the internet.",
   "translate": "Translate this app",
-  "translateBody": "Its texts are plain files, a few hundred short sentences in all. Any language is welcome.",
+  "translateBody": "Its texts are plain files, about 1,300 short texts in all. Any language is welcome.",
 
   "footerAbout": "Licence and credits",
   "footerSource": "Source code",

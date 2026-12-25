@@ -105,7 +105,9 @@ for (const [script, pairs] of Object.entries(PAIRS)) {
  */
 const PALOCHKA_LANGUAGES = new Set(['abq', 'ady', 'agx', 'av', 'ce', 'dar', 'inh', 'kbd', 'lbe', 'lez', 'rut', 'tab', 'tkr']);
 export const PALOCHKA = 'Ӏ';
-const PALOCHKA_STAND_INS = 'IilІі';
+/** Its small form came late to Unicode, and hardly any font shows a difference. Texts have both for the same letter. */
+export const SMALL_PALOCHKA = '\u04cf';
+export const PALOCHKA_STAND_INS = 'IilІі';
 
 export function usesPalochka(tag: string): boolean {
   return PALOCHKA_LANGUAGES.has(tag.split('-')[0]!.toLowerCase());

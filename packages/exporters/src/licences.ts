@@ -1,3 +1,5 @@
+import { oneLine } from './text.ts';
+
 /** Licences people are likely to choose for a word list. Anything else is quoted as it was written. */
 const KNOWN: Record<string, { name: string; url: string }> = {
   'CC0-1.0': { name: 'Creative Commons Zero 1.0 (no rights reserved)', url: 'https://creativecommons.org/publicdomain/zero/1.0/' },
@@ -20,7 +22,7 @@ export interface Licence {
 }
 
 export function licenceOf(text: string): Licence {
-  const id = text.trim();
+  const id = oneLine(text);
   return Object.hasOwn(KNOWN, id) ? KNOWN[id]! : { name: id, url: null };
 }
 

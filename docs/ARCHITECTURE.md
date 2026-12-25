@@ -23,7 +23,7 @@ The contract between packages is `packages/core/src/types.ts`.
 1. **Nothing leaves the device.** No telemetry, no fonts or scripts from elsewhere, no fetch except the app's own files.
 2. **Same input, same bytes.** No clock, no random numbers, no locale-dependent sorting in `core` and `exporters`. Sort words by code point (`compareWords`). Randomness comes from a seeded generator. Dates are passed in.
 3. **Honest wording.** The tool never says a word is wrong. It says it is not in the list. A draft says it is a draft, inside every package.
-4. **Untrusted files.** Zip size, entry count and expansion caps; no XML entities or external references; file names from outside are never used as paths; every value put into HTML or XML is escaped; cells in CSV/TSV that start with `= + - @` are defused.
+4. **Untrusted files.** Zip size, entry count and expansion caps (a document may unpack to 100 MB, and to 200 times its packed size); a limit on paragraphs inside of paragraphs; control characters are taken out where the command line writes to the terminal; no XML entities or external references; file names from outside are never used as paths; every value put into HTML or XML is escaped; cells in CSV/TSV that start with `= + - @` are defused.
 5. **Real Hunspell is the judge.** If our checker and Hunspell disagree about a word on a dictionary we wrote, that is a bug in us.
 
 ## Text and words (`core/text`)
@@ -67,7 +67,7 @@ Hunspell then accepts `word`, `Word`, `WORD` for a lower-case entry, and `Word`,
 `compileDictionary(project, lexicon, states)` → `CompiledDictionary`.
 Accepted words are **exactly**: included words; for each enabled pattern, every `yes` member and its forms minus `except`; irregular forms the user typed in. Nothing else, apart from Hunspell's own handling of capitals, numbers and hyphens.
 
-- `SET UTF-8`, `LANG` for turkic casing, `FLAG num`, `TRY` (letters by frequency), `WORDCHARS`, `IGNORE`, `BREAK` always written out, `NOSUGGEST 60001`, `FORBIDDENWORD 60002` (refused words that Hunspell would otherwise accept), `SUBSTANDARD 60003` (capitalised spellings that Hunspell cannot derive), `MAP` for letters that share a base letter (`eéẹ`), `REP` for corrections the user gave, `ICONV` for apostrophe variants and for decomposed or misordered accents, `MAXNGRAMSUGS`, `MAXDIFF`.
+- `SET UTF-8`, `LANG` for turkic casing, `FLAG num`, `TRY` (letters by frequency), `WORDCHARS`, `IGNORE`, `BREAK` always written out: the hyphen and every other sign that ends a word in this project, so that Hunspell cuts a text where we do, `NOSUGGEST 60001`, `FORBIDDENWORD 60002` (refused words that Hunspell would otherwise accept), `SUBSTANDARD 60003` (capitalised spellings that Hunspell cannot derive), `MAP` for letters that share a base letter (`eéẹ`), `REP` for corrections the user gave, `ICONV` for apostrophe variants, for decomposed or misordered accents, and in languages with the palochka for its small form (words are written with U+04C0) and for the letters people type in its place, `MAXNGRAMSUGS`, `MAXDIFF`.
 - Each pattern becomes one `SFX` flag for its suffix-only forms and one `PFX` flag for its prefix-only forms, cross product off. If the forms with both a prefix and a suffix are exactly every combination of the pattern's prefixes and suffixes, cross product is on instead. Otherwise those forms are written out as words. Members with exceptions are written out as words.
 - `strip` is protected by a condition that spells out the stripped letters.
 - Two patterns may meet in one word; make sure that a prefix flag of one and a suffix flag of the other cannot combine into forms nobody confirmed (keep cross product off, or write out).
@@ -75,7 +75,7 @@ Accepted words are **exactly**: included words; for each enabled pattern, every 
 - More than 60,000 patterns or forms beyond 5 million: refuse with a clear error.
 
 `expandDictionary(aff, dic, limit)` → all accepted base forms, for tests and the word-list export.
-`parseHunspell(affBytes, dicBytes)` → loss-free model for repair: every line kept, encoding from `SET` (legacy 8-bit encodings through `TextDecoder`), flags understood for `FLAG` char/long/num/UTF-8. `lintHunspell(model)` → `{ severity, code, line, file, text }[]`: wrong count, duplicate entries, undefined flags, rules that can never apply, unsorted `SFX`/`PFX` counts, byte-order mark, entries not in NFC, letters missing from `TRY`, mixed scripts. `editHunspell(model, { add, remove })` → new files with all untouched lines byte-identical; `remove` of a word made by an affix rule writes a `FORBIDDENWORD` entry and says so.
+`parseHunspell(affBytes, dicBytes)` → loss-free model for repair: every line kept, encoding from `SET` (legacy 8-bit encodings through `TextDecoder`), flags understood for `FLAG` char/long/num/UTF-8. `lintHunspell(model)` → `{ severity, code, line, file, text }[]`: wrong count, duplicate entries, undefined flags, rules that can never apply, unsorted `SFX`/`PFX` counts, byte-order mark, entries not in NFC, letters missing from `TRY`, mixed scripts. `editHunspell(model, { add, remove })` → new files with all untouched lines byte-identical; `remove` of a word made by an affix rule writes a `FORBIDDENWORD` entry and says so. For files without `SET` that are not UTF-8, `encodingReadings(model)` gives some of the words in every encoding Hunspell knows, and `declareEncoding(model, encoding)` adds the line for the one somebody recognised. Our reading of a foreign dictionary can be wrong, so `editAndCheck` asks Hunspell itself about every word afterwards: one that is still accepted gets a `FORBIDDENWORD` entry, and if that does not help either, it is reported as `still-accepted` and not as removed. A letter that the encoding of the dictionary does not have is reported and not written.
 
 ## Measuring (`core/measure`)
 `measure(project, lexicon, states, opts)` → `ReportCard | null` (null when there is no running text).
@@ -98,7 +98,7 @@ Grades: `not-enough-text` below 5,000 running words; `strong` running ≥ 97 % a
     report.json             last report card
 
 Sorted by code point, `\n` line ends, JSON with 2-space indent and fixed key order, so that git shows real changes only. TSV fields escape `\t`, `\n`, `\\`. Unknown JSON keys survive a load and save. Newer major versions are refused with a clear message.
-`mergeProjects(a, b, base?)` → `{ project, conflicts }`. With a common ancestor it is a three-way merge. Without conflicts the order of a and b does not matter. A decision beats "later". yes against no is a conflict and is left as `later` with a note until someone settles it.
+`mergeProjects(a, b, base?)` → `{ project, conflicts }`. With a common ancestor it is a three-way merge. Without conflicts the order of a and b does not matter. A decision beats "later". yes against no is a conflict and is left as `later` with a note until someone settles it. While it is open, the answer of a third copy joins the side it agrees with and does not settle it.
 
 ## Example language (`core/example`)
 `exampleProject()` returns a ready project in **Talori**, an invented language, clearly labelled as invented. `makeLanguage(seed)` gives text plus the full truth: lexicon, endings with vowel harmony, one prefix, planted mistakes (typos, look-alike letters, mixed apostrophes, a repeated page header, an English passage). About 9,000 running words over 6 sources, natural-looking sentences. Tests use the truth to check the learner exactly.
@@ -122,7 +122,7 @@ All take `{ project, compiled, report, date }` and return `{ name, mime, bytes }
     spellseed merge [<base>] <ours> <theirs> [--out] [--path <file>]
     spellseed settle <folder> [<answers...>] [--all a|b|keep] [--by <name>]   what two merged copies disagree about
     spellseed example <folder>
-Every command takes `--json`. Exit codes: 0 fine, 1 problem found (lint errors, merge conflicts, grade below `--min-grade`), 2 wrong usage, 3 unexpected error. A folder and a `.spellseed` file both work wherever a project is expected.
+Commands that change a project folder hold `.spellseed-lock` in it while they save, and save nothing when the project has changed since they read it (exit code 3). Every command takes `--json`. Exit codes: 0 fine, 1 problem found (lint errors, merge conflicts, grade below `--min-grade`), 2 wrong usage, 3 unexpected error. A folder and a `.spellseed` file both work wherever a project is expected.
 
 ## Web app
 See `docs/DESIGN.md`.

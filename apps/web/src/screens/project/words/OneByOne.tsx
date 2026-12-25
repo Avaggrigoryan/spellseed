@@ -37,6 +37,7 @@ export function OneByOne({ project }: { project: Project }) {
   /** The project after our own answer. Any other new decisions come from undo and the like. */
   const ours = useRef(project);
   const known = useRef(project);
+  const ask = useRef<HTMLElement>(null);
 
   useSignalEffect(() => {
     const answer = next.value.value;
@@ -113,16 +114,26 @@ export function OneByOne({ project }: { project: Project }) {
       similar.value = null;
     });
 
+  /** A key answers only about a word that can be seen. When it cannot, the key brings it into view instead. */
+  const onSight = (act: () => void) => () => {
+    const element = ask.current!;
+    if (isInView(element.querySelector('.ask-word')!)) return act();
+    element.scrollIntoView({ block: 'nearest' });
+    // Larger than the window: then the word comes first.
+    if (!isInView(element.querySelector('.ask-word')!)) element.scrollIntoView({ block: 'start' });
+    announce(t('words.nowInView'));
+  };
+
   const forward = () => card && move(() => review.next());
   const back = () => move(() => review.back());
   const isRtl = direction.value === 'rtl';
   useKeys(
     card
       ? {
-          y: () => answer({ verdict: 'yes', word: card.word }),
-          n: () => answer({ verdict: 'no', word: card.word }),
-          l: () => answer({ verdict: 'later', word: card.word }),
-          e: () => (writing.value = true),
+          y: onSight(() => answer({ verdict: 'yes', word: card.word })),
+          n: onSight(() => answer({ verdict: 'no', word: card.word })),
+          l: onSight(() => answer({ verdict: 'later', word: card.word })),
+          e: onSight(() => (writing.value = true)),
           u: undo,
           [isRtl ? 'ArrowRight' : 'ArrowLeft']: back,
           [isRtl ? 'ArrowLeft' : 'ArrowRight']: forward,
@@ -135,16 +146,20 @@ export function OneByOne({ project }: { project: Project }) {
   }
   if (!counts) return <Progress label={t('words.reading')} />;
 
+  const effect = <Effect counts={counts} which={review.which.value} onStart={(which) => review.start(which)} />;
+  // What the answers are good for can wait below the question: on a small screen the word itself has to be in view.
+  const isBelow = card !== undefined && review.which.value === 'open';
+
   return (
     <div class="one-by-one">
       <p class="visually-hidden" role="status">
         {last.value && <Said project={project} answer={last.value} />}{' '}
         {card && tx('words.nowAsked', { word: <Theirs project={project}>{card.word}</Theirs>, count: card.count })}
       </p>
-      <Effect counts={counts} which={review.which.value} onStart={(which) => review.start(which)} />
+      {!isBelow && effect}
       {card ? (
         <>
-          <section class="ask-frame" aria-labelledby="ask-title">
+          <section class="ask-frame" ref={ask} aria-labelledby="ask-title">
             <h2 id="ask-title">{t('words.ask')}</h2>
             <Ask
               project={project}
@@ -164,6 +179,7 @@ export function OneByOne({ project }: { project: Project }) {
           {similar.value && (
             <SimilarWords project={project} similar={similar.value} onAnswer={answerSimilar} onClose={() => (similar.value = null)} />
           )}
+          {isBelow && effect}
           <WordFacts project={project} card={card} />
           <div class="row word-moves">
             <Button kind="quiet" disabled={!review.canGoBack.value} onClick={back}>{t('words.previous')}</Button>
@@ -184,6 +200,12 @@ export function OneByOne({ project }: { project: Project }) {
       )}
     </div>
   );
+}
+
+/** Read before it is painted too: a word that takes more than the window counts when its beginning is there. */
+function isInView(element: Element): boolean {
+  const { top, bottom, height } = element.getBoundingClientRect();
+  return top >= 0 && (bottom <= innerHeight || (height > innerHeight && top < innerHeight));
 }
 
 function Theirs({ project, children }: { project: Project; children: string }) {

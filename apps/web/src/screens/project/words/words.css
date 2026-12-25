@@ -1,5 +1,13 @@
 @layer screens {
+  .words-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+  }
   .ways {
+    gap: var(--space-3);
     scroll-margin-block-start: var(--space-4);
   }
   .one-by-one {
@@ -103,6 +111,13 @@
     }
   }
 
+  /* On a small screen, or a large one at 400 %, there is no room for them. The list of keys below still has them. */
+  @media (max-width: 26rem) {
+    .ask-answers kbd {
+      display: none;
+    }
+  }
+
   .ask-last {
     display: flex;
     flex-wrap: wrap;
@@ -184,6 +199,20 @@
   }
   .rule .choice {
     max-inline-size: var(--reading);
+  }
+
+  .seen-twice {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--space-2);
+    margin-block: var(--space-3);
+  }
+  .seen-twice h3 {
+    font-size: var(--text-body);
+  }
+  .seen-twice-list {
+    margin-block-start: var(--space-3);
   }
 
   .finished {
@@ -329,10 +358,13 @@
       display: grid;
       grid-area: 1 / 2 / 3 / 4;
       align-content: start;
+      /* Room for the count, which stands on the side of the interface, whichever way the word runs. */
+      padding-inline-end: 4.5rem;
     }
     .word-row-word .user-text {
+      justify-self: start;
+      max-inline-size: 100%;
       overflow: hidden;
-      padding-inline-end: 4.5rem;
       line-height: 1.4;
       text-overflow: ellipsis;
     }

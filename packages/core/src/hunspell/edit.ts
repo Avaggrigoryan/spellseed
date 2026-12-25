@@ -17,6 +17,7 @@ export type EditCode =
   | 'forms-kept'
   | 'already-forbidden'
   | 'is-a-capital'
+  | 'still-accepted'
   | 'not-found';
 
 /** What was done about one word, for the person who asked for it. */
@@ -37,8 +38,46 @@ export interface EditedDictionary {
  * Adds and removes words in a dictionary that others maintain. Every line that need not change keeps its bytes, so
  * that the maintainers see a small difference.
  */
-export function editHunspell(model: HunspellModel, { add = [], remove = [] }: { add?: readonly string[]; remove?: readonly string[] }): EditedDictionary {
-  const editor = new Editor(model);
+export function editHunspell(model: HunspellModel, change: DictionaryChange): EditedDictionary {
+  return edit(model, change, new Set());
+}
+
+export interface DictionaryChange {
+  add?: readonly string[];
+  remove?: readonly string[];
+}
+
+/** These notes do not claim that a word is refused now. */
+const NO_PROMISE: ReadonlySet<EditCode> = new Set(['is-a-capital', 'not-writable', 'not-in-encoding']);
+
+/**
+ * The same, with Hunspell as the judge of what was removed: its rules are too many to foresee every way in which it can
+ * still make a word. `accepted` says which of the words a dictionary accepts.
+ */
+export async function editAndCheck(
+  model: HunspellModel,
+  change: DictionaryChange,
+  accepted: (files: EditedDictionary, words: string[]) => Promise<string[]>,
+): Promise<EditedDictionary> {
+  const first = editHunspell(model, change);
+  const kept = (change.add ?? []).length === 0 ? new Set<string>() : distinct(change.add!);
+  const leftIn = async (edited: EditedDictionary) => {
+    const words = edited.notes.filter(({ word, code }) => !NO_PROMISE.has(code) && !kept.has(word)).map(({ word }) => word);
+    return new Set(words.length === 0 ? [] : await accepted(edited, words));
+  };
+  const missed = await leftIn(first);
+  if (missed.size === 0) return first;
+  const second = edit(model, change, missed);
+  const left = await leftIn(second);
+  const notes = second.notes.map((note): EditNote => (left.has(note.word)
+    ? { ...note, code: 'still-accepted', text: `"${note.word}" is still accepted by Hunspell, and no line in the list can change that.` }
+    : note));
+  return { ...second, notes };
+}
+
+/** `refuse`: words that get a refusal of their own, whatever the rules seem to say. */
+function edit(model: HunspellModel, { add = [], remove = [] }: DictionaryChange, refuse: ReadonlySet<string>): EditedDictionary {
+  const editor = new Editor(model, refuse);
   const wanted = distinct(add);
   for (const word of distinct(remove)) if (!wanted.has(word)) editor.remove(word);
   for (const word of wanted) editor.add(word);
@@ -49,6 +88,7 @@ const distinct = (words: readonly string[]) => new Set(words.map((word) => word.
 
 class Editor {
   readonly #model: HunspellModel;
+  readonly #refuse: ReadonlySet<string>;
   readonly #affixing: Affixing;
   readonly #encode: (text: string) => Uint8Array | null;
   readonly #aff: FileEdit;
@@ -61,8 +101,9 @@ class Editor {
   #forbidden: { flag: string | undefined; suffix?: string };
   #countChange = 0;
 
-  constructor(model: HunspellModel) {
+  constructor(model: HunspellModel, refuse: ReadonlySet<string>) {
     this.#model = model;
+    this.#refuse = refuse;
     this.#affixing = new Affixing(model);
     this.#encode = encoderFor(model.encoding);
     this.#aff = new FileEdit(model.aff);
@@ -95,7 +136,7 @@ class Editor {
     }
     const origin = this.#affixing.originOf(word);
     const hasForms = entries.some((entry) => this.#affixing.hasForms(entry));
-    const isElsewhere = origin !== undefined || hasForms || this.#mayBeCompound(word);
+    const isElsewhere = origin !== undefined || hasForms || this.#mayBeCompound(word) || this.#refuse.has(word);
     if (!isElsewhere) {
       for (const { line } of entries) this.#drop(line);
       const small = this.#acceptedInSmallLetters(word);
@@ -151,7 +192,9 @@ class Editor {
   #mayBeCompound(word: string): boolean {
     const { settings, tables } = this.#model;
     const compounds = ['COMPOUNDFLAG', 'COMPOUNDBEGIN'].some((name) => settings.has(name)) || tables.has('COMPOUNDRULE');
-    return compounds || (/.-./u.test(word) && tables.get('BREAK')?.declared !== 0);
+    // Without such a table Hunspell breaks words at hyphens, also at the first and the last letter.
+    const breaks = tables.get('BREAK')?.rows.map(({ fields }) => (fields[0] ?? '').replace(/^\^|\$$/g, '')) ?? ['-'];
+    return compounds || breaks.some((sign) => sign !== '' && word.includes(sign));
   }
 
   #isWritable(word: string): boolean {

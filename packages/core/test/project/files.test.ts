@@ -195,7 +195,10 @@ describe('a project that is saved and opened again', () => {
     files.set('patterns/plural.json', files.get('patterns/plural.json')!.replace('{', '{ "colour": "blue",'));
     files.set('words.tsv', 'word\tregion\tverdict\nev\tcoast\tyes\n');
 
+    files.set('patterns/plural.tsv', 'word\tdialect\tverdict\nev\tcoast\tyes\ngül\t\tno\n');
+
     const again = projectToFiles(structuredClone(projectFromFiles(files)));
+    expect(again.get('patterns/plural.tsv')).toBe('word\tverdict\texcept\tvia\tdialect\nev\tyes\t\t\tcoast\ngül\tno\n');
     const saved = JSON.parse(again.get('spellseed.json')!);
     expect(saved).toEqual(main);
     expect(Object.keys(saved)).toEqual(['format', 'version', 'language', 'info', 'clean', 'review', 'sources', 'alpha', 'zeta']);

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, type Project } from '@spellseed/core';
-import { EXAMPLE, expect, goToPlace, openExample, openProject, test } from './support.ts';
+import { EXAMPLE, expect, goToPlace, openExample, openProject, switchLanguage, test } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 
@@ -244,6 +244,9 @@ test('keeps who decided when somebody gives a name', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByText('Your answers are saved with the name Adé.')).toBeVisible();
   const first = await nextWord(page);
+  // The name stands far below the word: the first press brings the word back into view.
+  await page.keyboard.press('y');
+  await expect(word(page)).toBeInViewport();
   await page.keyboard.press('y');
   await nextWord(page, first);
   await page.keyboard.press('ArrowLeft');
@@ -293,4 +296,113 @@ test('comes to an end, and says what is next', async ({ page }) => {
   await expect(page.getByText('That is not the whole language')).toBeVisible();
   await page.locator('.finished').getByRole('link', { name: 'Endings' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Endings');
+});
+
+/** Seen as somebody sees it who has just come to the place and has not scrolled. */
+for (const [width, height] of [[1366, 650], [1280, 660], [360, 640]] as const) {
+  test(`the word and its answers are in view at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openProject(page, projectWith('Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba.'));
+    await expect(word(page)).toBeInViewport({ ratio: 1 });
+    await expect(answer(page, 'Yes')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+    await openExample(page);
+    await expect(word(page)).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('a key does not answer about a word that is out of sight', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 660 });
+  await openExample(page);
+  const first = await nextWord(page);
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await expect(word(page)).not.toBeInViewport();
+  await page.keyboard.press('y');
+  await expect(word(page)).toBeInViewport({ ratio: 1 });
+  await expect(word(page)).toHaveText(first);
+  await page.keyboard.press('y');
+  await nextWord(page, first);
+  await expect(news(page)).toContainText(`“${first}” is in the list now.`);
+});
+
+/** What is really drawn of a text, and not the box around it. */
+const drawn = (page: Page, selector: string) =>
+  page.locator(selector).evaluateAll((elements) =>
+    elements.map((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { left, right, top, bottom } = range.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return { left: Math.max(left, box.left), right: Math.min(right, box.right), top, bottom };
+    }),
+  );
+
+const UYGHUR = { ...defaultLanguage('ug'), name: 'ئۇيغۇرچە', englishName: 'Uyghur' };
+for (const [name, language, text, tag] of [
+  ['a right-to-left language in English', UYGHUR, 'ھەممە ئادەم زاتىدىنلا ئەركىن ئىززەت ھوقۇقتا باپباراۋەر مەسئۇلىيەتچانلىقىمىزدىنمىكىن', 'en'],
+  ['a left-to-right language in Arabic', YORUBA, 'Gbogbo ènìyàn ni a bí ní òmìnira ẹ̀rí-ọkàn-àti-làákàyè-gbogbo-wa', 'ar'],
+] as const) {
+  test(`the count stands beside the word and not on it: ${name}`, async ({ page }) => {
+    await openProject(page, { ...createProject(language, { title: 'x' }), sources: [newSource({ title: 'x', text }, language)] });
+    await page.setViewportSize({ width: 360, height: 700 });
+    if (tag !== 'en') await switchLanguage(page, tag);
+    await page.locator('.ways button').last().click();
+    for (const width of [320, 360, 412, 600]) {
+      await page.setViewportSize({ width, height: 700 });
+      const words = await drawn(page, '.word-row-word .user-text');
+      const counts = await drawn(page, '.word-row-count');
+      expect(words.length).toBeGreaterThan(5);
+      expect(counts).toHaveLength(words.length);
+      for (const [index, one] of words.entries()) {
+        const other = counts[index]!;
+        const isApart = one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top;
+        expect(isApart, `row ${index} at ${width}: ${JSON.stringify([one, other])}`).toBe(true);
+      }
+    }
+  });
+}
+
+test('the answers fit into their buttons at 400% zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openExample(page);
+  for (const tag of ['en', 'fr', 'es', 'pt', 'ar']) {
+    await switchLanguage(page, tag);
+    const sticksOut = await page.locator('.ask-answers button').evaluateAll((buttons) => buttons.filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth).map(({ textContent }) => textContent));
+    expect(sticksOut, tag).toEqual([]);
+  }
+});
+
+test.describe('words seen twice', () => {
+  const offer = (page: Page) => page.locator('.seen-twice');
+
+  test('are offered with what that brings and costs, and go in as one step', async ({ page }) => {
+    await openProject(page, projectWith('ilé ilé ilé ọmọ ọmọ ọja ọja bàtà'));
+    await expect(offer(page)).toContainText('Were your texts written with care?');
+    await expect(offer(page)).toContainText('That is 2 more words.');
+    await expect(offer(page)).toContainText('Leave it at three if the texts were read from paper by a machine.');
+    await offer(page).getByRole('button', { name: 'Show these 2 words' }).click();
+    const dialog = page.getByRole('dialog', { name: '2 words seen twice' });
+    await expect(dialog.locator('.user-text')).toHaveCount(2);
+    await dialog.getByRole('button', { name: 'Accept words seen twice' }).click();
+    const number = page.getByRole('spinbutton', { name: 'Accept words without asking from this many occurrences' });
+    await expect(number).toHaveValue('2');
+    await expect(offer(page)).toHaveCount(0);
+    await expect(page.locator('.rule')).toContainText('3 words got in this way.');
+    await page.keyboard.press('Control+z');
+    await expect(number).toHaveValue('3');
+    await expect(offer(page)).toContainText('That is 2 more words.');
+  });
+
+  test('are not offered for a long text, where three is safer', async ({ page }) => {
+    const project = projectWith(`${'ilé wa dára '.repeat(33_400)} ọmọ ọmọ`);
+    await openProject(page, project);
+    await expect(page.locator('.rule')).toContainText('3 words got in this way.');
+    await expect(offer(page)).toHaveCount(0);
+    const number = page.getByRole('spinbutton', { name: 'Accept words without asking from this many occurrences' });
+    await number.fill('2');
+    await number.press('Enter');
+    await expect(offer(page)).toContainText('Your texts have more than 100,000 words now. From there on three is safer');
+    await offer(page).getByRole('button', { name: 'Ask about words seen twice' }).click();
+    await expect(number).toHaveValue('3');
+  });
 });

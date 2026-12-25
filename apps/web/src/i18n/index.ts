@@ -4,7 +4,7 @@ import { en } from './en/index.ts';
 import { isolate, partsOf, pickForm, type Message, type Part } from './format.ts';
 import { languages, matchLanguage, type InterfaceLanguage } from './languages.ts';
 
-export { languages } from './languages.ts';
+export { languages, translated } from './languages.ts';
 
 /** Texts of one interface language: file name → key → message. */
 export type Messages = Record<string, Record<string, Message>>;

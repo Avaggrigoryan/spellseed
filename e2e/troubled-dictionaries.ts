@@ -29,6 +29,12 @@ export const UYGHUR = {
   dic: utf8('بالا/é\nئادەم\nمەكتەپ/é\n'),
 };
 
+/** Czech, "kůň" and "čeština" in ISO 8859-2, and no line that says so. */
+export const CZECH = {
+  aff: utf8('TRY aeiou\n'),
+  dic: Buffer.from([0x32, 0x0a, 0x6b, 0xf9, 0xf2, 0x0a, 0xe8, 0x65, 0xb9, 0x74, 0x69, 0x6e, 0x61, 0x0a]),
+};
+
 export const YORUBA_TEXT = 'Ọmọ náà lọ sí ilé ìwé. Ọmọbìnrin náà gbà á. Ọmọdé kan wá sí ilé.';
 
 type Upload = { name: string; mimeType: string; buffer: Buffer };
@@ -82,4 +88,12 @@ export async function everyRepair(page: Page, visit: (state: string) => Promise<
   await page.locator('.repair-head .button-quiet').last().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await visit('leaving it');
+  await page.locator('dialog[open] .dialog-actions button').first().click();
+  await openDictionary(page, loose('cs', CZECH));
+  await visit('Czech, in an encoding it does not name');
+  await page.locator('.repair-what .row .button').last().click();
+  await expect(page.locator('.encoding-sample').first()).toBeVisible();
+  await visit('Czech, in every encoding');
+  await page.locator('.encoding-samples + div button').click();
+  await visit('Czech, in none of them');
 }

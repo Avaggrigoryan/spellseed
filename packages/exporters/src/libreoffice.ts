@@ -1,9 +1,10 @@
 import { isDraft, writeZip, type Project } from '@spellseed/core';
 import {
-  dictionaryName, dictionaryTitle, DRAFT_NOTICE, escapeXml, fileName, languageName, NOT_WRONG, numericVersion, oneLine, papers,
+  dictionaryName, dictionaryTitle, DRAFT_NOTICE, escapeXml, fileName, languageName, NOT_WRONG, numericVersion, papers,
   reportInWords, safeTag, scriptOfDictionary,
 } from './common.ts';
 import { libreOfficeLanguage, type LibreOfficeLanguage, type LibreOfficeMenu } from './libreoffice-languages.ts';
+import { oneLine } from './text.ts';
 import type { PackageFile, PackageInput } from './types.ts';
 
 /**

@@ -28,6 +28,8 @@ describe('a file becomes a text', () => {
     expect(problem('letter.doc', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]))).toBe('old-document');
     expect(problem('letter.rtf', '{\\rtf1 abc}')).toBe('old-document');
     expect(problem('yo.dic', '2\nọmọ\nilé\n')).toBe('word-list');
+    expect(problem('dict-yo.oxt', new Uint8Array([0x50, 0x4b, 3, 4]))).toBe('dictionary');
+    expect(problem('yo.XPI', new Uint8Array([0x50, 0x4b, 3, 4]))).toBe('dictionary');
     expect(problem('mine.spellseed', packProject(project))).toBe('project');
     expect(problem('photo.jpg', new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70]))).toBe('unknown-kind');
     expect(problem('numbers.txt', '1 2 3 4\n')).toBe('no-letters');
@@ -62,6 +64,12 @@ describe('a file becomes a list of words', () => {
     expect(read('list.txt', 'ọmọ\nIlé\nìwé\nọmọ\nnew york\n--\nintel·ligent\n')).toEqual({
       title: 'list', words: ['ọmọ', 'ìwé'], decided: 1, inTexts: 1, skipped: 2, unfit: { count: 1, examples: ['intel·ligent'] }, isDictionary: false,
     });
+  });
+
+  it('asks again about small letters when only the capital was accepted', () => {
+    const other = { ...start, decisions: new Map([['Ọmọ', yes('Ọmọ')], ['ìwé', yes('ìwé')], ['Ilé', no('Ilé')]]) };
+    const list = readList(other, () => false, { name: 'a.txt', bytes: bytes('ọmọ\nÌwé\nilé\nỌMỌ\n'), encoding: undefined });
+    expect(list).toMatchObject({ words: ['ọmọ'], decided: 3 });
   });
 
   it('writes the words as the project does', () => {

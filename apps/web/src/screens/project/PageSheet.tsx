@@ -12,6 +12,9 @@ import './page-sheet.css';
 /** Long enough to see the squiggle let go before the page is turned. */
 const TURN_AFTER = 1100;
 
+/** False for what is folded away. Safari has checkVisibility only since 17.4. */
+const isShown = (element: HTMLElement): boolean => element.checkVisibility?.() ?? element.getClientRects().length > 0;
+
 /**
  * A page of the user's own text with a squiggle under every word the dictionary does not know. It follows
  * the project, so each accepted word and each taught ending shows here at once, and it follows the word that
@@ -36,7 +39,7 @@ export function PageSheet() {
     if (!wanted || isThere) return;
     const timer = setTimeout(() => {
       // Folded away, the page stays as it is: its count should only ever go down.
-      if (body.current!.checkVisibility()) word.value = wanted;
+      if (isShown(body.current!)) word.value = wanted;
     }, TURN_AFTER);
     return () => clearTimeout(timer);
   }, [wanted, isThere]);
@@ -44,7 +47,7 @@ export function PageSheet() {
   useEffect(() => {
     const box = body.current!;
     const mark = box.querySelector<HTMLElement>('[data-here]');
-    if (!mark || !box.checkVisibility()) return;
+    if (!mark || !isShown(box)) return;
     const [inner, outer] = [mark.getBoundingClientRect(), box.getBoundingClientRect()];
     if (inner.top < outer.top || inner.bottom > outer.bottom) box.scrollBy({ top: inner.top - outer.top - outer.height / 3 });
   }, [wanted, isThere, current?.source]);

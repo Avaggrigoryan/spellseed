@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
 import { readZip } from '@spellseed/core';
 import { expect, switchLanguage, test } from './support.ts';
-import { archive, chooseDictionary, loose, openDictionary, UYGHUR, YORUBA, YORUBA_TEXT } from './troubled-dictionaries.ts';
+import { archive, chooseDictionary, CZECH, loose, openDictionary, UYGHUR, YORUBA, YORUBA_TEXT } from './troubled-dictionaries.ts';
 
 const main = (page: Page) => page.getByRole('main');
 const box = (page: Page) => page.getByRole('textbox', { name: 'A text to try the dictionary on' });
@@ -178,4 +178,21 @@ test('says that numbers mean little for a language written without spaces', asyn
   await page.reload();
   await openDictionary(page, loose('th', { aff: Buffer.from('SET UTF-8\n'), dic: Buffer.from('2\nบ้าน\nน้ำ\n') }));
   await expect(note).toBeVisible();
+});
+
+test('a dictionary that does not name its encoding is asked about, and somebody who can read it answers', async ({ page }) => {
+  await openDictionary(page, loose('cs', CZECH));
+  await expect(main(page)).toContainText('Are these words written correctly?');
+  await expect(main(page)).toContainText('kùò');
+  await page.getByRole('button', { name: 'No, their letters are wrong' }).click();
+  await page.locator('.encoding-sample').filter({ hasText: 'kůň' }).first().click();
+  await expect(main(page)).not.toContainText('Are these words written correctly?');
+  await expect(page.getByRole('heading', { name: 'What gets in its way' })).toBeFocused();
+  await box(page).fill('kůň čeština zzyx');
+  await expect(underlined(page)).toHaveText(['zzyx']);
+  const aff = (await save(page, 'cs.aff')).toString('latin1');
+  expect(aff.startsWith('SET ISO8859-2\nTRY aeiou\n')).toBe(true);
+
+  await page.getByRole('button', { name: 'Undo' }).first().click();
+  await expect(main(page)).toContainText('Are these words written correctly?');
 });

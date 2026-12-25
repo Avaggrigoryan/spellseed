@@ -5,6 +5,7 @@ export { Empty } from './Empty.tsx';
 export { Checkbox, Field, FieldError, RadioGroup, SelectField, TextArea, TextField } from './Field.tsx';
 export { FileDrop } from './FileDrop.tsx';
 export { Icon, type IconName } from './Icon.tsx';
+export { keepFocus } from './keep-focus.ts';
 export { LanguageMenu } from './LanguageMenu.tsx';
 export { LongList } from './LongList.tsx';
 export { Main } from './Main.tsx';

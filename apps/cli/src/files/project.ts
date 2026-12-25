@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync } from 'node:fs';
 import path from 'node:path';
 import {
   isProjectPath, isZip, packProject, projectFromFiles, projectToFiles, ProjectError, unpackProject, ZipError, type Lexicon, type Project,
@@ -7,8 +7,10 @@ import { isDeviceName } from '@spellseed/exporters';
 import { CliError, UsageError } from '../errors.ts';
 import { explainFileError } from './errors.ts';
 import { locate, look, type Place } from './paths.ts';
+import { alone } from './lock.ts';
+import { pause } from './pause.ts';
 import { readBytes } from './read.ts';
-import { changeFiles, finishSaving, writeFileSafely } from './write.ts';
+import { aloneInFolder, changeFiles, finishSaving, writeFileSafely } from './write.ts';
 
 /** A project on the disk: a folder of small files, or all of them in one file. */
 
@@ -23,6 +25,8 @@ export interface OpenProject {
   isFolder: boolean;
   /** The files that make up the project, as they are on the disk. Empty for a project in one file. */
   files: ReadonlyMap<string, string>;
+  /** Everything as it was read, to notice when somebody else saves in the meantime. */
+  read: ReadonlyMap<string, string> | Uint8Array;
 }
 
 const isOneFile = (name: string): boolean => name.toLowerCase().endsWith(ONE_FILE);
@@ -52,8 +56,33 @@ function listFiles(folder: string): string[] {
   return [...readdirSync(folder), ...inside('patterns'), ...inside('texts')].filter(isProjectPath);
 }
 
+/** Different after every save, because saving puts new files in the place of the old ones. */
+function stateOf(folder: string): string {
+  return listFiles(folder).map((name) => {
+    const found = look(path.join(folder, name));
+    return `${name} ${found?.ino} ${found?.mtimeMs} ${found?.size}`;
+  }).join('\n');
+}
+
+const TRIES = 40;
+
+/** Reads the folder as it stood at one moment, also while another command is saving it. */
 function readFolder(folder: string, name: string, place: Place): Map<string, string> {
-  finishSaving(folder, name, place.platform);
+  for (let attempt = 1; ; attempt++) {
+    finishSaving(folder, name, place.platform);
+    try {
+      const before = stateOf(folder);
+      const files = readFiles(folder, name, place);
+      if (attempt === TRIES || stateOf(folder) === before) return files;
+    } catch (error) {
+      // Gone since it was listed.
+      if (attempt === TRIES || !(error instanceof UsageError)) throw error;
+    }
+    pause(25);
+  }
+}
+
+function readFiles(folder: string, name: string, place: Place): Map<string, string> {
   const root = realpathSync(folder) + path.sep;
   const files = new Map<string, string>();
   for (const file of listFiles(folder)) {
@@ -83,11 +112,11 @@ export function openProject(typed: string, place: Place): OpenProject {
       if (look(path.join(file, MAIN)) === null) throw noProject(`The folder "${name}" is not a Spellseed project: it has no ${MAIN}.`, place);
       const files = readFolder(file, name, place);
       const project = projectFromFiles(files);
-      return { project, name, file, isFolder: true, files: ownFiles(files, project) };
+      return { project, name, file, isFolder: true, files: ownFiles(files, project), read: files };
     }
     const bytes = readBytes(name, place);
     if (!isZip(bytes)) throw noProject(`"${name}" is not a Spellseed project.`, place);
-    return { project: unpackProject(bytes), name, file, isFolder: false, files: new Map() };
+    return { project: unpackProject(bytes), name, file, isFolder: false, files: new Map(), read: bytes };
   } catch (error) {
     if (error instanceof ProjectError || error instanceof ZipError) throw new CliError(`The project "${name}" cannot be opened. ${error.message}`);
     throw error;
@@ -104,14 +133,36 @@ function ownFiles(files: ReadonlyMap<string, string>, project: Project): Map<str
 /** Writes a project back to where it came from. `lexicon` saves counting its words again. */
 export function saveProject(open: OpenProject, place: Place, lexicon?: Lexicon): void {
   const { project, file, name } = open;
+  const { platform } = place;
   if (!open.isFolder) {
-    writeFileSafely(file, packProject(project, { lexicon }), name, place.platform);
+    const bytes = packProject(project, { lexicon });
+    // Behind a link, the file it points to is the one that others replace too.
+    const target = existsSync(file) ? realpathSync(file) : file;
+    alone(path.join(path.dirname(target), `.${path.basename(target)}.lock`), name, platform, () => {
+      if (!isAsRead(open, place)) throw changedMeanwhile(name);
+      writeFileSafely(file, bytes, name, platform);
+    });
     return;
   }
   const now = projectToFiles(project, { lexicon });
   const changed = new Map([...now].filter(([path, content]) => open.files.get(path) !== content));
   const gone = [...open.files.keys()].filter((path) => !now.has(path));
-  if (changed.size > 0 || gone.length > 0) changeFiles(file, changed, gone, name, place.platform);
+  if (changed.size === 0 && gone.length === 0) return;
+  aloneInFolder(file, name, platform, () => {
+    finishSaving(file, name, platform, true);
+    if (!isAsRead(open, place)) throw changedMeanwhile(name);
+    changeFiles(file, changed, gone, name, platform);
+  });
+}
+
+/** Saving over somebody else's work would lose it without a word. */
+const changedMeanwhile = (name: string): CliError =>
+  new CliError(`"${name}" was changed by another program while this command was working. Nothing was saved.`, 'Run the same command again.');
+
+function isAsRead({ file, name, read }: OpenProject, place: Place): boolean {
+  if (read instanceof Uint8Array) return existsSync(file) && readFileSync(file).equals(read);
+  const now = readFiles(file, name, place);
+  return now.size === read.size && [...now].every(([path, content]) => read.get(path) === content);
 }
 
 /** Where a project is about to be made. Checked before any work is done. */

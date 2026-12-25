@@ -1,5 +1,5 @@
 import type { Block, Lexicon, Project, Sample, WordEntry } from '../types.ts';
-import { compareWords, lowerCase, type Casing } from '../util.ts';
+import { compareWords, lowerCase, titleCase, type Casing } from '../util.ts';
 import { characterTable } from './characters.ts';
 import { normalizeTexts } from './normalize.ts';
 import { scanWords } from './scan.ts';
@@ -80,17 +80,20 @@ class LexiconBuilder {
 
   /** Chooses the dictionary spelling of every entry, once everything has been counted. */
   finish(): WordEntry[] {
-    const best = new Map<number, Spelling>();
+    /** Spellings such as "IsiZulu" whose word was seen as "isiZulu" too. */
+    const small = new Set<string>();
+    for (const spelling of this.#spellings.values()) if (this.#atStart(spelling) !== spelling.word) small.add(this.#atStart(spelling));
+    const best = new Map<number, { word: string; count: number }>();
     // Both keys of a respelled word lead to the same object, hence the Set.
     for (const spelling of new Set(this.#spellings.values())) {
-      if (spelling.shape !== this.#dictionaryShape(this.entries[spelling.entry]!)) continue;
-      const other = best.get(spelling.entry);
-      if (
-        other === undefined ||
-        spelling.count > other.count ||
-        (spelling.count === other.count && compareWords(spelling.word, other.word) < 0)
-      ) {
-        best.set(spelling.entry, spelling);
+      const { word, entry, count } = spelling;
+      // As with "Rose" and "rose", the small letter wins once it was seen, and speaks for both.
+      if (spelling.shape !== this.#dictionaryShape(this.entries[entry]!) || small.has(word)) continue;
+      const capital = this.#atStart(spelling);
+      const all = count + (capital === word ? 0 : (this.#spellings.get(capital)?.count ?? 0));
+      const other = best.get(entry);
+      if (other === undefined || all > other.count || (all === other.count && compareWords(word, other.word) < 0)) {
+        best.set(entry, { word, count: all });
       }
     }
     for (const entry of this.entries) {
@@ -99,6 +102,11 @@ class LexiconBuilder {
       else entry.word = spelling.word;
     }
     return this.entries;
+  }
+
+  /** How a word with capitals inside begins a sentence: "IsiZulu" for "isiZulu". Other words stay as they are. */
+  #atStart({ word, shape }: Spelling): string {
+    return shape === 'mixed' ? titleCase(word, this.#casing) : word;
   }
 
   /** Null when the word was only seen where a capital says nothing. */

@@ -12,7 +12,7 @@ import { readSheet, writeSheet, type SheetFormat, type SheetRow } from '../proje
 import { knownNow, View } from '../project/view.ts';
 import { asWord, explain, sentenceAround } from '../project/words.ts';
 import type { Surroundings } from '../surroundings.ts';
-import { count, harmless, number, ofHundred, quoted, type Terminal } from '../terminal.ts';
+import { count, harmless, number, ofHundred, quoted, Terminal } from '../terminal.ts';
 import { today } from '../today.ts';
 
 /** How many words are shown when nobody asks for more. */
@@ -57,18 +57,23 @@ function sentenceOf(view: View, { id }: ListedWord): { before: string; word: str
   return sentenceAround(view.lexicon.sources[sample.source]!.text, sample.start, sample.end);
 }
 
-function sheetRow(view: View, listed: ListedWord): SheetRow {
+/** A table is made for passing round, so sentences of private texts stay out of it unless somebody asks for them. */
+function sheetRow(view: View, listed: ListedWord, withPrivate: boolean): { row: SheetRow; isPrivate: boolean } {
   const decision = decisionFor(view.project, listed.word);
-  const sentence = sentenceOf(view, listed);
-  return {
+  const samples = view.lexicon.entries[listed.id]?.samples ?? [];
+  const mayGo = new Set(view.project.sources.filter(({ shareText }) => withPrivate || shareText).map(({ id }) => id));
+  const sample = samples.find(({ source }) => mayGo.has(view.lexicon.sources[source]!.id));
+  const sentence = sample && sentenceAround(view.lexicon.sources[sample.source]!.text, sample.start, sample.end);
+  const row = {
     word: listed.word,
     count: listed.count,
     why: explain(view.suspicions[listed.id]),
-    sentence: sentence === null ? '' : sentence.before + sentence.word + sentence.after,
+    sentence: sentence ? sentence.before + sentence.word + sentence.after : '',
     answer: decision?.verdict ?? '',
     correction: decision?.fix ?? '',
     note: decision?.note ?? '',
   };
+  return { row, isPrivate: sample === undefined && samples.length > 0 };
 }
 
 function exportSheet(target: string, rows: SheetRow[], force: boolean, around: Surroundings): void {
@@ -186,6 +191,7 @@ export const wordsCommand: Command = {
     { name: 'order', value: '<order>', about: 'useful (most frequent first), suspicious or alphabet.' },
     { name: 'limit', value: '<number>', about: `How many words to list. On the screen it is ${A_SCREENFUL} if you do not say.` },
     { name: 'export', value: '<file>', about: 'Write the list as a table, .tsv or .csv, with one example sentence for each word. - writes to the screen.' },
+    { name: 'private-sentences', about: 'With --export and --text: also write sentences of private texts into the table.' },
     { name: 'import', value: '<file>', about: 'Read the answers from such a table.' },
     { name: 'accept', value: '<file>', about: 'Accept all words in a list: one per line, or the .dic file of another dictionary. - reads what is piped in.' },
     { name: 'reject', value: '<file>', about: 'Refuse all words in a list.' },
@@ -221,8 +227,12 @@ export const wordsCommand: Command = {
     const all = listWords(view, list, order);
     const wanted = limit === undefined ? all : all.slice(0, limit);
     if (target !== undefined) {
-      exportSheet(target, wanted.map((listed) => sheetRow(view, listed)), args.has('force'), around);
-      return { data: {}, print: (terminal) => target !== '-' && printExported(terminal, target, wanted.length, all.length, name) };
+      const rows = wanted.map((listed) => sheetRow(view, listed, args.has('private-sentences')));
+      exportSheet(target, rows.map(({ row }) => row), args.has('force'), around);
+      const left = rows.filter(({ isPrivate }) => isPrivate).length;
+      // The table itself is on the way to another program then.
+      if (target === '-') return { data: {}, print: () => sayPrivate(new Terminal(around.err, around.env), left) };
+      return { data: {}, print: (terminal) => printExported(terminal, target, wanted.length, all.length, left, name) };
     }
     return {
       data: {
@@ -237,8 +247,14 @@ export const wordsCommand: Command = {
   },
 };
 
-function printExported(terminal: Terminal, target: string, rows: number, total: number, name: string): void {
+function sayPrivate(terminal: Terminal, left: number): void {
+  if (left === 0) return;
+  terminal.text(`${count(left, 'word')} ${left === 1 ? 'has' : 'have'} no example, because ${left === 1 ? 'it stands' : 'they stand'} only in private texts. To write those sentences into the table too, add --private-sentences.`);
+}
+
+function printExported(terminal: Terminal, target: string, rows: number, total: number, left: number, name: string): void {
   terminal.line(`Wrote ${count(rows, 'word')}${rows < total ? ` of ${number(total)}` : ''} to ${target}`);
+  sayPrivate(terminal, left);
   terminal.text('Open it in a spreadsheet and write yes, no or later into the column "answer". Refused words can get their right spelling in "correction". Rows left empty stay open.');
   terminal.line();
   terminal.line('Then bring the answers back:');

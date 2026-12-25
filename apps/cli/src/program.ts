@@ -58,16 +58,17 @@ function explained(error: unknown, platform: NodeJS.Platform): CliError {
 
 function writeJson(data: object, { out, platform }: Surroundings): void {
   const json = JSON.stringify(data, null, 2);
-  // Windows PowerShell takes piped text for an old code page. Letters written as numbers survive that.
-  const safe = platform === 'win32' && !out.isTTY ? json.replace(/[\u007f-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`) : json;
-  out.write(`${safe}\n`);
+  // Windows PowerShell takes piped text for an old code page. Letters written as numbers survive that. Characters that
+  // could make a terminal do something are always written so.
+  const unsafe = platform === 'win32' && !out.isTTY ? /[\u007f-\uffff]/g : /[\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g;
+  out.write(`${json.replace(unsafe, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`)}\n`);
 }
 
 function report(error: unknown, asJson: boolean, around: Surroundings): ExitCode {
   const { message, hint, exitCode } = explained(error, around.platform);
-  if (around.env['SPELLSEED_DEBUG'] === '1' && error instanceof Error) around.err.write(`${error.stack}\n\n`);
-  if (asJson) writeJson({ error: { message, ...(hint === undefined ? {} : { hint }) } }, around);
   const terminal = new Terminal(around.err, around.env);
+  if (around.env['SPELLSEED_DEBUG'] === '1' && error instanceof Error) terminal.line(`${error.stack}\n`);
+  if (asJson) writeJson({ error: { message, ...(hint === undefined ? {} : { hint }) } }, around);
   terminal.text(terminal.bold(message));
   for (const line of hint?.split('\n') ?? []) terminal.text(line, 0, 4);
   return exitCode;

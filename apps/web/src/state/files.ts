@@ -40,8 +40,32 @@ export async function saveAsFile(other?: Project): Promise<void> {
   toast(missing > 0 ? t('shell.privateTexts', { count: missing, file }) : t('shell.savedFile', { file }));
 }
 
+/** What the window for choosing a project offers. Dictionaries too: whoever takes one for a project is told where it goes. */
+export const PROJECT_FILES = '.spellseed,.oxt,.xpi,.aff,.dic';
+
+const isDictionary = ({ name }: File) => /\.(oxt|xpi|aff|dic)$/i.test(name);
+
+/** Goes to "Repair a dictionary" with this file. */
+export async function openInRepair(file: File): Promise<void> {
+  try {
+    const { isUnsaved, openFiles } = await import('../screens/repair/state.ts');
+    go({ name: 'repair' });
+    // The work on another one is not thrown away for this.
+    if (isUnsaved.value) toast(t('repair.notReplaced', { file: file.name }));
+    else await openFiles([file]);
+  } catch (error) {
+    toast(t('common.unexpected', { reason: errorText(error) }));
+  }
+}
+
+/** Says where a dictionary can be opened, until somebody goes there or closes the message. */
+function leadToRepair(file: File): void {
+  toast(t('repair.notAProject', { file: file.name }), { label: t('repair.openThere'), run: () => void openInRepair(file) });
+}
+
 /** Adds a .spellseed file to the projects on this device and goes to it. */
 export async function openProjectFile(file: File): Promise<void> {
+  if (isDictionary(file)) return leadToRepair(file);
   try {
     const project = await worker.call('unpack', { bytes: new Uint8Array(await file.arrayBuffer()) });
     const id = await store.add(project);
@@ -53,6 +77,7 @@ export async function openProjectFile(file: File): Promise<void> {
 
 /** Brings the work of a colleague's copy into the open project, as one step that can be undone. */
 export async function mergeProjectFile(file: File): Promise<void> {
+  if (isDictionary(file)) return leadToRepair(file);
   try {
     const before = store.project.value;
     const merged = await worker.call('merge', { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name });

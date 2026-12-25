@@ -168,6 +168,8 @@ export interface Project {
   sharedCounts?: Map<string, number>;
   /** What merged copies disagreed about, settled or not. */
   differences?: Difference[];
+  /** Whatever else a newer program keeps in differences.json. */
+  differencesMore?: Record<string, unknown>;
   report?: ReportCard;
 }
 

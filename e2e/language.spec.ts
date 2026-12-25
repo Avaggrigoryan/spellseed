@@ -9,7 +9,7 @@ test('speaks the language of the browser', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ locale: 'es-PE', baseURL: baseURL! });
   const page = await context.newPage();
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tu lengua no es una falta de ortografía.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Su lengua no es una falta de ortografía.');
   await context.close();
 });
 
@@ -139,7 +139,8 @@ async function inPseudoLanguage(page: Page): Promise<void> {
 test('has no such text in what can be odd about texts and letters', async ({ page }) => {
   await openTroubledTexts(page);
   await inPseudoLanguage(page);
-  expect(await untranslatedIn(page), 'texts').toEqual([]);
+  // The texts of a place can come a moment after its frame.
+  await expect.poll(() => untranslatedIn(page), 'texts').toEqual([]);
   const dialog = page.getByRole('dialog');
   for (const opener of ['.text-row-actions button', '.texts-add .row button:nth-of-type(2)', '.texts-add .row button:nth-of-type(3)']) {
     await page.locator(opener).first().click();

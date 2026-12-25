@@ -65,7 +65,7 @@ Schema: [`spellseed.schema.json`](spellseed.schema.json).
 
 A reader must refuse a project whose major version (the number before the dot) is higher than it knows, and tell the person to update. It must accept a higher minor version, and must write that version again when it saves.
 
-The keys `decisions`, `patterns`, `sharedCounts`, `differences` and `report` are reserved at this level and must not be used by extensions.
+The keys `decisions`, `patterns`, `sharedCounts`, `differences`, `differencesMore` and `report` are reserved at this level and must not be used by extensions.
 
 ### `language`
 
@@ -121,7 +121,7 @@ The keys `decisions`, `patterns`, `sharedCounts`, `differences` and `report` are
 | `title` | text | the id | |
 | `author` | text | absent | |
 | `licence` | text | absent | licence of this text |
-| `permission` | text | absent | who gave permission, or what the community asks of people who use this material |
+| `permission` | text | absent | who gave permission, or what the community asks of people who use this material. For those who work on the project: it does not go into the dictionaries |
 | `shareText` | true or false | `true` | `false`: the text must not be saved with the project |
 | `sha256` | text | `""` | SHA-256 of the text as it was brought in, in UTF-8, as 64 hexadecimal digits |
 | `words` | whole number | `0` | running words in the text |
@@ -217,7 +217,7 @@ In git, `words.tsv` and `patterns/*.tsv` can be merged by lines. This line in `.
 
 ### `differences.json`
 
-Schema: [`differences.schema.json`](differences.schema.json). An object with one key, `differences`: a list with one entry for every question on which merged copies disagreed, so that people can settle it later, on another computer too.
+Schema: [`differences.schema.json`](differences.schema.json). An object with the key `differences`: a list with one entry for every question on which merged copies disagreed, so that people can settle it later, on another computer too.
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -233,7 +233,9 @@ A side is `{ "from", "answer" }`. `from` is the name of the file this answer was
 
 The entries have no effect on the dictionary. A difference is *open* as long as it is not `settled` and the project still has what the merge left: the word undecided (or without a correction, when only the corrections differed), the word absent from the pattern, the setting as it was chosen, or both texts present. Whoever decides about the word in any way has settled it.
 
-Settled entries are kept. When the same copy is merged again and brings one of the two answers again, the settled answer stays and nobody is asked twice. If a copy brings an answer that is neither of the two, it is a new conflict and replaces the entry. Entries are sorted by kind and place.
+While a difference is open, a third copy cannot settle it. Its answer joins the side that says the same, and `from` then names all the files, separated by commas. For a `word`, `no` and `no` with a correction are one side, and the correction is kept.
+
+Settled entries are kept. When the same copy is merged again and brings one of the two answers again, the settled answer stays and nobody is asked twice. If a copy brings an answer to a settled question that is neither of the two, it is a new conflict and replaces the entry. Entries are sorted by kind and place.
 
 A program that does not know this file loses nothing but this memory: the merged project itself is complete without it.
 

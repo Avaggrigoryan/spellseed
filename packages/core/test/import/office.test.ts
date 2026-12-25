@@ -139,10 +139,26 @@ describe('files that are not what they say', () => {
     expect(performance.now() - started).toBeLessThan(2000);
   });
 
+  test('a small file cannot open millions of paragraphs, or blow up when it is unpacked', () => {
+    const inside = (depth: number) => `${'<w:p>'.repeat(depth)}${r('x')}${'</w:p>'.repeat(depth)}`;
+    expect(docx(inside(50)).text).toBe('x');
+    expect(code(() => docx(inside(1000)))).toBe('damaged');
+    expect(code(() => importFile('a.odt', pack({ 'content.xml': '<text:p>'.repeat(1000) })))).toBe('damaged');
+    // Ten megabytes from ten kilobytes.
+    const bytes = pack({ 'word/document.xml': document('<w:p>'.repeat(2_000_000)) });
+    expect(bytes.length).toBeLessThan(60_000);
+    expect(code(() => importFile('a.docx', bytes))).toBe('too-large');
+  });
+
+  test('names of parts that are not read do not matter', () => {
+    expect(importFile('a.docx', pack({ '/odd/../name': 'x', 'word/document.xml': document(p(r('tere'))) })).text).toBe('tere');
+  });
+
   test('entities declared by a document are not expanded', () => {
     const xml = `<!DOCTYPE d [<!ENTITY a "boom"><!ENTITY b "&a;&a;">]>${document(p(r('x&b;y'))).replace('<?xml version="1.0"?>', '')}`;
     expect(importFile('a.docx', pack({ 'word/document.xml': xml })).text).toBe('x&b;y');
     const many = document(p(r('x'))).replace('<w:body>', `${'<!a>'.repeat(300_000)}<w:body>`);
-    expect(importFile('a.docx', pack({ 'word/document.xml': many })).text).toBe('x');
+    // Not packed, because so much of the same would be refused.
+    expect(importFile('a.docx', zipSync({ 'word/document.xml': strToU8(many) }, { level: 0 })).text).toBe('x');
   });
 });

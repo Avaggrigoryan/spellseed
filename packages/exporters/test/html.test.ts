@@ -84,11 +84,11 @@ describe('toHtmlChecker', () => {
   it('names the makers, the licence and the sources', () => {
     const value = input(fixtures.cy);
     value.project.info.authors = ['Non Llwyd', 'Papur Bro'];
-    value.project.sources = [{ id: 'a', title: 'Papur Bro 2019', author: 'Golygyddion', licence: 'CC-BY-4.0', permission: 'Ask before you use it for advertising', shareText: true, sha256: '', words: 3 }];
+    value.project.sources = [{ id: 'a', title: 'Papur Bro 2019', author: 'Golygyddion', licence: 'CC-BY-4.0', shareText: true, sha256: '', words: 3 }];
     const html = page(value);
     expect(html).toContain('<dt>Made by</dt><dd><bdi>Non Llwyd</bdi>, <bdi>Papur Bro</bdi></dd>');
     expect(html).toContain('<a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">Creative Commons Attribution 4.0</a>');
-    expect(html).toContain('<li><bdi>Papur Bro 2019</bdi> <span class="quiet"><bdi>Golygyddion</bdi>, <bdi>CC-BY-4.0</bdi>, <bdi>Ask before you use it for advertising</bdi></span></li>');
+    expect(html).toContain('<li><bdi>Papur Bro 2019</bdi> <span class="quiet"><bdi>Golygyddion</bdi>, <bdi>CC-BY-4.0</bdi></span></li>');
     value.project.info.licence = '';
     expect(page(value)).toContain('<dt>Licence</dt><dd>The makers have not chosen a licence yet.');
   });

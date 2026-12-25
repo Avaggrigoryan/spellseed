@@ -5,6 +5,7 @@ import path from 'node:path';
 import { isProjectPath } from '@spellseed/core';
 import { CliError } from '../errors.ts';
 import { explainFileError, mayBeLocked } from './errors.ts';
+import { alone } from './lock.ts';
 import { look } from './paths.ts';
 import { pause } from './pause.ts';
 
@@ -16,6 +17,7 @@ import { pause } from './pause.ts';
  */
 
 const SAVING = '.spellseed-saving';
+const LOCK = '.spellseed-lock';
 const PLAN = 'plan.json';
 
 /** Virus scanners and search indexes on Windows hold on to a new file for a moment. */
@@ -72,8 +74,14 @@ interface Plan {
 }
 
 function readPlan(saving: string): Plan | null {
-  if (!existsSync(path.join(saving, PLAN))) return null;
-  const plan = JSON.parse(readFileSync(path.join(saving, PLAN), 'utf8')) as Plan;
+  let text: string;
+  try {
+    text = readFileSync(path.join(saving, PLAN), 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+  const plan = JSON.parse(text) as Plan;
   // The folder may come from somebody else, so the plan must not reach outside of the project.
   if (![...plan.write, ...plan.remove].every(isProjectPath)) throw new CliError(`${path.join(saving, PLAN)} is damaged.`, `Delete the folder ${SAVING}.`);
   return plan;
@@ -101,10 +109,21 @@ function carryOut(folder: string, plan: Plan, shown: string, platform: NodeJS.Pl
   rmSync(saving, { recursive: true, force: true });
 }
 
-/** Finishes a save that was interrupted after everything had been written. */
-export function finishSaving(folder: string, shown: string, platform: NodeJS.Platform): void {
-  const plan = readPlan(path.join(folder, SAVING));
-  if (plan !== null) carryOut(folder, plan, shown, platform);
+/** The only one to save this folder, or to finish what somebody else began to save. */
+export const aloneInFolder = <T>(folder: string, shown: string, platform: NodeJS.Platform, action: () => T): T =>
+  alone(path.join(folder, LOCK), shown, platform, action);
+
+/** Finishes a save that was interrupted after everything had been written. `isAlone`: nobody else can be saving now. */
+export function finishSaving(folder: string, shown: string, platform: NodeJS.Platform, isAlone = false): void {
+  const saving = path.join(folder, SAVING);
+  if (readPlan(saving) === null) return;
+  const finish = (): void => {
+    // Looked at once more: perhaps it was no interrupted save but one that was going on.
+    const plan = readPlan(saving);
+    if (plan !== null) carryOut(folder, plan, shown, platform);
+  };
+  if (isAlone) finish();
+  else aloneInFolder(folder, shown, platform, finish);
 }
 
 /** A file that cannot even be read is held by another program, so it was not replaced either. */

@@ -73,13 +73,13 @@ export const addCommand: Command = {
   about: [
     'Reads the files, keeps their text in the project and counts the words. The files themselves are not changed or moved. A folder stands for every text in it.',
     `Kinds of files: ${IMPORT_EXTENSIONS.join(' ')}`,
-    'With --private a text is only counted. It is not written into the project, but the list of its words is, so names in it can still be read there.',
+    'With --private a text is only counted. It is not written into the project, but the list of its words is, so names in it can still be read there. Its title, author and licence are also named in the dictionaries.',
   ],
   options: [
     { name: 'title', value: '<text>', about: 'Title of the text. Only for a single file. Otherwise the name of the file is used, or the title of a web page.' },
     { name: 'author', value: '<name>', about: 'Who wrote it.' },
     { name: 'licence', value: '<licence>', about: 'Licence of the text, for example CC-BY-4.0.' },
-    { name: 'permission', value: '<text>', about: 'Who allowed you to use it, or what the community asks of people who do.' },
+    { name: 'permission', value: '<text>', about: 'Who allowed you to use it, or what the community asks of people who do. This stays in the project and is in no dictionary.' },
     { name: 'private', about: 'Do not store the text in the project, only its words.' },
     { name: 'encoding', value: '<name>', about: 'How the letters are stored, for old files that are not Unicode.' },
   ],

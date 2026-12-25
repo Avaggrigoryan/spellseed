@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { addSources, createProject, projectFromFiles, projectToFiles } from '../../src/project/index.ts';
+import { addSources, createProject, projectFromFiles, projectToFiles, removeSource } from '../../src/project/index.ts';
 import { buildLexicon, defaultLanguage, newSource } from '../../src/text/index.ts';
 import type { Project } from '../../src/types.ts';
 
@@ -33,5 +33,42 @@ describe('addSources', () => {
     const copy = structuredClone(before);
     addSources(before, [story]);
     expect(before).toEqual(copy);
+  });
+
+  test('a spelling with a small first letter wins over the capital from the start of a sentence', () => {
+    const project: Project = { ...createProject(welsh), sources: [{ ...text('lost', 'IsiZulu', false), text: undefined }], sharedCounts: new Map([['IsiZulu', 2]]) };
+    expect(counts(addSources(project, [text('new', 'Ngifunda isiZulu')]))).toMatchObject({ isiZulu: 3 });
+  });
+});
+
+describe('removeSource', () => {
+  const secret = text('secret', 'Mae Megan yn y llyfr. Mae Paris yn fawr.', false);
+  const other = text('other', 'Mae hen lyfr yn y ty.', false);
+  /** All three texts, of which only the first two are at hand. */
+  const partly = (): Project => {
+    const project = reopened(addSources(createProject(welsh), [letters, secret, other]));
+    return { ...project, sources: project.sources.map((source) => ({ ...source, text: [letters, secret].find(({ id }) => id === source.id)?.text })) };
+  };
+
+  test('takes the words of the text out of the counts that came with the project', () => {
+    const left = removeSource(partly(), secret.id);
+    expect(counts(left)).toEqual(counts(addSources(createProject(welsh), [letters, other])));
+    expect(counts(left)).not.toHaveProperty('Megan');
+    expect(counts(removeSource(left, letters.id))).toEqual(counts(addSources(createProject(welsh), [other])));
+    expect(counts(reopened(left))).toEqual(counts(left));
+  });
+
+  test('leaves the counts as they are when nobody can say which words were in the text', () => {
+    const left = removeSource(partly(), other.id);
+    expect(left.sources.map(({ id }) => id)).toEqual([letters.id, secret.id]);
+    expect(counts(left)).toEqual(counts(addSources(createProject(welsh), [letters, secret])));
+
+    const project = reopened(addSources(createProject(welsh), [letters, secret]));
+    expect(removeSource(project, secret.id).sharedCounts).toEqual(project.sharedCounts);
+  });
+
+  test('has no words left when the last text goes', () => {
+    const project = { ...addSources(createProject(welsh), [story]), sharedCounts: new Map([['hen', 9]]) };
+    expect(counts(removeSource(project, story.id))).toEqual({});
   });
 });

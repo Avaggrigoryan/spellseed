@@ -5,7 +5,8 @@ import { useLive } from '../../state/index.ts';
 import { announce, Button, Icon, Notice, UserText } from '../../ui/index.ts';
 import type { DictionaryFacts, IssueGroup, LintCode } from '../../worker/dictionary.ts';
 import { scriptName } from '../new/languages.ts';
-import { about, askAbout, changes, problemText, putRight, takeBackFix, type Opened } from './state.ts';
+import { Encoding } from './Encoding.tsx';
+import { about, askAbout, changes, nameEncoding, problemText, putRight, takeBackFix, type Opened } from './state.ts';
 
 const SEVERITIES = ['error', 'warning', 'note'] as const;
 
@@ -13,13 +14,13 @@ const wording = (code: LintCode) => code.replaceAll('-', '_') as 'not_nfc';
 const whatIs = (code: LintCode, count: number) => t(`repair.what_${wording(code)}` as Key, { count });
 
 /** What is wrong with the dictionary, what it causes, and what can be done about it. */
-export function Issues({ dictionary, facts: { open, done, language } }: { dictionary: Opened; facts: DictionaryFacts }) {
+export function Issues({ dictionary, facts: { open, done, language, readings } }: { dictionary: Opened; facts: DictionaryFacts }) {
   const title = useRef<HTMLHeadingElement>(null);
   // The answers of Hunspell only change with the repairs, not with single words.
   const effect = useLive(
     () => {
-      const { fixes } = changes.value;
-      return { dictionary: dictionary.files.id, fixes: fixes.join(' ') };
+      const { encoding, fixes } = changes.value;
+      return { dictionary: dictionary.files.id, about: [encoding, ...fixes].join(' ') };
     },
     () => askAbout('repairEffect', { ...about()!, changes: { ...changes.peek(), add: [], remove: [] } }),
   );
@@ -28,6 +29,12 @@ export function Issues({ dictionary, facts: { open, done, language } }: { dictio
   /** The button that was pressed is about to go away, so the keyboard needs another place. */
   const fix = (codes: readonly FixCode[]) => {
     putRight(codes);
+    title.current!.focus();
+    announce(t('repair.doneTitle'));
+  };
+
+  const recognise = (encoding: string) => {
+    nameEncoding(encoding);
     title.current!.focus();
     announce(t('repair.doneTitle'));
   };
@@ -72,7 +79,11 @@ export function Issues({ dictionary, facts: { open, done, language } }: { dictio
               <ul class="ruled">
                 {groups.map((group) => (
                   <li key={group.code} class="repair-issue">
-                    <Issue group={group} dictionary={dictionary} language={language} onFix={() => fix([group.code as FixCode])} />
+                    {group.code === 'no-encoding' && readings.length > 0 ? (
+                      <Encoding readings={readings} language={language} onChoose={recognise} />
+                    ) : (
+                      <Issue group={group} dictionary={dictionary} language={language} onFix={() => fix([group.code as FixCode])} />
+                    )}
                   </li>
                 ))}
               </ul>

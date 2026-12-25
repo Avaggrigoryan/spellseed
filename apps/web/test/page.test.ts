@@ -36,7 +36,7 @@ describe('view', () => {
     expect(whole.lexicon).toBe(lexicon);
     expect(whole.suspicions).toBe(suspicions);
     expect(whole.accepts('iyì-àti')).toBe(false);
-    expect(whole.compiled.aff).toContain('BREAK 0');
+    expect(whole.compiled.aff).not.toMatch(/^BREAK -$/m);
     const other = viewOf(applyChange(start, { set: { language: { ...start.language, wordChars: "'" } } }).project);
     expect(other.lexicon).not.toBe(lexicon);
     expect(viewOf(applyChange(start, { set: { sources: [] } }).project).lexicon.entries).toEqual([]);

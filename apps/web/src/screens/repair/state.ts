@@ -172,8 +172,16 @@ export function putRight(codes: readonly FixCode[]): void {
   change({ fixes: FIXES.filter((code) => codes.includes(code) || changes.value.fixes.includes(code)) });
 }
 
+/** Somebody recognised the words in this encoding. The files stay as they are; one line more says how to read them. */
+export function nameEncoding(encoding: string): void {
+  change({ encoding });
+}
+
 export function takeBackFix(code: FixCode): void {
-  change({ fixes: changes.value.fixes.filter((other) => other !== code) });
+  const { encoding, ...rest } = changes.value;
+  const fixes = rest.fixes.filter((other) => other !== code);
+  const next = code === 'no-encoding' || encoding === undefined ? { ...rest, fixes } : { ...rest, encoding, fixes };
+  if (!isSame(next, changes.value)) steps.value = [...steps.value, next];
 }
 
 const without = (words: readonly string[], word: string) => words.filter((other) => other !== word);

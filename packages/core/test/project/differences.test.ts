@@ -107,6 +107,42 @@ describe('a word that two people see differently', () => {
     expect(packProject(mergeProjects(newcomer, accepted).project)).toEqual(packProject(third.project));
   });
 
+  it('stays open when a third person only repeats one side, with a correction', () => {
+    const said = (decision: Omit<Decision, 'word'>) => decide(sample(), { word: 'gül', ...decision });
+    const [a, b, c] = [said({ verdict: 'yes', by: 'A' }), said({ verdict: 'no', by: 'B' }), said({ verdict: 'no', fix: 'göl', by: 'C' })];
+    const two = mergeProjects(a, b, undefined, { a: 'a', b: 'b' }).project;
+    const { project, conflicts } = mergeProjects(two, c, undefined, { b: 'c' });
+    expect(conflicts).toEqual([]);
+    expect(verdict(project)).toBe('later');
+    const difference = only(project);
+    if (difference.kind !== 'word') throw new Error('another question');
+    // The correction is not lost: whoever settles it sees it on the side of the "no".
+    expect(difference.sides.find(({ answer }) => answer!.verdict === 'no')).toMatchObject({ from: 'b, c', answer: { fix: 'göl' } });
+    const settled = settleDifference(project, difference, sideWith(difference, (answer) => answer.verdict === 'no'), today);
+    expect(settled.decisions.get('gül')).toMatchObject({ verdict: 'no', fix: 'göl', ...today });
+    expect(unpackProject(packProject(project)).differences).toEqual(project.differences);
+  });
+
+  it('comes out the same in whatever order three people are merged', () => {
+    const answers: (Omit<Decision, 'word'> | undefined)[] = [
+      undefined, { verdict: 'yes' }, { verdict: 'no' }, { verdict: 'no', fix: 'göl' }, { verdict: 'no', fix: 'kül' }, { verdict: 'later' },
+    ];
+    const orders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] as const;
+    const wrong: string[] = [];
+    for (const x of answers) for (const y of answers) for (const z of answers) {
+      const people = [x, y, z].map((answer, i) => (answer ? decide(sample(), { word: 'gül', ...answer, by: 'ABC'[i]! }) : sample()));
+      const outcomes = orders.flatMap(([i, j, k]) => {
+        const two = mergeProjects(people[i]!, people[j]!).project;
+        return [mergeProjects(two, people[k]!).project, mergeProjects(people[k]!, two).project];
+      }).map((project) => {
+        const { verdict: said, fix } = project.decisions.get('gül') ?? {};
+        return JSON.stringify([said, fix, openDifferences(project).length]);
+      });
+      if (new Set(outcomes).size > 1) wrong.push(`${JSON.stringify([x, y, z])}: ${[...new Set(outcomes)].join(' or ')}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it('can be about the correction alone', () => {
     const { project } = mergeProjects(decide(sample(), no), decide(sample(), { word: 'gül', verdict: 'no', fix: 'kül' }));
     const difference = only(project);
@@ -241,6 +277,19 @@ describe('differences.json', () => {
     [{ word: 'a' }, 'kind'],
   ])('names what cannot be read: %j', (difference, place) => {
     expect(() => projectFromFiles(files([difference]))).toThrow(place);
+  });
+
+  it('keeps what else a newer program put into the file, when saving and when merging', () => {
+    const files = projectToFiles(merged());
+    files.set('differences.json', files.get('differences.json')!.replace('{', '{ "asked": { "by": "x" }, "round": 2,'));
+    const project = projectFromFiles(files);
+    const kept = (one: Project) => JSON.parse(projectToFiles(one).get('differences.json') ?? '{}');
+    expect(kept(project)).toMatchObject({ asked: { by: 'x' }, round: 2 });
+    expect(Object.keys(kept(project))).toEqual(['differences', 'asked', 'round']);
+    for (const both of [mergeProjects(project, sample()), mergeProjects(sample(), project), mergeProjects(project, project)]) {
+      expect(kept(both.project)).toEqual(kept(project));
+    }
+    expect(kept({ ...project, differences: [] })).toEqual({ differences: [], asked: { by: 'x' }, round: 2 });
   });
 
   it('gets the two answers of a table that git merged by lines', () => {

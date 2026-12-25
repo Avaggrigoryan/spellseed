@@ -48,7 +48,9 @@ declare const __PRECACHE__: [path: string, hash: string][];
       files.map(async ([path]) => {
         const response = unchanged.get(path) ?? (await fetch(new Request(urlOf(path), { cache: 'reload' })));
         if (!response.ok) throw new Error(`${path}: ${response.status}`);
-        await cache.put(urlOf(path), response);
+        // Some hosts redirect index.html to the folder. Browsers refuse a redirected response as an answer to opening a page.
+        const { status, headers } = response;
+        await cache.put(urlOf(path), response.redirected ? new Response(response.body, { status, headers }) : response);
       }),
     );
     // Last, so that a half-filled cache is never taken for a complete one.

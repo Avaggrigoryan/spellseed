@@ -9,7 +9,7 @@ import type { FoundMark, LetterFacts } from '../../../worker/letters.ts';
 import { roleOf, withApostrophe, withIgnored, withoutCapitals, withoutReplacement, withReplacement, withRole, type Role } from './draft.ts';
 import { EffectPreview } from './EffectPreview.tsx';
 import { Examples, Glyph } from './Glyph.tsx';
-import { nameOf, visible } from './names.ts';
+import { nameOf, nameOrCode, visible } from './names.ts';
 
 interface Wish {
   draft: CleaningDraft;
@@ -92,7 +92,7 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
                     <Glyph char={char} language={language} />
                     <div class="stack">
                       <Checkbox
-                        label={t('letters.markIgnored', { count, name: nameOf(char) ?? visible(char) })}
+                        label={t('letters.markIgnored', { count, name: nameOrCode(char) })}
                         checked={(wish?.label.values?.sign === visible(char) ? wish.draft : { language }).language!.ignoreChars!.includes(char)}
                         onChecked={(ignored) =>
                           want({ language: withIgnored(char, ignored, language) }, { key: 'letters.stepMark', values: { sign: visible(char) } })

@@ -1,0 +1,17 @@
+{
+  "title": "A página",
+  "passage": "Um trecho dos seus textos",
+  "underlined": { "one": "{count} de {total} palavras ainda está sublinhada", "many": "{count} de {total} palavras ainda estão sublinhadas", "other": "{count} de {total} palavras ainda estão sublinhadas" },
+  "allKnown": { "one": "A única palavra desta página é conhecida", "many": "Todas as {count} palavras desta página são conhecidas", "other": "Todas as {count} palavras desta página são conhecidas" },
+  "refused": { "one": "{count} delas porque você a recusou.", "many": "{count} delas porque você as recusou.", "other": "{count} delas porque você as recusou." },
+  "from": "De “{source}”",
+  "show": "Mostrar a página",
+  "hide": "Esconder a página",
+  "another": "Mostrar outro trecho",
+  "hint": "Escolha uma palavra sublinhada para decidir sobre ela. Com o teclado, as setas vão de uma para a outra.",
+  "empty": "Quando houver texto, uma página dele aparece aqui, com uma linha vermelha embaixo de cada palavra que o dicionário ainda não conhece.",
+  "noText": "Este projeto veio sem os textos, por isso não há página para mostrar.",
+  "coverage": "{share} de todo o seu texto é conhecido",
+  "reading": "Lendo os seus textos…",
+  "failed": "Não foi possível preparar a página: {reason}"
+}

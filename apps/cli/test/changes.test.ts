@@ -44,6 +44,26 @@ describe('applyAnswers', () => {
     expect(decisionFor(p, 'Llyfr')?.noSuggest).toBe(true);
   });
 
+  it('keeps a word when the same word with a capital is accepted as well', () => {
+    for (const list of [['rose', 'Rose', 'WHO', 'who'], ['Rose', 'rose', 'who', 'WHO']]) {
+      const p = project();
+      const { yes, unchanged } = applyAnswers(p, list.map((word) => answer(word, 'yes')), { at: AT });
+      expect([...p.decisions.keys()].sort()).toEqual(['rose', 'who']);
+      expect(yes + unchanged).toBe(4);
+    }
+    const p = project([{ word: 'rose', verdict: 'yes' }]);
+    expect(applyAnswers(p, [answer('Rose', 'yes')], { at: AT })).toMatchObject({ yes: 0, unchanged: 1 });
+    // A correction says that only the one spelling is right.
+    applyAnswers(p, [answer('rose', 'no', 'Rose')], { at: AT });
+    expect([...p.decisions.keys()]).toEqual(['Rose']);
+  });
+
+  it('puts a word with capitals inside in the place of its form from the start of a sentence', () => {
+    const p = project([{ word: 'IsiZulu', verdict: 'no' }], 'zu');
+    expect(applyAnswers(p, [answer('isiZulu', 'yes')], { at: AT }).changedTheirMind).toEqual(['isiZulu']);
+    expect([...p.decisions.keys()]).toEqual(['isiZulu']);
+  });
+
   it.each([
     ['a plain yes', [], answer('Llyfr', 'yes')],
     ['a no after a yes with a capital', [{ word: 'Teh', verdict: 'yes' }], answer('teh', 'no')],

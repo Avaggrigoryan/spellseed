@@ -139,7 +139,7 @@ spellseed words talori --import words.csv
 | `word` | the word | no |
 | `count` | how often it occurs in the texts | no |
 | `why` | why the program asks about it. It does not say that the word is wrong | no |
-| `sentence` | one sentence it stands in | no |
+| `sentence` | one sentence it stands in. Empty if the word is only in [private texts](#texts-that-must-not-be-passed-on) | no |
 | `answer` | `yes`: it belongs into the dictionary. `no`: it does not. `later`: put it off. `open`: take an earlier answer back | yes |
 | `correction` | for `no`: the right spelling. It is accepted at the same time, and offered as a suggestion | yes |
 | `note` | anything you want to remember | yes |
@@ -169,12 +169,18 @@ spellseed add welsh letters.docx --private --permission "Ask the family first"
 **The words of the text are still in the project**, with their counts, in `counts.tsv`. Names of people can be among them.
 Whoever may not see the names may not see the project either.
 
+The title, author and licence of the text are also named in the dictionaries that `build` makes, because the words come
+from there. What `--permission` says is only in the project.
+
 Commands that look at sentences need the text again. Only somebody who has the file can run them. It is recognised by its
 content:
 
 ```
 spellseed measure welsh --text letters.docx
 ```
+
+A table made with `words --export --text letters.docx` has the words of that text, but not its sentences, because such
+tables are passed round. If only people see the table who may read the text, `--private-sentences` puts them in.
 
 `spellseed copy welsh welsh.spellseed --without-texts` leaves all texts out of a copy.
 
@@ -343,6 +349,8 @@ to standard error when something fails.
 | `SPELLSEED_DEBUG=1` | shows where in the program an error happened |
 
 A project is written whole or not at all. If the power goes while a folder is being saved, the next command finishes the job.
+Commands that save the same project at the same time wait for each other. If the project has changed since a command read it,
+that command saves nothing, says so and ends with exit code 3. Run it again.
 What the files of a project contain is described in
 `spec/project-format.md` in the source code of Spellseed.
 

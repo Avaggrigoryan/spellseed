@@ -1,7 +1,8 @@
 import { compareWords, inHundred, isDraft, reportToJson, type LanguageSettings } from '@spellseed/core';
 import { deflateSync } from 'fflate';
-import { dictionaryTitle, fileName, languageName, oneLine } from '../common.ts';
+import { dictionaryTitle, fileName, languageName, reportToShare } from '../common.ts';
 import { licenceOf, licenceText } from '../licences.ts';
+import { oneLine } from '../text.ts';
 import type { PackageFile, PackageInput } from '../types.ts';
 import { FFLATE_LICENCE, SCRIPT, SCRIPT_HASH, STYLE, STYLE_HASH } from './runtime.generated.ts';
 import type { PageSetup } from './runtime.ts';
@@ -47,14 +48,14 @@ export function toHtmlChecker(input: PackageInput, options: HtmlCheckerOptions =
   /** Words of the project's people: their language is not known, so the direction follows the letters. */
   const theirs = (value: string): string => `<bdi>${escapeHtml(oneLine(value))}</bdi>`;
 
-  const measured = report !== null && report.grade !== 'not-enough-text';
-  const quality = measured
+  const card = reportToShare(report);
+  const quality = card !== null
     ? [
-      text('known', inHundred(report.running.value)),
-      text('alarms', Math.round(report.falseAlarmsPerPage)),
+      text('known', inHundred(card.running.value)),
+      text('alarms', Math.round(card.falseAlarmsPerPage)),
       // Exactly 0 means that there was no word to try a mistake in.
-      ...(report.typosCaught === 0 ? [] : [text('typos', inHundred(report.typosCaught))]),
-      text('measuredOn', report.textWords),
+      ...(card.typosCaught === 0 ? [] : [text('typos', inHundred(card.typosCaught))]),
+      text('measuredOn', card.textWords),
     ]
     : [text('notMeasured')];
 
@@ -68,7 +69,7 @@ export function toHtmlChecker(input: PackageInput, options: HtmlCheckerOptions =
   const homepage = info.homepage?.trim() ?? '';
 
   const sourceItems = sources.map((source) => {
-    const details = [source.author, source.licence, source.permission].filter((value) => value?.trim()).map((value) => theirs(value!));
+    const details = [source.author, source.licence].filter((value) => value?.trim()).map((value) => theirs(value!));
     return `<li>${theirs(source.title)}${details.length > 0 ? ` <span class="quiet">${details.join(', ')}</span>` : ''}</li>`;
   });
 
@@ -139,7 +140,7 @@ ${sourceItems.length === 0 ? '' : `<section>
 `}<p class="end quiet">${text('madeWith')}</p>
 </div></footer>
 <script type="application/json" id="setup">${scriptJson(setup)}</script>
-${report === null ? '' : `<script type="application/json" id="report">${scriptJson(JSON.parse(reportToJson(report)))}</script>\n`}<script type="text/plain" id="words">${words}</script>
+${card === null ? '' : `<script type="application/json" id="report">${scriptJson(JSON.parse(reportToJson(card)))}</script>\n`}<script type="text/plain" id="words">${words}</script>
 <pre id="licences" hidden>${escapeHtml(notice)}</pre>
 <script>${SCRIPT}</script>
 </body>

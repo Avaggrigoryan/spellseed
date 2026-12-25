@@ -1,7 +1,7 @@
 import { createEngine } from '@spellseed/engine';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { editHunspell, lintHunspell, parseHunspell, type EditCode } from '../../src/hunspell/index.ts';
+import { editAndCheck, editHunspell, lintHunspell, parseHunspell, type EditCode } from '../../src/hunspell/index.ts';
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
@@ -110,6 +110,65 @@ describe('editHunspell', () => {
     expect([hyphens.accepts('blue-red'), hyphens.accepts('red-blue')]).toEqual([false, true]);
     const without = await edit(`${AFF}BREAK 0\n`, DIC, { remove: ['blue-red'] });
     expect(without.codes).toEqual({ 'blue-red': 'not-found' });
+  });
+
+  it('finds every way in which affixes come together', async () => {
+    const rules = [
+      // The first of two suffixes brings the prefix, or the second, or the word has it.
+      ['PFX P Y 1', 'PFX P 0 wa .', 'SFX A Y 1', 'SFX A 0 ha/BP .', 'SFX B Y 1', 'SFX B 0 ma .'],
+      ['PFX P Y 1', 'PFX P 0 wa .', 'SFX A Y 1', 'SFX A 0 ha/B .', 'SFX B Y 1', 'SFX B 0 ma/P .'],
+      ['PFX P Y 1', 'PFX P 0 wa .', 'SFX A Y 1', 'SFX A 0 hama/P .'],
+      // The prefix brings the suffix.
+      ['PFX A Y 1', 'PFX A 0 wa/B .', 'SFX B Y 1', 'SFX B 0 hama .'],
+    ];
+    for (const lines of rules) {
+      const { codes, accepted } = await edit(`SET UTF-8\n${lines.join('\n')}\n`, '1\nkitab/A\n', { remove: ['wakitabhama'] });
+      expect(codes, lines.join()).toEqual({ wakitabhama: 'forbidden' });
+      expect(accepted).toEqual({ wakitabhama: false });
+    }
+  });
+
+  it('knows a word with marks that the dictionary ignores', async () => {
+    const { codes, dic, accepted } = await edit('SET UTF-8\nIGNORE \u064b\n', '2\nكتاب\nباب\n', { remove: ['كتاب\u064b'], add: ['باب\u064b'] });
+    expect(codes).toEqual({ 'كتاب\u064b': 'removed', 'باب\u064b': 'already-there' });
+    expect(dic).toBe('1\nباب\n');
+    expect(accepted).toEqual({ 'كتاب\u064b': false, 'باب\u064b': true });
+  });
+
+  it('refuses a word with a hyphen at its edge', async () => {
+    const { codes, accepted, accepts } = await edit('SET UTF-8\n', '2\nfoo-\nfoo\n', { remove: ['foo-', '-foo'] });
+    expect(codes).toEqual({ 'foo-': 'forbidden', '-foo': 'forbidden' });
+    expect(accepted).toEqual({ 'foo-': false, '-foo': false });
+    expect(accepts('foo')).toBe(true);
+    const other = await edit("SET UTF-8\nBREAK 1\nBREAK '\n", '2\nd\nenfants\n', { remove: ["d'enfants", 'd-enfants'] });
+    expect(other.codes).toEqual({ "d'enfants": 'forbidden', 'd-enfants': 'not-found' });
+    expect(other.accepted).toEqual({ "d'enfants": false, 'd-enfants': false });
+  });
+
+  it('asks Hunspell about what was removed, and refuses what is still accepted', async () => {
+    const model = parseHunspell(utf8(AFF), utf8(DIC));
+    const asked: string[][] = [];
+    let refusals = 1;
+    const judged = await editAndCheck(model, { remove: ['nothing', 'red'] }, async (_, words) => {
+      asked.push(words);
+      return refusals-- > 0 ? ['nothing'] : [];
+    });
+    expect(asked).toEqual([['nothing', 'red'], ['nothing', 'red']]);
+    expect(judged.notes.map(({ code }) => code)).toEqual(['forbidden', 'removed']);
+    expect(new TextDecoder().decode(judged.dic)).toBe('4\nword/A\ndo/B\nblue\nnothing/!\n');
+    const never = await editAndCheck(model, { remove: ['red'] }, async (_, words) => words);
+    expect(never.notes).toEqual([{ word: 'red', code: 'still-accepted', text: '"red" is still accepted by Hunspell, and no line in the list can change that.' }]);
+  });
+
+  it('knows which letters ISO8859-1 and its relatives do not have', async () => {
+    for (const encoding of ['ISO8859-1', 'ISO8859-9', 'TIS620-2533']) {
+      const { codes, dic } = await edit(`SET ${encoding}\n`, '1\na\n', { add: ['œuvre', '€', 'l’a', 'Ÿ'] });
+      expect(codes, encoding).toEqual({ œuvre: 'not-in-encoding', '€': 'not-in-encoding', 'l’a': 'not-in-encoding', Ÿ: 'not-in-encoding' });
+      expect(dic).toBe('1\na\n');
+    }
+    expect((await edit('SET ISO8859-1\n', '1\na\n', { add: ['é'] })).codes).toEqual({ é: 'added' });
+    expect((await edit('SET ISO8859-9\n', '1\na\n', { add: ['ş'] })).codes).toEqual({ ş: 'added' });
+    expect((await edit('SET ISO8859-15\n', '1\na\n', { add: ['œuvre'] })).accepted).toEqual({ œuvre: true });
   });
 
   it('writes in the encoding of the dictionary', async () => {

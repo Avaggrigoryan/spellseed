@@ -1,6 +1,6 @@
 import type { Decision, Lexicon, Project, Suspicion, WordState } from '../types.ts';
-import { compareWords, lowerCase, titleCase, upperCase } from '../util.ts';
-import { settlingSpellings } from './spelling.ts';
+import { compareWords } from '../util.ts';
+import { decisionSpellings, settlingSpellings } from './spelling.ts';
 
 /** What the project currently says about every lexicon entry, by entry id. */
 export function wordStates(project: Project, lexicon: Lexicon, suspicions: readonly Suspicion[]): WordState[] {
@@ -21,9 +21,7 @@ export function wordState(project: Project, lexicon: Lexicon, suspicions: readon
   const { decisions, review, language } = project;
   if (decisions.size > 0) {
     if (settlingSpellings(entry, language.casing).some((s) => decisions.get(s)?.verdict === 'yes')) return 'yes';
-    const others = [entry.word, entry.key];
-    if (language.casing !== 'none') others.push(titleCase(entry.key, language.casing), upperCase(entry.key, language.casing));
-    const verdicts = others.map((s) => decisions.get(s)?.verdict);
+    const verdicts = decisionSpellings(entry.word, language.casing).map((s) => decisions.get(s)?.verdict);
     if (verdicts[0]) return verdicts[0];
     if (verdicts.includes('no')) return 'no';
     if (verdicts.includes('later')) return 'later';

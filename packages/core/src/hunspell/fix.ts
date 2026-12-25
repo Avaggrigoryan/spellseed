@@ -37,7 +37,7 @@ export function fixHunspell(model: HunspellModel, codes: Iterable<FixCode> = FIX
   const wanted = new Set(codes);
   if (wanted.delete('no-encoding') && !model.settings.has('SET') && isUtf8(model)) {
     // Everything read so far was read with the wrong letters, so start again.
-    const aff = withEncoding(model);
+    const aff = declareEncoding(model, 'UTF-8');
     const rest = fixHunspell(parseHunspell(aff, model.dic.bytes), wanted);
     return { ...rest, fixed: new Map([['no-encoding', 1], ...rest.fixed]) };
   }
@@ -60,11 +60,14 @@ function isUtf8({ aff, dic }: HunspellModel): boolean {
   }
 }
 
-/** Behind the comments at the top, which are mostly about the authors and the licence. */
-function withEncoding({ aff }: HunspellModel): Uint8Array {
+/**
+ * The affix file with a line that names the encoding, for one that has none. Behind the comments at the top, which are
+ * mostly about the authors and the licence.
+ */
+export function declareEncoding({ aff }: HunspellModel, encoding: string): Uint8Array {
   const edit = new FileEdit(aff);
   const first = aff.lines.findIndex((text) => !/^\s*(#|$)/.test(text));
-  edit.insert(Math.max(first, 0), ascii('SET UTF-8'));
+  edit.insert(Math.max(first, 0), ascii(`SET ${encoding}`));
   return edit.finish();
 }
 

@@ -31,6 +31,10 @@ describe('the dictionary spelling', () => {
     ['mixed case if that is all there is', 'an iPhone, iPhone, IPHONE', 'iphone', 'iPhone', false],
     ['the more frequent of mixed and Title', 'an iPhone, iPhone, Iphone', 'iphone', 'iPhone', false],
     ['Title when mixed is the exception', 'at McDonald, at Mcdonald, at Mcdonald', 'mcdonald', 'Mcdonald', false],
+    ['a small first letter if it was ever seen, whatever capitals are inside', 'IsiZulu sihle. IsiZulu sithandwa. Ngifunda isiZulu', 'isizulu', 'isiZulu', false],
+    ['the same behind an article', "L'Assemblea vota. L'Assemblea decideix. A l'Assemblea", "l'assemblea", "l'Assemblea", false],
+    ['both capitalisations of a word together against another', 'IsiZulu. isiZulu. isiZUlu isiZUlu, IsiZulu', 'isizulu', 'isiZulu', false],
+    ['a capital in front and inside when nothing else was seen', 'the McDonald, McDonald', 'mcdonald', 'McDonald', false],
     ['one letter in the middle', 'so I said', 'i', 'I', false],
     ['with an apostrophe in front', 'the ʻOhana', "'ohana", "'Ohana", false],
   ])('%s', (_, text, key, word, caseGuess) => expect(spellingOf(text, key)).toEqual({ word, caseGuess }));

@@ -1,0 +1,27 @@
+name: Something about my language
+description: Spellseed does not fit how your language is written, or you want to tell us how it went.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You may write in any language you like. No real project has been made with Spellseed before the first release, so everything you tell us helps, also what went badly.
+        Everybody can read this page. Please use words and sentences that are yours to share.
+  - type: input
+    id: language
+    attributes:
+      label: Which language, and how is it written?
+      placeholder: Name, code if you know it, script
+    validations:
+      required: true
+  - type: textarea
+    id: fit
+    attributes:
+      label: What does not fit, or how did it go?
+      description: For example a sign inside words, an apostrophe, capital letters, words that change at the front or in the middle.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: A few examples
+      description: Three to ten words, with what Spellseed does and what would be right.

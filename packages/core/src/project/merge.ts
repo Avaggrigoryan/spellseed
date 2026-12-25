@@ -1,7 +1,7 @@
 import type { Decision, Difference, DifferenceSide, FormOp, Pattern, PatternMember, Project, Source } from '../types.ts';
 import { sha256 } from '../text/sha256.ts';
 import { compareWords } from '../util.ts';
-import { mergeDecision, mergeMember, pick } from './decisions.ts';
+import { mergeDecision, mergeExtras, mergeMember, pick, sameRecord } from './decisions.ts';
 import { differenceKey, EarlierQuestions, inFixedOrder, memberAnswer, memberOpinion, wordOpinion } from './differences.ts';
 import { ProjectError } from './errors.ts';
 import { fingerprint, later } from './fingerprint.ts';
@@ -74,10 +74,14 @@ function mergeList<T>({ a, b, base }: Sides<readonly T[]>, keyOf: (item: T) => s
 
 class Merger {
   readonly conflicts: MergeConflict[] = [];
+  /** Questions of earlier merges that wait on, with one more opinion. */
+  readonly joined: Difference[] = [];
   readonly #earlier: EarlierQuestions;
+  readonly #names: MergeNames;
 
-  constructor(earlier: EarlierQuestions) {
+  constructor(earlier: EarlierQuestions, names: MergeNames) {
     this.#earlier = earlier;
+    this.#names = names;
   }
 
   /** Merges two flat objects key by key. `special` has the keys that need more than "whoever changed it". */
@@ -104,6 +108,17 @@ class Merger {
     for (const word of [...new Set([...a.keys(), ...b.keys()])].sort(compareWords)) {
       const [x, y] = [a.get(word), b.get(word)];
       const known = this.#earlier.knownBy(`word\0${word}`, x, y, wordOpinion);
+      const isNews = !known && x && y && !(base && [x, y].some((side) => sameRecord(side, base.get(word))));
+      const waiting = isNews ? this.#earlier.stillOpen(word, x, y, this.#names) : undefined;
+      if (waiting && x && y) {
+        this.joined.push(waiting);
+        const [p, q] = waiting.sides;
+        const decision = mergeDecision(p.answer, q.answer, undefined, false).decision!;
+        out.set(word, decision);
+        // Two corrections were in question, and now somebody accepts the word.
+        if (![x, y].some((side) => wordOpinion(side) === wordOpinion(decision))) this.conflicts.push({ kind: 'word', word, a: x, b: y });
+        continue;
+      }
       const { decision, conflict } = known
         ? { decision: known === 'a' ? x : y, conflict: false }
         : mergeDecision(x, y, base?.get(word), base !== undefined);
@@ -305,7 +320,7 @@ export function mergeProjects(a: Project, b: Project, base?: Project, names: Mer
   [a, b] = alignSources(a, b, base, renamed);
   [a, b] = alignPatterns(a, b, base);
   const earlier = new EarlierQuestions(a, b);
-  const merger = new Merger(earlier);
+  const merger = new Merger(earlier, names);
   merger.conflicts.push(...renamed.filter((conflict) => conflict.kind === 'source' && !earlier.has(differenceKey(conflict))));
   const byId = <T extends { id: string }>(list: readonly T[] | undefined, id: string): T | undefined => list?.find((x) => x.id === id);
   const ids = (list: readonly { id: string }[]): string[] => list.map((x) => x.id);
@@ -343,8 +358,8 @@ export function mergeProjects(a: Project, b: Project, base?: Project, names: Mer
     return x && y ? [merger.pattern({ a: x, b: y, base: before })] : survives((x ?? y)!, before);
   });
 
-  const { language, info, clean, review, sources: _s, decisions: _d, patterns: _p, sharedCounts: _c, differences: _f, report: _r, ...restA } = a;
-  const { language: _l, info: _i, clean: _cl, review: _rv, sources: _s2, decisions: _d2, patterns: _p2, sharedCounts: _c2, differences: _f2, report: _r2, ...restB } = b;
+  const { language, info, clean, review, sources: _s, decisions: _d, patterns: _p, sharedCounts: _c, differences: _f, differencesMore: moreA, report: _r, ...restA } = a;
+  const { language: _l, info: _i, clean: _cl, review: _rv, sources: _s2, decisions: _d2, patterns: _p2, sharedCounts: _c2, differences: _f2, differencesMore: moreB, report: _r2, ...restB } = b;
   const project: Project = {
     ...(merger.fields<Bag>('', { a: restA, b: restB, base: base as Bag | undefined }, { version: (x, y) => newerVersion(x as string, y as string) }) as unknown as Project),
     language: merger.fields('language.', { a: language, b: b.language, base: base?.language }, {
@@ -371,7 +386,8 @@ export function mergeProjects(a: Project, b: Project, base?: Project, names: Mer
   const place = (c: MergeConflict): string =>
     c.kind === 'word' ? c.word : c.kind === 'member' ? `${c.pattern} ${c.word}` : c.kind === 'setting' ? c.path : c.id;
   merger.conflicts.sort((x, y) => compareWords(x.kind, y.kind) || compareWords(place(x), place(y)));
-  const differences = earlier.with(merger.conflicts.flatMap((conflict) => asDifference(conflict, project, names)));
+  const differences = earlier.with([...merger.conflicts.flatMap((conflict) => asDifference(conflict, project, names)), ...merger.joined]);
   if (differences.length > 0) project.differences = differences;
+  if (moreA || moreB) project.differencesMore = mergeExtras(moreA ?? {}, moreB ?? {}, base && (base.differencesMore ?? {}));
   return { project, conflicts: merger.conflicts };
 }

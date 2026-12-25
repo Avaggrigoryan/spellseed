@@ -185,6 +185,19 @@ describe('patterns', () => {
     expect(members).toEqual([{ word: 'el', verdict: 'yes', except: [1] }, { word: 'göl', verdict: 'yes', except: [0] }]);
   });
 
+  it('keeps further columns that somebody added to the words', () => {
+    const with_ = (more: object, member: Partial<Pattern['members'][number]> = {}): Project => ({
+      ...sample(), patterns: [{ ...sample().patterns[0]!, members: [{ word: 'ev', verdict: 'yes', except: [], ...member, ...more }] }],
+    });
+    const first = (a: Project, b: Project, base?: Project) => mergeProjects(a, b, base).project.patterns[0]!.members[0];
+    const [coast, hills] = [with_({ dialect: 'coast' }), with_({ dialect: 'hills', page: '3' })];
+    expect(first(coast, with_({}))).toMatchObject({ dialect: 'coast' });
+    expect(first(with_({}, { via: 'bulk' }), coast)).toMatchObject({ dialect: 'coast' });
+    expect(first(coast, hills)).toMatchObject({ dialect: 'hills', page: '3' });
+    expect(first(hills, coast)).toEqual(first(coast, hills));
+    expect(first(coast, hills, hills)).toEqual(first(coast, coast));
+  });
+
   it('takes a disputed member out, so that it is asked about again', () => {
     const { project, conflicts } = merge(
       withPattern({ members: [{ word: 'göl', verdict: 'yes', except: [] }] }),

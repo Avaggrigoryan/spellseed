@@ -218,3 +218,14 @@ test('arrow keys follow the direction of the writing', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(cell(page, 0, 0)).toBeFocused();
 });
+
+test('says which words it cannot offer: those that are never in the texts by themselves', async ({ page }) => {
+  const language = { ...defaultLanguage('ca'), name: 'Català', englishName: 'Catalan' };
+  const text = "home d'home amic d'amic d'aigua d'or d'hivern";
+  await openProject(page, { ...createProject(language, { title: 'Català' }), sources: [newSource({ title: 'Un', text }, language)] }, 'endings');
+  await teach(page, 'home', ["d'home"]);
+  await expect(words(page)).toHaveText(['amic']);
+  await expect(page.getByText('1 word is left that is in your texts both by itself and with at least one of these forms.')).toBeVisible();
+  await page.getByRole('button', { name: 'Accept 1 word' }).click();
+  await expect(page.getByText('No other word is left that is in your texts both by itself and with one of these forms.')).toBeVisible();
+});

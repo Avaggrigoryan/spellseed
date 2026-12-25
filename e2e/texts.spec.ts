@@ -1,5 +1,7 @@
 import type { Page } from '@playwright/test';
-import { expect, expectNoSidewaysScroll, makeProject, openExample, test } from './support.ts';
+import { createProject, defaultLanguage, newSource } from '@spellseed/core';
+import { expect, expectNoSidewaysScroll, makeProject, openExample, openProject, test } from './support.ts';
+import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const ARTICLE = 'Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba. Wọ́n ní ẹ̀bùn ti làákàyè àti ti ẹ̀rí ọkàn.';
 const MORE = 'Ó sì yẹ kí wọ́n ó máa hùwà sí ara wọn gẹ́gẹ́ bí ọmọ ìyá. Gbogbo ènìyàn ló ní ànfàní sí gbogbo ẹ̀tọ́.';
@@ -9,7 +11,7 @@ const thePage = (page: Page) => page.getByRole('complementary', { name: 'The pag
 const texts = (page: Page) => page.locator('.text-row');
 
 /** Hands files to the button for them, without the window of the system. */
-async function choose(page: Page, files: ReturnType<typeof file>[], button = /^(Choose|Add) files$/): Promise<void> {
+async function choose(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[], button = /^(Choose|Add) files$/): Promise<void> {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: button }).last().click();
   await (await chooser).setFiles(files);
@@ -263,3 +265,31 @@ for (const width of [320, 390]) {
     await expectNoSidewaysScroll(page);
   });
 }
+
+test('a dictionary among the texts is led to where it can be opened', async ({ page }) => {
+  await makeProject(page, 'yor', 'Yorùbá');
+  await choose(page, [archive('old.oxt', { 'yo.aff': YORUBA.aff, 'yo.dic': YORUBA.dic })]);
+  const news = page.locator('.notice-problem, .notice').filter({ hasText: 'old.oxt' });
+  await expect(news).toContainText('To use its words here, unpack it and choose the .dic file under “Use a list of words”.');
+  await news.getByRole('button', { name: 'Open it there' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Repair “old.oxt”');
+});
+
+test('a text that came without its words says that they are still counted when it goes', async ({ page }) => {
+  const language = defaultLanguage('yo');
+  const kept = (title: string, text: string) => ({ ...newSource({ title, text }, language), shareText: false });
+  const project = { ...createProject(language, { title: 'Ìwé' }), sources: [kept('Lẹ́tà', 'ọmọ náà'), kept('Ìtàn', 'ilé wa'), newSource({ title: 'Òfin', text: 'òfin dára' }, language)] };
+  await openProject(page, project, 'texts');
+  await expect(thePage(page)).toContainText('of 2 words');
+  const remove = (title: string) => page.getByRole('button', { name: `Remove “${title}”` }).click();
+  const heading = page.getByRole('heading', { name: /words? of text/ });
+  await expect(heading).toContainText('6 words of text');
+  // The text at hand takes its words along.
+  await remove('Òfin');
+  await expect(heading).toContainText('4 words of text');
+  await undoFromMenu(page);
+  await expect(heading).toContainText('6 words of text');
+  await remove('Lẹ́tà');
+  await expect(page.locator('.toast').last()).toContainText('Its words are still counted');
+  await expect(heading).toContainText('6 words of text');
+});

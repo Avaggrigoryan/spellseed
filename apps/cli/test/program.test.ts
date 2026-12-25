@@ -13,6 +13,8 @@ import { program, put, SAMPLES, scratch } from './helpers.ts';
 const has = (name: string, ...args: string[]): boolean => spawnSync(name, args).error === undefined;
 const hasHunspell = has('hunspell', '--version');
 const hasGit = has('git', '--version');
+/** Windows has one when Git for Windows is in the PATH. */
+const hasShell = has('sh', '-c', 'exit');
 if (!hasHunspell) console.warn('SKIPPED: the program "hunspell" is not installed, so no dictionary was checked with it.');
 if (!hasGit) console.warn('SKIPPED: git is not installed, so merging through git was not tried.');
 
@@ -70,14 +72,14 @@ describe('the program', () => {
     expect(program(folder, ['status', 'talori']).out).not.toContain('\u001b');
   });
 
-  it('waits for a slow program that pipes something in', () => {
+  it.skipIf(!hasShell)('waits for a slow program that pipes something in', () => {
     // Node makes the pipe one that says "nothing yet" instead of waiting.
     const slow = `const { stdout } = process; stdout.write('mirat\\n'); setTimeout(() => stdout.write('kosha\\n'), 700)`;
     const { status, stdout } = spawnSync('sh', ['-c', `"${process.execPath}" -e "${slow}" | "${process.execPath}" "${SOURCE}" words talori --accept - --json`], { cwd: folder, encoding: 'utf8' });
     expect([status, JSON.parse(stdout)]).toMatchObject([0, { yes: 2 }]);
   });
 
-  it('ends quietly when nobody reads on', () => {
+  it.skipIf(!hasShell)('ends quietly when nobody reads on', () => {
     const { status, stdout, stderr } = spawnSync('sh', ['-c', `"${process.execPath}" "${SOURCE}" words talori --json | head -c 20`], { cwd: folder, encoding: 'utf8' });
     expect([status, stdout.length, stderr]).toEqual([0, 20, '']);
   });
@@ -124,7 +126,9 @@ describe('spellseed app', () => {
     expect(await (await fetch(address)).text()).toBe(readFileSync(web, 'utf8'));
     expect(JSON.parse(program(folder, ['app', '--no-open', '--json', '--port', port]).out)).toEqual({ address, port: Number(port), alreadyRunning: true });
     app.kill('SIGINT');
-    expect(await new Promise((resolve) => app.once('exit', resolve))).toBe(0);
+    const code = await new Promise((resolve) => app.once('exit', resolve));
+    // On Windows one program cannot press Ctrl+C in another, it can only end it.
+    if (process.platform !== 'win32') expect(code).toBe(0);
   });
 });
 

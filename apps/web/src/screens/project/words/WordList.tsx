@@ -121,7 +121,7 @@ export function WordList({ project, onAdd }: { project: Project; onAdd: () => vo
         />
       </div>
       <div class="row word-list-count">
-        <p>
+        <p data-focus-stop>
           <strong>
             {found.total === 0
               ? t('words.foundNone')

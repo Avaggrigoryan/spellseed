@@ -4,7 +4,7 @@ import type { ComponentType } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { go, href, PLACES, type Place } from '../../router.ts';
-import { chooseFile, mergeProjectFile, openProjectFile, saveAsFile } from '../../state/files.ts';
+import { chooseFile, mergeProjectFile, openProjectFile, PROJECT_FILES, saveAsFile } from '../../state/files.ts';
 import { store } from '../../state/index.ts';
 import { announce, Button, ButtonLink, LanguageMenu, Main, Mark, Menu, Notice, Tabs, UserText } from '../../ui/index.ts';
 import { Differences } from './differences/Differences.tsx';
@@ -87,7 +87,7 @@ export function Workspace({ project, place }: { project: Project; place: Place }
             { label: t('common.undo'), run: undo, disabled: !store.canUndo.value },
             { label: t('common.redo'), run: redo, disabled: !store.canRedo.value },
             { label: t('shell.menuSave'), run: () => void saveAsFile(), apart: true },
-            { label: t('shell.menuOpen'), run: () => chooseFile('.spellseed', (file) => void openProjectFile(file)) },
+            { label: t('shell.menuOpen'), run: () => chooseFile(PROJECT_FILES, (file) => void openProjectFile(file)) },
             { label: t('shell.menuMerge'), run: () => chooseFile('.spellseed', (file) => void mergeProjectFile(file)) },
             ...(open > 0 ? [{ label: t('shell.menuDifferences', { count: open }), run: () => go({ name: 'project', id: summary.id, place: 'differences' }) }] : []),
             { label: t('shell.menuDetails'), run: () => go({ name: 'project', id: summary.id, place: 'home' }) },
@@ -106,7 +106,7 @@ export function Workspace({ project, place }: { project: Project; place: Place }
       <div class="workspace-body" data-with-page={WITH_PAGE.has(place) || undefined}>
         {WITH_PAGE.has(place) && <PageSheet />}
         <Main class="workspace-main">
-          <StandingNotes differences={place === 'differences' ? 0 : open} />
+          <StandingNotes differences={place === 'differences' ? 0 : open} place={place} />
           <Screen project={project} />
         </Main>
       </div>
@@ -137,7 +137,7 @@ try {
 }
 
 /** What people have to know about the project as a whole. At most one at a time, the most important first. */
-function StandingNotes({ differences }: { differences: number }) {
+function StandingNotes({ differences, place }: { differences: number; place: Place }) {
   const { id, example, texts } = store.summary.value!;
   const save = store.saveState.value;
   const saveButton = <Button onClick={() => void saveAsFile()}>{t('shell.menuSave')}</Button>;
@@ -174,7 +174,8 @@ function StandingNotes({ differences }: { differences: number }) {
       </Notice>
     );
   }
-  if (texts > 0 && !reminded.value) {
+  // Not where words are answered one after the other: there it would push the word off a small screen.
+  if (texts > 0 && !reminded.value && place !== 'words') {
     const close = () => {
       reminded.value = true;
       try {

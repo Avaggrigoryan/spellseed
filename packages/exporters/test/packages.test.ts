@@ -12,6 +12,18 @@ const manifest = (value: PackageInput, options?: Parameters<typeof toXpi>[1]) =>
 const source = (more: Partial<Project['sources'][number]>): Project['sources'][number] =>
   ({ id: 's', title: 'Papur Bro', shareText: true, sha256: '', words: 1200, ...more });
 
+it.each([true, false])('no package tells who gave permission for a text, also when the text is shared: %s', (shareText) => {
+  const value = input(fixtures.cy);
+  value.project.sources = [source({ author: 'Golygyddion', licence: 'CC-BY-4.0', permission: 'Megan said yes on the phone, 01970 000000', shareText, text: 'Mae hen wlad.' })];
+  const files = allPackages(value);
+  expect(files).toHaveLength(7);
+  for (const { name, bytes } of files) {
+    const contents = /\.(oxt|xpi|zip)$/.test(name) ? Object.values(unzip({ name, mime: '', bytes })) : [text(bytes)];
+    expect(contents.join('\n'), name).not.toMatch(/Megan|01970/);
+    if (/\.(oxt|xpi|zip|html)$/.test(name)) expect(contents.join('\n'), name).toContain('Golygyddion');
+  }
+});
+
 describe('every archive', () => {
   const archives = { toHunspellZip, toOxt, toXpi };
 
@@ -23,7 +35,7 @@ describe('every archive', () => {
     expect(at('cy.aff')).toBe(value.compiled.aff);
     expect(at('cy.dic')).toBe(value.compiled.dic);
     expect(files['LICENSE.txt']).toContain('Creative Commons Attribution 4.0\nhttps://creativecommons.org/licenses/by/4.0/');
-    expect(files['SOURCES.txt']).toContain('- Papur Bro\n  Author: Golygyddion\n  Licence of the text: CC-BY-4.0\n  Permission: Given by the editors in 2025\n  Words: 1200\n');
+    expect(files['SOURCES.txt']).toContain('- Papur Bro\n  Author: Golygyddion\n  Licence of the text: CC-BY-4.0\n  Words: 1200\n');
     expect(JSON.parse(files['report.json']!)).toEqual(usable);
     expect(files['README.txt']).toContain('Welsh words\n===========\nLanguage: Cymraeg (Welsh), cy\nVersion 1.2.0, 2026-03-01');
     expect(files['README.txt']).toContain('it knows about 94 of 100 words');
@@ -39,6 +51,8 @@ describe('every archive', () => {
     }
     expect(unzip(build(input(fixtures.cy, { report: null })))['README.txt']).toContain('It has not been measured');
     expect(unzip(build(input(fixtures.cy, { report: null })))['report.json']).toBeUndefined();
+    expect(unzip(build(input(fixtures.cy, { report: { ...usable, grade: 'draft' } })))['report.json']).toBeDefined();
+    expect(unzip(build(input(fixtures.cy, { report: { ...usable, grade: 'not-enough-text' } })))['report.json']).toBeUndefined();
   });
 
   it.each(Object.entries(archives))('%s gives the same bytes for the same input', (_, build) => {
@@ -182,9 +196,26 @@ describe('lists', () => {
     );
   });
 
+  it('lets no line break or control character out of the project into a file', () => {
+    const hostile = input({ ...fixtures.cy, words: { llyfr: [], '"x': [] } });
+    hostile.project.info = {
+      ...hostile.project.info, licence: 'Free\n=HYPERLINK("http://example.org")\u001b[2J', description: 'One\u0007 line.\r\nAnother\u009b2J line.',
+      title: 'A\n=1', version: '1.0\n=2',
+    };
+    const lines = text(toKeymanTsv(hostile).bytes).split('\n').filter(Boolean);
+    expect(lines.filter((line) => !line.startsWith('#'))).toEqual(['llyfr\t']);
+    expect(lines).toContain('# Licence: Free =HYPERLINK("http://example.org") [2J');
+    for (const [name, content] of Object.entries(unzip(toHunspellZip(hostile)))) {
+      expect(content, name).not.toMatch(/(?![\n\t])\p{Cc}/u);
+      if (name.endsWith('README.txt')) expect(content).toContain('One line.\nAnother2J line.');
+    }
+  });
+
   it('gives the report card as it was measured', () => {
     expect(JSON.parse(text(toReportJson(value).bytes))).toEqual(usable);
-    expect(() => toReportJson({ ...value, report: null })).toThrow('has not been measured');
+    for (const report of [null, { ...usable, grade: 'not-enough-text' as const }]) {
+      expect(() => toReportJson({ ...value, report })).toThrow('has not been measured');
+    }
   });
 });
 

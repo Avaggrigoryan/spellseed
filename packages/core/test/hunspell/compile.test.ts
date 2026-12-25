@@ -68,8 +68,9 @@ describe('the affix file', () => {
   });
 
   it('always says where words may be broken', () => {
-    expect(rows(compile({ words: ['a'] }), 'BREAK')).toEqual(['3', '-', '^-', '-$']);
-    expect(rows(compile({ language: { splitAtHyphen: false }, words: ['a'] }), 'BREAK')).toEqual(['0']);
+    expect(rows(compile({ words: ['a'] }), 'BREAK')).toEqual(['5', '-', '^-', '-$', '·', '‧']);
+    const inside = { splitAtHyphen: false, wordChars: "'-·‧" };
+    expect(rows(compile({ language: inside, words: ['a'] }), 'BREAK')).toEqual(['0']);
   });
 
   it('turns corrections into replacements of exactly that word', async () => {

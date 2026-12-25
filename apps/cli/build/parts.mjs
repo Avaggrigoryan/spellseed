@@ -75,6 +75,7 @@ export function thirdPartyLicences(more = []) {
     ...foreignPackages(),
     { title: 'Hunspell', licence: 'MPL-1.1', text: `${engineLicenceNotice}\nThe text of the licence is above, under hunspell-wasm.` },
     { title: 'Andika, the typeface of the app', licence: 'OFL-1.1', text: readFileSync(join(REPOSITORY, 'apps/web/public/fonts/OFL.txt'), 'utf8') },
+    { title: 'Names of languages, from the Unicode Common Locale Data Repository', licence: 'Unicode-3.0', text: readFileSync(join(REPOSITORY, 'scripts/licences/unicode-3.0.txt'), 'utf8') },
     ...more,
   ];
   const line = '='.repeat(78);

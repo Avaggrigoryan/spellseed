@@ -1,7 +1,7 @@
 import type { Decision, Difference, DifferenceSide, MemberAnswer, Pattern, PatternMember, Project } from '../types.ts';
 import { applyOp } from '../patterns/ops.ts';
 import { compareWords } from '../util.ts';
-import { mergeDecision } from './decisions.ts';
+import { joinOpinions, mergeDecision } from './decisions.ts';
 import { fingerprint, later } from './fingerprint.ts';
 
 /** What two merged copies disagreed about: finding what is still open, and settling it. */
@@ -194,6 +194,22 @@ export class EarlierQuestions {
     if (p && this.#outweighs(this.#a, p, x, q && isOpen(this.#b, q)) && (q || isAnswer(p, y))) return 'a';
     if (q && this.#outweighs(this.#b, q, y, p && isOpen(this.#a, p)) && (p || isAnswer(q, x))) return 'b';
     return undefined;
+  }
+
+  /**
+   * The question about a word as it stands after both copies, if it is still open in one of them and the other brings
+   * something. `x` and `y` are what the two say now, `names` where they came from.
+   */
+  stillOpen(word: string, x: Decision | undefined, y: Decision | undefined, names: { a?: string; b?: string }): Extract<Difference, { kind: 'word' }> | undefined {
+    const opinions = (project: Project, difference: Difference | undefined, answer: Decision | undefined, from: string | undefined) => {
+      if (difference?.kind === 'word' && isOpen(project, difference)) return { open: difference, sides: difference.sides };
+      return { open: undefined, sides: answer ? [{ ...(from !== undefined && { from }), answer }] : [] };
+    };
+    const inA = opinions(this.#a, this.#inA.get(`word\0${word}`), x, names.a);
+    const inB = opinions(this.#b, this.#inB.get(`word\0${word}`), y, names.b);
+    if (!inA.open && !inB.open) return undefined;
+    const sides = joinOpinions([...inA.sides, ...inB.sides]);
+    return sides && { ...inA.open, ...inB.open, kind: 'word', word, sides: inFixedOrder(sides) };
   }
 
   has(key: string): boolean {

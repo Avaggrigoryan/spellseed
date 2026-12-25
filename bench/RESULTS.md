@@ -37,7 +37,7 @@ anybody gets who only opens a text in Spellseed. *Every word accepted*: the simp
 | Icelandic     |        56,224 |           8,376 |   80.4 (77.9 to 82.6) |        88.4 (86.4 to 90.2) |
 | Indonesian    |        79,031 |          16,674 |   76.1 (74.9 to 77.1) |        85.3 (84.3 to 86.3) |
 | Irish         |        85,343 |          12,391 |   79.6 (78.4 to 80.8) |        86.7 (85.7 to 87.6) |
-| Maltese       |        16,888 |           5,822 |   54.6 (53.2 to 55.7) |        68.0 (66.8 to 69.2) |
+| Maltese       |        16,888 |           5,822 |   54.6 (53.2 to 55.7) |        68.1 (66.8 to 69.2) |
 | Northern Sami |        14,014 |           5,113 |   52.8 (51.4 to 54.2) |        66.8 (65.3 to 68.4) |
 | Tamil         |         5,013 |           2,625 |   31.1 (27.4 to 34.0) |        48.4 (43.2 to 52.8) |
 | Turkish       |        29,823 |          12,694 |   48.1 (46.3 to 49.9) |        63.7 (62.1 to 65.3) |
@@ -131,7 +131,7 @@ it underlined so many (the rest happen to be other words it knows):
 | Icelandic     |           97.6 |                96.7 |                90.3 |
 | Indonesian    |           99.0 |                97.0 |                93.0 |
 | Irish         |           97.5 |                96.5 |                93.7 |
-| Maltese       |           98.1 |                97.6 |                   – |
+| Maltese       |           98.1 |                97.5 |                   – |
 | Northern Sami |           98.2 |                98.0 |                   – |
 | Tamil         |           99.4 |                99.3 |                96.1 |
 | Turkish       |           98.3 |                97.7 |                91.7 |

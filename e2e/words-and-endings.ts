@@ -40,6 +40,11 @@ async function words(page: Page, look: (state: string) => Promise<void>): Promis
   await expect(page.locator('.words-effect button')).toHaveCount(1);
   await look('words, put off');
 
+  await page.locator('.seen-twice .button-quiet').click();
+  await expect(dialog.locator('.seen-twice-list li').first()).toBeVisible();
+  await look('words, those seen twice');
+  await page.keyboard.press('Escape');
+
   await page.locator('.your-name button').click();
   await dialog.locator('input').fill('Adé');
   await look('words, a name');
@@ -88,6 +93,8 @@ async function endings(page: Page, look: (state: string) => Promise<void>): Prom
   await page.locator('[data-at="0/0"]').click();
   await page.locator('[data-at="1/1"]').click();
   for (const looked of [8, 16]) {
+    // Under load the next eight words come in two parts.
+    await expect(page.locator('[data-at="7/0"]')).toBeVisible();
     await accept.click();
     await expect(answers).toContainText(String(looked));
   }

@@ -1,7 +1,9 @@
 import { letters } from '../patterns/letters.ts';
-import { APOSTROPHES } from '../text/characters.ts';
+import { APOSTROPHES, characterTable, EDGE, IGNORED, INNER, LETTER } from '../text/characters.ts';
+import { scriptOfTag } from '../text/language.ts';
+import { PALOCHKA, PALOCHKA_STAND_INS, SMALL_PALOCHKA, usesPalochka } from '../text/scripts.ts';
 import type { LanguageSettings } from '../types.ts';
-import { compareWords, upperCase } from '../util.ts';
+import { compareWords, lowerCase, upperCase } from '../util.ts';
 
 /** Letters with how often they occur; an accent stays with its letter. */
 export type LetterCounts = Map<string, number>;
@@ -65,6 +67,20 @@ const MOST_MARKS = 4;
 const MOST_CONVERSIONS = 5000;
 
 /**
+ * What people type for a palochka in a dictionary that has some: few keyboards know this letter. Without this, a text is
+ * underlined all over although the program itself reads it well.
+ */
+export function palochkaConversions(words: Iterable<string>, { tag }: LanguageSettings): [from: string, to: string][] {
+  if (!usesPalochka(tag)) return [];
+  const used = new Set<string>();
+  for (const word of words) for (const char of word) used.add(char);
+  if (!used.has(PALOCHKA)) return [];
+  // A letter that some word needs as it is, such as the I of a foreign name, has to be left alone.
+  const isFree = (char: string) => ![char, lowerCase(char, 'default'), upperCase(char, 'default')].some((form) => used.has(form));
+  return [SMALL_PALOCHKA, ...[...PALOCHKA_STAND_INS].filter(isFree)].map((char) => [char, PALOCHKA]);
+}
+
+/**
  * For ICONV: what programs may send for the characters of this language, and how the dictionary spells it.
  * Word processors pass text on as it was typed, with apostrophes of all kinds and accents in any order.
  */
@@ -72,8 +88,9 @@ export function inputConversions(
   counts: LetterCounts,
   language: LanguageSettings,
   clean: (word: string) => string,
+  more: readonly [from: string, to: string][] = [],
 ): [from: string, to: string][] {
-  const conversions = new Map<string, string>();
+  const conversions = new Map<string, string>(more);
   for (const char of APOSTROPHES) {
     // Asking the cleaner keeps this in step with what happened to the words themselves.
     const spelled = clean(char);
@@ -146,6 +163,27 @@ function composedLetters(): Map<string, string[]> {
   return composedCache;
 }
 
+/** What LibreOffice keeps in one piece with the letters on both sides. The full stop is left out: Hunspell deals with it. */
+const JOINING_SIGNS = `-·‧${APOSTROPHES}`;
+/** And in Hebrew script only. */
+const HEBREW_SIGNS = '"׳״';
+
+/** Whether a sign ends the words of this language. */
+function endingSigns(language: LanguageSettings): (char: string) => boolean {
+  const table = characterTable(language);
+  return (char) => ![LETTER, INNER, EDGE, IGNORED].includes(table.at(char, 0));
+}
+
+/**
+ * For BREAK: signs that end a word in this project although programs hand them over inside of one, as in "d'enfants"
+ * where d and enfants are two words. The hyphen is one when words may be put together with it.
+ */
+export function breakingSigns(language: LanguageSettings, clean: (word: string) => string): string[] {
+  const ends = endingSigns(language);
+  const signs = JOINING_SIGNS + (scriptOfTag(language.tag) === 'Hebr' ? HEBREW_SIGNS : '');
+  return [...signs].filter((char) => (char === '-' && language.splitAtHyphen) || (ends(char) && clean(char) === char));
+}
+
 /**
  * For WORDCHARS: what belongs to words besides letters. Only programs that cut up text themselves look at it. Of the
  * characters that are converted to apostrophes it has only ’, because the others mostly serve as quotation marks.
@@ -153,5 +191,6 @@ function composedLetters(): Map<string, string[]> {
 export function wordCharacters(counts: LetterCounts, language: LanguageSettings, conversions: [string, string][]): string {
   const typed = conversions.map(([from, to]) => from.replace(/[`´‘′]/g, '') + to);
   const all = [...counts.keys(), language.wordChars, language.edgeChars, language.ignoreChars, ...typed].join('');
-  return [...new Set(all.replace(/[\p{L}\s]/gu, ''))].sort(compareWords).join('');
+  const ends = endingSigns(language);
+  return [...new Set(all.replace(/[\p{L}\s]/gu, ''))].filter((char) => !APOSTROPHES.includes(char) || !ends(char)).sort(compareWords).join('');
 }

@@ -4,8 +4,9 @@ import {
   roleOf, withApostrophe, withIgnored, withoutCapitals, withoutReplacement, withReplacement, withRole,
 } from '../src/screens/project/letters/draft.ts';
 import { piecesOf } from '../src/screens/project/letters/Glyph.tsx';
-import { codeOf, isInvisible, nameOf, visible } from '../src/screens/project/letters/names.ts';
+import { codeOf, isInvisible, nameOf, nameOrCode, visible } from '../src/screens/project/letters/names.ts';
 import { entriesWith, letterFacts } from '../src/worker/letters.ts';
+import { APOSTROPHE_SIGNS } from '../src/worker/signs.ts';
 import { createViews } from '../src/worker/view.ts';
 import { no, projectWith, source, yes } from './helpers.ts';
 
@@ -92,6 +93,13 @@ describe('signs', () => {
     expect(visible('\u0301')).toBe('◌\u0301');
     expect(visible('á')).toBe('á');
   });
+
+  it('are called by a name, or by their code when they have none here', () => {
+    const { marks } = factsOf('ڤُومِ بٜلٜ بٗتٗ بࣱ', { language: defaultLanguage('ha-Arab') });
+    expect(Object.fromEntries(marks.map(({ char }) => [codeOf(char), nameOrCode(char)]))).toEqual({
+      'U+0640': 'stretching line', 'U+064F': 'damma', 'U+0650': 'kasra', 'U+065C': 'dot below, a vowel sign', 'U+0657': 'turned damma', 'U+08F1': 'U+08F1',
+    });
+  });
 });
 
 describe('capitals', () => {
@@ -122,6 +130,25 @@ describe('a wish for other settings', () => {
     for (const role of ['ends', 'inside', 'edge'] as const) expect(roleOf('·', { ...settings, ...withRole('·', role, settings) })).toBe(role);
     expect(withRole('-', 'ends', settings)).toEqual({ wordChars: "'", edgeChars: '' });
     expect(withRole('-', 'edge', settings)).toEqual({ wordChars: "'-", edgeChars: '-' });
+  });
+
+  it('offers the prime of Skolt Sami, and others for it once it is chosen', () => {
+    const language = defaultLanguage('sms');
+    const text = "Sääʹmǩiõll lij kueʹll. Son vuäinn kue'll da kue’ll.";
+    const typed = chars(factsOf(text, { language }).apostrophes);
+    expect(typed).toContain('ʹ');
+    expect(nameOf('ʹ')).toBe('prime, a letter');
+    expect(chars(factsOf("kue'll", { language }).apostrophes)).toEqual(["'"]);
+
+    const project = projectWith([source('a', text)], {
+      language: { ...language, ...withApostrophe('ʹ', typed, [...APOSTROPHE_SIGNS], language) },
+      decisions: new Map([['kueʹll', yes('kueʹll')]]),
+    });
+    const { lexicon, compiled } = viewOf(project);
+    expect(lexicon.entries.find(({ word }) => word === 'kueʹll')?.count).toBe(3);
+    // Programs that send another apostrophe get the same word.
+    expect(compiled.aff).toContain("ICONV ' ʹ\n");
+    expect(compiled.aff).toContain('ICONV ’ ʹ\n');
   });
 
   it('for one apostrophe names it in every list', () => {

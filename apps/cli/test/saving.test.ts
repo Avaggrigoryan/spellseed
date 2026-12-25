@@ -1,6 +1,10 @@
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { alone } from '../src/files/lock.ts';
+import { openProject, saveProject, type OpenProject } from '../src/files/project.ts';
 import { changeFiles, finishSaving, writeFileSafely } from '../src/files/write.ts';
 import { cli, data, put, SAMPLES, scratch } from './helpers.ts';
 
@@ -18,6 +22,17 @@ vi.mock('node:fs', async (original) => {
 });
 afterEach(() => void (locked.names = []));
 
+/** Windows lets only administrators and developers make links. */
+const canLink = (() => {
+  const place = scratch();
+  try {
+    symlinkSync(path.join(place, 'a'), path.join(place, 'b'));
+    return readlinkSync(path.join(place, 'b')).endsWith('a');
+  } catch {
+    return false;
+  }
+})();
+
 const folder = scratch();
 const read = (...parts: string[]): string => readFileSync(path.join(folder, ...parts), 'utf8');
 
@@ -33,11 +48,12 @@ describe('writeFileSafely', () => {
     chmodSync(path.join(folder, 'a.txt'), 0o600);
     writeFileSafely(path.join(folder, 'a.txt'), Buffer.from('new'), 'a.txt', 'linux');
     expect(read('a.txt')).toBe('new');
-    expect(statSync(path.join(folder, 'a.txt')).mode & 0o777).toBe(0o600);
+    // Windows keeps this elsewhere, and Node only shows whether a file may be written to.
+    if (process.platform !== 'win32') expect(statSync(path.join(folder, 'a.txt')).mode & 0o777).toBe(0o600);
     expect(readdirSync(folder)).toEqual(['a.txt']);
   });
 
-  it('writes through a link instead of replacing it', () => {
+  it.skipIf(!canLink)('writes through a link instead of replacing it', () => {
     symlinkSync(path.join(folder, 'a.txt'), path.join(folder, 'link.txt'));
     writeFileSafely(path.join(folder, 'link.txt'), Buffer.from('through'), 'link.txt', 'linux');
     expect(read('a.txt')).toBe('through');
@@ -45,9 +61,10 @@ describe('writeFileSafely', () => {
   });
 
   it('keeps the old file when the new one cannot take its place', () => {
+    const before = read('a.txt');
     locked.names = ['a.txt'];
     expect(() => writeFileSafely(path.join(folder, 'a.txt'), Buffer.from('newer'), 'a.txt', 'linux')).toThrow('Another program may have it open');
-    expect(read('a.txt')).toBe('through');
+    expect(read('a.txt')).toBe(before);
     expect(readdirSync(folder)).toEqual(['a.txt']);
   });
 });
@@ -109,6 +126,36 @@ describe('changeFiles', () => {
   });
 });
 
+describe('two commands at the same time', () => {
+  const accept = (open: OpenProject, word: string): OpenProject => ({
+    ...open, project: { ...open.project, decisions: new Map([...open.project.decisions, [word, { word, verdict: 'yes' }]]) },
+  });
+
+  it.each(['twice', 'twice.spellseed'])('do not lose the answers of the other one (%s)', async (name) => {
+    await cli(folder, ['new', name, '--language', 'yo']);
+    const place = { folder, platform: process.platform } as Parameters<typeof openProject>[1];
+    const [first, second] = [openProject(name, place), openProject(name, place)];
+    saveProject(accept(first, 'ile'), place);
+    expect(() => saveProject(accept(second, 'omo'), place)).toThrow('was changed by another program');
+    saveProject(accept(openProject(name, place), 'omo'), place);
+    expect([...openProject(name, place).project.decisions.keys()]).toEqual(['ile', 'omo']);
+    // Nothing of the locks is left.
+    expect(readdirSync(folder).filter((file) => file.includes('lock'))).toEqual([]);
+    if (name === 'twice') expect(readdirSync(path.join(folder, name)).filter((file) => file.startsWith('.'))).toEqual([]);
+  });
+
+  it('wait for each other, but not for a program that was stopped long ago', () => {
+    const lock = path.join(folder, 'some.lock');
+    const inside = alone(lock, 'some', 'linux', () => existsSync(lock));
+    expect([inside, existsSync(lock)]).toEqual([true, false]);
+    writeFileSync(lock, '1');
+    utimesSync(lock, new Date(0), new Date(0));
+    expect(alone(lock, 'some', 'linux', () => 'done')).toBe('done');
+    expect(() => alone(lock, 'some', 'linux', () => { throw new Error('mine'); })).toThrow('mine');
+    expect(existsSync(lock)).toBe(false);
+  });
+});
+
 describe('projects', () => {
   it('stay as they were when a command cannot save', async () => {
     put(folder, 'yo.txt', SAMPLES.yo);
@@ -147,7 +194,7 @@ describe('projects', () => {
     expect((await cli(folder, ['example', 'repo'])).code).toBe(0);
   });
 
-  it('are not read through links that lead out of them', async () => {
+  it.skipIf(!canLink)('are not read through links that lead out of them', async () => {
     await cli(folder, ['copy', 'yo', 'trap']);
     put(folder, 'secret.tsv', 'word\tverdict\nsecret\tyes\n');
     rmSync(path.join(folder, 'trap/words.tsv'));

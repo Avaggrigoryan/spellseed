@@ -24,7 +24,7 @@ const DIFFERENCES = 'differences.json';
 
 const ROOT_KEYS = ['format', 'version', 'language', 'info', 'clean', 'review', 'sources'] as const;
 /** Held in other files, so never written into spellseed.json. */
-const ELSEWHERE = ['decisions', 'patterns', 'sharedCounts', 'differences', 'report'] as const;
+const ELSEWHERE = ['decisions', 'patterns', 'sharedCounts', 'differences', 'differencesMore', 'report'] as const;
 const LANGUAGE_KEYS = [
   'tag', 'name', 'englishName', 'direction', 'wordChars', 'edgeChars', 'ignoreChars', 'apostrophe', 'casing', 'splitAtHyphen',
   'knownLetters',
@@ -102,7 +102,7 @@ function patternToJson(pattern: Pattern): string {
   });
 }
 
-function differencesToJson(differences: readonly Difference[]): string {
+function differencesToJson(differences: readonly Difference[], more: Record<string, unknown> | undefined): string {
   const answer = (value: unknown, kind: Difference['kind']): unknown => {
     if (kind === 'setting' || !isObject(value)) return value;
     // The word stands beside the sides already.
@@ -115,15 +115,28 @@ function differencesToJson(differences: readonly Difference[]): string {
       ...difference,
       ...('sides' in difference && { sides: difference.sides.map((side) => inOrder({ ...side, answer: answer(side.answer, difference.kind) }, ['from', 'answer'])) }),
     }, DIFFERENCE_KEYS)),
+    ...inOrder(more ?? {}, []),
   });
 }
 
-/** The columns a newer version of the program added to decisions, in a fixed order. */
-function extraColumns(decisions: Iterable<Decision>): string[] {
-  const known = new Set(['word', 'verdict', 'noSuggest', 'fix', 'by', 'at', 'note']);
+const DECISION_KEYS = ['word', 'verdict', 'noSuggest', 'fix', 'by', 'at', 'note'];
+
+/** The columns that a newer version of the program, or somebody by hand, added to a table; in a fixed order. */
+function extraColumns(rows: Iterable<object>, known: readonly string[]): string[] {
   const extra = new Set<string>();
-  for (const decision of decisions) for (const key in decision) if (!known.has(key)) extra.add(key);
+  for (const row of rows) for (const key in row) if (!known.includes(key)) extra.add(key);
   return [...extra].sort(compareWords);
+}
+
+const extraCells = (row: object, columns: readonly string[]) => columns.map((key) => String((row as Record<string, unknown>)[key] ?? ''));
+
+/** Reads those columns: puts what a line has in them into its object. `known` are the names that would be mistaken for something else. */
+function extraReader(columns: readonly string[], known: readonly string[]): (cells: readonly string[], into: object) => void {
+  const taken = new Set([...known, '__proto__']);
+  const extra = columns.flatMap((name, i) => (taken.has(name) ? [] : [[name, i] as const]));
+  return (cells, into) => {
+    for (const [name, i] of extra) if (cells[i]) Object.assign(into, { [name]: cells[i] });
+  };
 }
 
 export function projectToFiles(project: Project, options: ProjectFilesOptions = {}): Map<string, string> {
@@ -150,11 +163,11 @@ export function projectToFiles(project: Project, options: ProjectFilesOptions = 
     sources: project.sources.map(({ text: _, ...source }) => inOrder(source, SOURCE_KEYS)),
   }));
 
-  const extra = extraColumns(project.decisions.values());
+  const extra = extraColumns(project.decisions.values(), DECISION_KEYS);
   const decisions = [...project.decisions.values()].sort((a, b) => compareWords(a.word, b.word));
   files.set(WORDS, writeTable([...WORD_COLUMNS, ...extra], decisions.map((d) => [
     d.word, d.verdict, d.noSuggest ? '1' : '', d.fix ?? '', d.by ?? '', d.at ?? '', d.note ?? '',
-    ...extra.map((key) => String((d as unknown as Record<string, unknown>)[key] ?? '')),
+    ...extraCells(d, extra),
   ])));
 
   const counts = countsToShare(project, options);
@@ -167,15 +180,17 @@ export function projectToFiles(project: Project, options: ProjectFilesOptions = 
     const path = `patterns/${fileNameForId(pattern.id)}`;
     const members = [...pattern.members].sort((a, b) => compareWords(a.word, b.word));
     files.set(`${path}.json`, patternToJson(pattern));
-    files.set(`${path}.tsv`, writeTable(MEMBER_COLUMNS, members.map((m) => [
-      m.word, m.verdict, [...m.except].sort((x, y) => x - y).join(','), m.via ?? '',
+    const more = extraColumns(members, MEMBER_COLUMNS);
+    files.set(`${path}.tsv`, writeTable([...MEMBER_COLUMNS, ...more], members.map((m) => [
+      m.word, m.verdict, [...m.except].sort((x, y) => x - y).join(','), m.via ?? '', ...extraCells(m, more),
     ])));
   }
 
   for (const source of project.sources) {
     if (isWritten(source, options)) files.set(`texts/${fileNameForId(source.id)}.txt`, source.text!);
   }
-  if (project.differences?.length) files.set(DIFFERENCES, differencesToJson(project.differences));
+  const { differences = [], differencesMore } = project;
+  if (differences.length > 0 || differencesMore) files.set(DIFFERENCES, differencesToJson(differences, differencesMore));
   if (project.report) files.set(REPORT, reportToJson(project.report));
 
   return new Map([...files].sort(([a], [b]) => compareWords(a, b)));
@@ -260,9 +275,7 @@ function readSource(f: Fields, files: ReadonlyMap<string, string>): Source {
 function readDecisions(text: string, differences: Difference[]): Map<string, Decision> {
   const table = readTable(text, WORDS, ['word', 'verdict']);
   const at = new Map(table.columns.map((name, i) => [name, i]));
-  // These two would be mistaken for something else once they are keys of an object.
-  const known = new Set<string>([...WORD_COLUMNS, 'noSuggest', '__proto__']);
-  const extra = table.columns.filter((name) => !known.has(name));
+  const readExtra = extraReader(table.columns, [...WORD_COLUMNS, 'noSuggest']);
   const decisions = new Map<string, Decision>();
   for (const { line, cells } of table.rows) {
     const cell = (name: string): string => cells[at.get(name) ?? -1] ?? '';
@@ -282,7 +295,7 @@ function readDecisions(text: string, differences: Difference[]): Map<string, Dec
     if (cell('by') !== '') decision.by = cell('by');
     if (cell('at') !== '') decision.at = cell('at');
     if (cell('note') !== '') decision.note = cell('note');
-    for (const name of extra) if (cell(name) !== '') Object.assign(decision, { [name]: cell(name) });
+    readExtra(cells, decision);
     // A line-by-line merge can leave a word with two lines. They count as two opinions.
     const twin = decisions.get(word);
     const merged = twin && mergeDecision(twin, decision, undefined, false);
@@ -313,6 +326,7 @@ function readCounts(text: string): Map<string, number> {
 function readMembers(text: string, path: string, onTwins: (a: PatternMember, b: PatternMember) => void): PatternMember[] {
   const table = readTable(text, path, ['word', 'verdict']);
   const at = new Map(table.columns.map((name, i) => [name, i]));
+  const readExtra = extraReader(table.columns, MEMBER_COLUMNS);
   const members = new Map<string, PatternMember | undefined>();
   for (const { line, cells } of table.rows) {
     const cell = (name: string): string => cells[at.get(name) ?? -1] ?? '';
@@ -328,6 +342,7 @@ function readMembers(text: string, path: string, onTwins: (a: PatternMember, b: 
     const except = cell('except') === '' ? [] : cell('except').split(',').map(Number);
     const member: PatternMember = { word, verdict, except: [...new Set(except)].sort((x, y) => x - y) };
     if (cell('via') === 'bulk') member.via = 'bulk';
+    readExtra(cells, member);
     const twin = members.get(word);
     const merged = members.has(word) ? mergeMember(twin, member, undefined, false) : { member, conflict: false };
     members.set(word, merged.member);
@@ -469,7 +484,10 @@ export function projectFromFiles(files: ReadonlyMap<string, string>): Project {
     patterns: patterns.sort((a, b) => compareWords(a.id, b.id)),
   };
   if (counts !== undefined) project.sharedCounts = readCounts(counts);
-  const known = differences === undefined ? [] : new Fields(parseJson(differences, DIFFERENCES), DIFFERENCES).objects('differences').map(readDifference);
+  const asked = differences === undefined ? undefined : new Fields(parseJson(differences, DIFFERENCES), DIFFERENCES);
+  const known = asked?.objects('differences').map(readDifference) ?? [];
+  const more = asked?.unknown(['differences']) ?? {};
+  if (Object.keys(more).length > 0) project.differencesMore = more;
   const all = new Map([...known, ...twins].map((difference) => [differenceKey(difference), difference]));
   if (all.size > 0) project.differences = [...all].sort(([a], [b]) => compareWords(a, b)).map(([, difference]) => difference);
   if (report !== undefined) project.report = reportFromJson(report, REPORT);

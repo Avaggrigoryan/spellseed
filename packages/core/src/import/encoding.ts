@@ -90,7 +90,7 @@ function tellingSample(bytes: Uint8Array): Uint8Array {
 const LETTER = /\p{L}/u;
 
 /** Average plausibility of the special characters: real words, not letters and symbols thrown together. */
-function plausibility(text: string): number {
+export function plausibility(text: string): number {
   const chars = [...text];
   let sum = 0;
   let count = 0;

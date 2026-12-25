@@ -15,12 +15,18 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run --exclude '**/*.slow.test.ts'",
+    "test:unit": "vitest run --exclude \"**/*.slow.test.ts\"",
+    "test:slow": "vitest run .slow.test.ts",
     "dev": "npm run dev -w @spellseed/web",
     "build:web": "npm run build -w @spellseed/web",
     "build:cli": "npm run build -w spellseed",
+    "build:site": "node scripts/build-site.mjs",
+    "build:programs": "node scripts/build-binaries.mjs",
     "build": "npm run build:web && npm run build:cli",
     "e2e": "playwright test --trace off",
+    "e2e:smoke": "playwright test front.spec project.spec offline.spec --trace off",
+    "e2e:site": "playwright test --config scripts/site/playwright.config.ts --trace off",
+    "check": "node scripts/check-release.mjs",
     "bench": "node scripts/bench.mjs"
   },
   "devDependencies": {

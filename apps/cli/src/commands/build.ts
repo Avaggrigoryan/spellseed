@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { isDraft } from '@spellseed/core';
 import {
-  canBeListed, dictionaryFiles, libreOfficeSteps, toHtmlChecker, toHunspellZip, toKeymanTsv, toOxt, toReportJson, toWordList, toXpi,
+  canBeListed, dictionaryFiles, libreOfficeSteps, reportToShare, toHtmlChecker, toHunspellZip, toKeymanTsv, toOxt, toReportJson, toWordList, toXpi,
   type PackageFile, type PackageInput,
 } from '@spellseed/exporters';
 import type { Command } from '../command.ts';
@@ -32,7 +32,7 @@ const FORMATS = {
   hunspell: { about: 'the bare Hunspell dictionary, for programmers', make: dictionaryFiles },
   txt: { about: 'all accepted words, one on each line', make: (input) => (canBeListed(input) ? [toWordList(input)] : []) },
   keyman: { about: 'a word list for Keyman keyboards', make: (input) => (canBeListed(input) ? [toKeymanTsv(input)] : []) },
-  report: { about: 'the report card, for programs', make: (input) => (input.report === null ? [] : [toReportJson(input)]) },
+  report: { about: 'the report card, for programs', make: (input) => (reportToShare(input.report) === null ? [] : [toReportJson(input)]) },
 } as const satisfies Record<string, Format>;
 
 type FormatName = keyof typeof FORMATS;

@@ -35,14 +35,17 @@ export class Affixing {
   readonly #fullStrip: boolean;
   readonly #needsAffix: string | undefined;
   readonly #circumfix: string | undefined;
+  /** Characters that Hunspell drops from all it reads. */
+  readonly #ignored: ReadonlySet<string>;
 
   constructor(model: HunspellModel) {
     const { settings, affixes, entries } = model;
     this.#fullStrip = settings.has('FULLSTRIP');
     this.#needsAffix = flagOf(model, 'NEEDAFFIX') ?? flagOf(model, 'PSEUDOROOT');
     this.#circumfix = flagOf(model, 'CIRCUMFIX');
+    this.#ignored = new Set(settings.get('IGNORE') ?? '');
     for (const group of affixes) for (const rule of group.rules) this.#addRule(group, rule);
-    for (const entry of entries) push(this.#entries, entry.word, entry);
+    for (const entry of entries) push(this.#entries, this.#bare(entry.word), entry);
   }
 
   #addRule({ kind, flag, cross }: AffixGroup, rule: AffixRule): void {
@@ -56,13 +59,18 @@ export class Affixing {
     }
     const usable: UsableRule = { ...rule, kind, flag, cross, fits };
     push(this.#byFlag, flag, usable);
-    push(this.#byEnding, kind + rule.add, usable);
-    if (rule.flags.length > 0) push(this.#continuing, kind + rule.add, usable);
+    const add = kind + this.#bare(rule.add);
+    push(this.#byEnding, add, usable);
+    if (rule.flags.length > 0) push(this.#continuing, add, usable);
     for (const passed of rule.flags) this.#passedOn.add(passed);
   }
 
   entriesOf(word: string): readonly DictionaryEntry[] {
-    return this.#entries.get(word) ?? [];
+    return this.#entries.get(this.#bare(word)) ?? [];
+  }
+
+  #bare(text: string): string {
+    return this.#ignored.size === 0 ? text : [...text].filter((char) => !this.#ignored.has(char)).join('');
   }
 
   /**
@@ -115,16 +123,16 @@ export class Affixing {
   }
 
   /** An entry of another word that makes this one with affix rules. In rare cases one that Hunspell would not accept. */
-  originOf(word: string): DictionaryEntry | undefined {
+  originOf(typed: string): DictionaryEntry | undefined {
+    const word = this.#bare(typed);
     const suffixed = (form: string, prefix?: UsableRule): DictionaryEntry | undefined => {
-      const wanted = prefix ? [prefix.flag] : [];
       for (const [base, outer] of this.#undo(form, 'SFX')) {
-        const entry = this.#entryWith(base, [...wanted, outer.flag], word) ?? this.#entryWith(base, [outer.flag], word, prefix && outer.flags.includes(prefix.flag));
+        const entry = this.#entryWith(base, prefix ? [outer, prefix] : [outer], word);
         if (entry) return entry;
         if (!this.#passedOn.has(outer.flag)) continue;
         for (const [stem, inner] of this.#undo(base, 'SFX', true)) {
           if (!inner.flags.includes(outer.flag)) continue;
-          const found = this.#entryWith(stem, [...wanted, inner.flag], word);
+          const found = this.#entryWith(stem, prefix ? [inner, outer, prefix] : [inner, outer], word);
           if (found) return found;
         }
       }
@@ -133,15 +141,20 @@ export class Affixing {
     const found = suffixed(word);
     if (found) return found;
     for (const [base, prefix] of this.#undo(word, 'PFX')) {
-      const entry = this.#entryWith(base, [prefix.flag], word) ?? suffixed(base, prefix);
+      const entry = this.#entryWith(base, [prefix], word) ?? suffixed(base, prefix);
       if (entry) return entry;
     }
     return undefined;
   }
 
-  #entryWith(word: string, flags: readonly string[], except: string, isPossible: boolean | undefined = true): DictionaryEntry | undefined {
-    if (!isPossible || word === except) return undefined;
-    return this.entriesOf(word).find((entry) => flags.every((flag) => entry.flags.includes(flag)));
+  /** An entry that has the flags of all these rules, save those that one of the rules passes on to another. */
+  #entryWith(word: string, rules: readonly UsableRule[], except: string): DictionaryEntry | undefined {
+    if (word === except) return undefined;
+    const isPassedOn = ({ flag }: UsableRule) => rules.some((rule) => rule.flag !== flag && rule.flags.includes(flag));
+    return this.entriesOf(word).find(({ flags }) => {
+      const own = rules.filter(({ flag }) => flags.includes(flag));
+      return own.length > 0 && rules.every((rule) => own.includes(rule) || isPassedOn(rule));
+    });
   }
 
   /** What `form` was before each of the rules that could have made it. */

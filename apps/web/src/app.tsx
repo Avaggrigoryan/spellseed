@@ -5,7 +5,7 @@ import { Front } from './screens/front/Front.tsx';
 import { lazyScreen } from './screens/lazy.tsx';
 import { saveAsFile } from './state/files.ts';
 import { store } from './state/index.ts';
-import { Button, ScreenMessage, Toasts } from './ui/index.ts';
+import { Button, keepFocus, ScreenMessage, Toasts } from './ui/index.ts';
 
 const NewProject = lazyScreen(async () => (await import('./screens/new/NewProject.tsx')).NewProject);
 const Project = lazyScreen(async () => (await import('./screens/project/Project.tsx')).Project);
@@ -73,6 +73,7 @@ function Screen() {
 
 export function App() {
   useUnloadGuard();
+  useEffect(keepFocus, []);
   const [error, forget] = useErrorBoundary();
   // Another address is another screen, and that one may work.
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { unzipSync } from 'fflate';
+import { readZip, ZipError } from '../project/zip.ts';
 import { decodeText } from './encoding.ts';
 import { ImportError, LIMITS } from './errors.ts';
 import { tidyLines } from './html.ts';
@@ -14,21 +14,12 @@ function unpack(bytes: Uint8Array, isWanted: (name: string) => boolean): Map<str
       'This document is protected with a password or in an old format. Open it, remove the password, and save it as .docx or .odt.',
     );
   }
-  let entries = 0;
-  let size = 0;
   try {
-    const files = unzipSync(bytes, {
-      filter: ({ name, originalSize }) => {
-        if (++entries > LIMITS.zipEntries) throw tooLarge();
-        if (!isWanted(name)) return false;
-        size += originalSize;
-        if (size > LIMITS.unpackedBytes) throw tooLarge();
-        return true;
-      },
+    return readZip(bytes, {
+      filter: isWanted, maxEntries: LIMITS.zipEntries, maxFileBytes: LIMITS.unpackedBytes, maxTotalBytes: LIMITS.unpackedBytes,
     });
-    return new Map(Object.entries(files));
   } catch (error) {
-    throw error instanceof ImportError ? error : damaged();
+    throw error instanceof ZipError && ['too-big', 'too-many-files'].includes(error.code) ? tooLarge() : damaged();
   }
 }
 
@@ -55,6 +46,8 @@ class Paragraphs {
   readonly #open: string[][] = [];
 
   begin(): void {
+    // No document needs this. One that was made to do harm could open millions.
+    if (this.#open.length === LIMITS.openParagraphs) throw damaged();
     this.#open.push([]);
   }
 
@@ -64,7 +57,10 @@ class Paragraphs {
 
   end(): void {
     const parts = this.#open.pop();
-    if (parts !== undefined) this.lines.push(parts.join(''));
+    if (parts === undefined) return;
+    const line = parts.join('');
+    // Of many empty lines only one is wanted in the end.
+    if (line !== '' || this.lines.at(-1) !== '') this.lines.push(line);
   }
 
   get isOpen(): boolean {

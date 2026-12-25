@@ -1,0 +1,36 @@
+name: Something does not work
+description: The app, the program or a finished dictionary does something wrong.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You may write in any language you like. Everybody can read this page, so please do not post texts, names or project files that are not yours to share.
+        Is it about security or privacy? Then report it in private instead, on the "Security" page of this repository.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What did you do, and what happened?
+      description: One step after the other. If there was a message, copy it here.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+  - type: input
+    id: language
+    attributes:
+      label: Which language is your project in?
+      description: Its name, and its code if you know it.
+  - type: input
+    id: where
+    attributes:
+      label: Where did it happen?
+      placeholder: for example Firefox 130 on Windows 11, or the Linux program
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Spellseed
+      description: In the app at the bottom of the first page under "Licence and credits", in the terminal with spellseed --version.

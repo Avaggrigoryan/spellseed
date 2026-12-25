@@ -3,6 +3,7 @@
   "skip": "Skip to the content",
   "interfaceLanguage": "Language of this app",
   "draftLanguage": "{language} (draft translation)",
+  "partLanguage": "{language} ({share} translated)",
   "cancel": "Cancel",
   "close": "Close",
   "undo": "Undo",
