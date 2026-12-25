@@ -54,18 +54,26 @@ interface TextProps extends Common {
   user?: { lang: string; dir: 'ltr' | 'rtl' };
   placeholder?: string;
   maxLength?: number;
+  /** Only for the name of the person who is typing: the browser may offer it, and people with a screen reader hear what is meant. */
+  autocomplete?: 'name';
   /** When the field is left: the moment to put the value into the project. */
   onBlur?: () => void;
 }
+
+/**
+ * Firefox and Chrome remember what was typed into a field, and on another day they lay a list of it over the buttons below.
+ * They also keep it when the project is gone.
+ */
+const NOT_KEPT = { autocomplete: 'off' } as const;
 
 /**
  * For fields that take words of the user's language. Phones and browsers only know other languages, so they should leave
  * every word as it is typed. `autoCorrect` needs its capital letter: as `autocorrect`, Preact would set the property of
  * that name, which is a yes or no, and takes the text "off" for a yes.
  */
-export const AS_TYPED = { spellcheck: false, autocapitalize: 'none', autoCorrect: 'off' } as const;
+export const AS_TYPED = { ...NOT_KEPT, spellcheck: false, autocapitalize: 'none', autoCorrect: 'off' } as const;
 
-const userProps = (user: TextProps['user']) => (user ? { ...user, ...AS_TYPED, class: 'input input-user' } : { class: 'input' });
+const ownProps = (user: TextProps['user']) => (user ? { ...user, ...AS_TYPED, class: 'input input-user' } : { ...NOT_KEPT, class: 'input' });
 
 export function TextField({
   label, hint, error, optional, value, onValue, user, inputRef, ...rest
@@ -73,7 +81,7 @@ export function TextField({
   return (
     <Field label={label} hint={hint} error={error} optional={optional}>
       {(control) => (
-        <input {...rest} {...userProps(user)} {...control} ref={inputRef} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
+        <input {...ownProps(user)} {...rest} {...control} ref={inputRef} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
       )}
     </Field>
   );
@@ -83,7 +91,7 @@ export function TextArea({ label, hint, error, optional, value, onValue, user, .
   return (
     <Field label={label} hint={hint} error={error} optional={optional}>
       {(control) => (
-        <textarea {...rest} {...userProps(user)} {...control} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
+        <textarea {...ownProps(user)} {...rest} {...control} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
       )}
     </Field>
   );

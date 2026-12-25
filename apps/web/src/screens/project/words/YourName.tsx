@@ -29,7 +29,7 @@ function NameDialog({ onClose }: { onClose: () => void }) {
           onClose();
         }}
       >
-        <TextField label={t('words.nameLabel')} hint={t('words.nameHint')} optional maxLength={80} value={name.value} onValue={(value) => (name.value = value)} />
+        <TextField label={t('words.nameLabel')} hint={t('words.nameHint')} optional maxLength={80} autocomplete="name" value={name.value} onValue={(value) => (name.value = value)} />
         <div class="dialog-actions">
           <Button kind="primary" type="submit">{t(isEmpty ? 'words.nameRemove' : 'words.nameSave')}</Button>
           <Button kind="quiet" onClick={onClose}>{t('common.cancel')}</Button>

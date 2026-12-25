@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, goToPlace, makeProject, nextStop, openExample, openProject, test } from './support.ts';
+import { expect, goToPlace, makeProject, nextStop, openExample, openProject, reloadWhenSaved, test } from './support.ts';
 
 test('makes a project without a mouse', async ({ page, browserName }) => {
   await page.goto('./');
@@ -61,6 +61,29 @@ test('no browser corrects words that it does not know', async ({ page }) => {
     );
     for (const field of found) expect(field, place).toEqual({ corrects: 'off', correctsToo: false, capitals: 'none', underlines: false });
   }
+});
+
+test('no browser lays the words of other days over the page', async ({ page }) => {
+  const field = page.locator('.ask-write input');
+  const write = async (word: string) => {
+    await page.locator('.ask-more .button-quiet').click();
+    await field.fill('');
+    await field.pressSequentially(word);
+  };
+  await openExample(page);
+  // Firefox knows a field by its id, and that is the same one whenever somebody begins like this.
+  for (const word of ['donat', 'dorim']) {
+    await write(word);
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveCount(0);
+    await reloadWhenSaved(page);
+  }
+  await write('do');
+  // By then a list would be there, and these keys would choose from it.
+  await page.waitForTimeout(500);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  await expect(field).toHaveValue('do');
 });
 
 test('the list of languages waits while somebody looks something up in another window', async ({ page }) => {

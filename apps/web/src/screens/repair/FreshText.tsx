@@ -168,7 +168,6 @@ function TextBox({ language }: { language: LanguageSettings }) {
               class="try-box"
               aria-describedby={`${id}-hint`}
               {...AS_TYPED}
-              autocomplete="off"
               onInput={() => {
                 clearTimeout(pause.current);
                 pause.current = window.setTimeout(take, PAUSE);

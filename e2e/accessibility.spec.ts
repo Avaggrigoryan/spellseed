@@ -17,6 +17,14 @@ async function check(page: Page, where: string): Promise<void> {
   const { violations } = await new AxeBuilder({ page: page as unknown as AxePage }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
   const found = violations.map(({ id, nodes }) => `${where}: ${id} at ${nodes.map(({ target }) => target.join(' ')).join(', ')}`);
   expect(found).toEqual([]);
+  // What browsers remember of a field, they know by its name or id. Only the name of the person may come from there.
+  const kept = await page.locator('input:not([type=checkbox], [type=radio], [type=file]), textarea').evaluateAll((fields) =>
+    (fields as HTMLInputElement[])
+      .filter(({ id, name }) => id || name)
+      .map((field) => `${field.getAttribute('autocomplete')}: ${field.labels![0]?.textContent}`)
+      .filter((field) => !field.startsWith('off: ')),
+  );
+  expect(kept, `${where}: fields that browsers remember`).toEqual(where === 'words, a name' ? [expect.stringMatching(/^name: Your name/)] : []);
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {

@@ -74,7 +74,6 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
             class="input"
             role="combobox"
             {...AS_TYPED}
-            autocomplete="off"
             aria-autocomplete="list"
             aria-expanded={shown}
             aria-controls={`${control.id}-list`}

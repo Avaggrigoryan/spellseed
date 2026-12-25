@@ -149,7 +149,9 @@ One file in `src/ui/` with its `.css` next to it, an export in `ui/index.ts`, an
 - What can be pressed is at least `var(--target)` high, 44 px. Results may push it down at any time: `ui/keep-presses.ts`
   sees to it that a press counts for the button on which it began.
 - A field for words of the user's language gets `user`, or `{...AS_TYPED}` when it is no `<TextField>`. Otherwise phones
-  and browsers correct the words into another language.
+  and browsers correct the words into another language. Any other field that is no `<TextField>` needs `autocomplete="off"`:
+  Firefox and Chrome lay a list of what was typed there on other days over the buttons below, and keep it when the project
+  is gone. The one exception is the name of the person who is typing.
 - Colour never says something alone. In forced colours backgrounds and shadows vanish: look at it once with
   "Emulate CSS media feature forced-colors" in the browser's tools.
 - No inline `<style>` or `style="..."` in HTML: the content policy refuses it. Preact's `style={{ }}` is fine.

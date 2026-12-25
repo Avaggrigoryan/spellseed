@@ -159,7 +159,6 @@ export function TryText({ project }: { project: Project }) {
                   class="try-box"
                   aria-describedby={`${boxId}-keys`}
                   {...AS_TYPED}
-                  autocomplete="off"
                   onInput={(event) => {
                     drafts.set(id, event.currentTarget.value);
                     if (event.currentTarget.value === '') passage.value = null;
