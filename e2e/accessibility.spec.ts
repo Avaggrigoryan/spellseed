@@ -9,7 +9,8 @@ import { everyState } from './words-and-endings.ts';
 /** axe brings its own, newer copy of Playwright's types. */
 type AxePage = ConstructorParameters<typeof AxeBuilder>[0]['page'];
 
-test.slow(() => true, 'Each of them looks at everything on many pages.');
+// Not with a function: then the first test of each worker gets no more time than others.
+test.slow(true, 'Each of them looks at everything on many pages.');
 
 async function check(page: Page, where: string): Promise<void> {
   await isComplete(page);

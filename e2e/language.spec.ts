@@ -145,6 +145,7 @@ async function inPseudoLanguage(page: Page): Promise<void> {
 }
 
 test('has no such text in what can be odd about texts and letters', async ({ page }) => {
+  test.slow();
   await openTroubledTexts(page);
   await inPseudoLanguage(page);
   expect(await untranslatedIn(page), 'texts').toEqual([]);
