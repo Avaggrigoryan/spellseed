@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, goToPlace, openExample, test } from '../../e2e/support.ts';
+import { expect, goToPlace, isStored, openExample, test } from '../../e2e/support.ts';
 
 /** Looks at the website itself, after it was put on the internet: SITE=https://… npm run e2e:site */
 
@@ -13,7 +13,7 @@ test('opens, makes a dictionary, and keeps working without the internet', async 
   const start = (await readFile(await download.path())).subarray(0, 2).toString();
   expect(start, 'the first bytes of a zip file').toBe('PK');
 
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await isStored(page);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Take it home' })).toBeVisible();

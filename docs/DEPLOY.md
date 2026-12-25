@@ -75,7 +75,7 @@ GitHub, the build finds out. Everywhere else, and to name another address, set `
     SITE=netlify npm run e2e:site
 
 This serves the built folder with the headers from `vercel.json` or `netlify.toml`, and runs tests in Chromium against it,
-among them the ones for working without a connection. It shows that the headers and the app get along. It does not show
+among them one for working without a connection. It shows that the headers and the app get along. It does not show
 that the service sends them, so look once after the first deployment:
 
     curl -sI https://your.address/ https://your.address/sw.js

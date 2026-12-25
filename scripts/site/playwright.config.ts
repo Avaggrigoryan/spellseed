@@ -20,10 +20,11 @@ const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 export default defineConfig({
   ...base,
   testDir: ROOT,
-  testMatch: LIVE ? 'scripts/site/live.spec.ts'
-    : ['e2e/front.spec.ts', 'e2e/project.spec.ts', 'e2e/offline.spec.ts', 'e2e/try.spec.ts', 'scripts/site/headers.spec.ts'],
+  testMatch: LIVE ? 'scripts/site/live.spec.ts' : ['e2e/front.spec.ts', 'e2e/project.spec.ts', 'e2e/try.spec.ts', 'scripts/site/*.spec.ts'],
   outputDir: `${ROOT}/node_modules/.cache/playwright-site-${PORT}`,
-  use: { ...base.use, baseURL: LIVE ?? `http://127.0.0.1:${PORT}/` },
+  // GitHub knows the address of the source code when it builds the website. Only the website itself has to lead there.
+  grepInvert: LIVE ? undefined : /when its address is not known|leads to its source code/,
+  use: { ...base.use, baseURL: LIVE ?? `http://127.0.0.1:${PORT}/`, built: 'apps/web/dist' },
   webServer: LIVE ? undefined : {
     command: `node scripts/site/serve.mjs ${HOST} ${PORT}`,
     cwd: ROOT,

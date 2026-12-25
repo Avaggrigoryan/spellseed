@@ -143,7 +143,10 @@ One file in `src/ui/` with its `.css` next to it, an export in `ui/index.ts`, an
 - Colours, sizes and durations only from `tokens.css`. That is what makes dark mode and forced colours work.
 - Only logical properties: `margin-inline-start`, never `margin-left`. For the few things that have no logical form there
   is `[dir='rtl'] .thing`.
-- What can be pressed is at least `var(--target)` high, 44 px.
+- What can be pressed is at least `var(--target)` high, 44 px. Results may push it down at any time: `ui/keep-presses.ts`
+  sees to it that a press counts for the button on which it began.
+- A field for words of the user's language gets `user`, or `{...AS_TYPED}` when it is no `<TextField>`. Otherwise phones
+  and browsers correct the words into another language.
 - Colour never says something alone. In forced colours backgrounds and shadows vanish: look at it once with
   "Emulate CSS media feature forced-colors" in the browser's tools.
 - No inline `<style>` or `style="..."` in HTML: the content policy refuses it. Preact's `style={{ }}` is fine.
@@ -165,6 +168,18 @@ Everything that needs a page is in `e2e/`. Its `test` from `support.ts` also fai
 includes everything the content policy refuses. A new screen belongs into three lists there: widths (`front.spec.ts`),
 accessibility (`accessibility.spec.ts`) and untranslated texts (`language.spec.ts`).
 
+The same tests run in Chromium, Firefox and WebKit, which Safari is made from. So:
+
+- Write shortcuts with `ControlOrMeta`. `nextStop()` is the key that goes to the next button. On a Mac that is not Tab alone.
+- To load the page again after a change, use `reloadWhenSaved()`. A person would be asked whether to leave while the change
+  is being stored. A test just leaves.
+- To try something without a connection, start a website of its own with `serve()` and close it. WebKit cannot load a page
+  again when Playwright tells it to be offline.
+- To hold back or refuse a file with `page.route()`, set `serviceWorkers: 'block'`. Otherwise it comes from the service
+  worker, and the test never sees the request.
+- Copy and paste with the keys, as `clipboard.spec.ts` does. Only Chromium lets a test read and write the clipboard itself.
+- Only Chromium can play an input method.
+
 If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first, or use
 another port, which also gets a build of its own: `E2E_PORT=4400 npm run e2e`.
 
@@ -180,4 +195,13 @@ Nothing has to be done when files are added. `npm run dev` runs without it.
 file format in the footer, and the ways to the command line and to translating on the first page. Without it they are
 left out.
 
-Browsers: Firefox 125, Chrome and Edge 109, Safari 16.4 or newer. Firefox sets the limit with `Intl.Segmenter`.
+## Old browsers
+
+The app promises to work in Firefox 125, Chrome and Edge 109, and Safari 16.4, or anything newer. Version 109 is the last
+Chrome for Windows 7 and 8. Firefox sets its limit with `Intl.Segmenter`.
+
+- `npm run typecheck` refuses functions of JavaScript that came later. For CSS and everything else in a browser, look the
+  version up on [MDN](https://developer.mozilla.org) first.
+- GitHub runs all tests in Chromium 109, too. `E2E_PROGRAM=/path/to/chrome npm run e2e` does the same on your computer.
+- In Firefox 125, and in a WebKit for Linux from shortly before Safari 16.4, the tests ran once, in December 2026. A few of
+  them could not be judged, because the test tools of that time cannot do what they need.

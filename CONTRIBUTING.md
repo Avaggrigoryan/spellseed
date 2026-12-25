@@ -27,7 +27,7 @@ The second command shows the app at http://localhost:5173 and reloads it while y
 | --- | --- |
 | `npm run typecheck` | checks the types |
 | `npm run test:unit` | the quick tests |
-| `npm test` | all tests that need no browser. Those with LibreOffice are left out when it is not installed |
+| `npm test` | all tests but those of the app in the browser. What needs Chromium or LibreOffice is left out when they are not installed |
 | `npm run e2e` | builds the app and tests it in a real browser. Once before: `npx playwright install chromium` |
 | `npm run build` | the finished app in `apps/web/dist` and the program in `apps/cli/dist` |
 | `npm run bench -- --quick` | grows three dictionaries from real texts and compares them with the published numbers. Downloads the texts the first time |

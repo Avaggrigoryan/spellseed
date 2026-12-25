@@ -96,8 +96,9 @@ A version on npm can never be replaced.
 | `node scripts/try-program.mjs release/<file>` | works with the program for your system and with the npm package |
 | `npm run e2e` | Chromium: `npx playwright install chromium` |
 | `E2E_BROWSER=firefox npm run e2e` | Firefox: `npx playwright install firefox`. The same with `webkit`, which Safari is made from |
-| `npm run e2e:smoke` | the same. The part that also runs on Windows |
-| `npm run build:site && npm run e2e:site` | the same. See [DEPLOY.md](DEPLOY.md) |
+| `E2E_PROGRAM=/path/to/chrome npm run e2e` | an old Chrome or Chromium, down to version 109. GitHub does this with 109 |
+| `npm run e2e:smoke` | Chromium. The part that also runs on Windows |
+| `npm run build:site && npm run e2e:site` | Chromium. See [DEPLOY.md](DEPLOY.md) |
 
 For the Firefox add-on:
 
