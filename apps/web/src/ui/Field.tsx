@@ -54,7 +54,7 @@ interface TextProps extends Common {
   user?: { lang: string; dir: 'ltr' | 'rtl' };
   placeholder?: string;
   maxLength?: number;
-  /** Only for the name of the person who is typing: the browser may offer it, and people with a screen reader hear what is meant. */
+  /** Only for the name of the person who is typing: the browser may offer it, and WCAG 1.3.5 asks for it. */
   autocomplete?: 'name';
   /** When the field is left: the moment to put the value into the project. */
   onBlur?: () => void;
