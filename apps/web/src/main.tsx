@@ -17,8 +17,10 @@ keepPresses();
 await Promise.all([
   // The interface may start in English when the texts of another language do not arrive.
   setLanguage(preferredLanguage()).catch(() => undefined),
-  // The projects stand at the top of the front page, and would push away everything else when they came after it.
+  // Both would push away what is there already when they came after the page: the projects, because they stand at the top of the
+  // front page, and the letters, because lines break elsewhere with those of another typeface.
   ['front', 'new'].includes(route.value.name) && soon(store.refreshList()),
+  soon(Promise.all([400, 700].map((weight) => document.fonts.load(`${weight} 1em 'First Letters'`)))),
 ]);
 const root = document.getElementById('app')!;
 root.textContent = '';

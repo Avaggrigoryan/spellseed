@@ -223,4 +223,22 @@ test.describe('the front page does not come up before', () => {
     await page.goto('./');
     await expect(page.locator('html')).toHaveAttribute('data-at-first', '1');
   });
+
+  test.describe('', () => {
+    // It would fetch the fonts itself, where a test cannot see it.
+    test.use({ serviceWorkers: 'block' });
+    test('its letters, and needs no others', async ({ page }) => {
+      const fonts = new Set<string>();
+      await page.route('**/*.woff2', async (route) => {
+        fonts.add(route.request().url().split('/').at(-1)!);
+        await new Promise((done) => setTimeout(done, 150));
+        await route.continue();
+      });
+      await noteAtFirst(page, () => [...document.fonts].filter(({ status }) => status === 'loaded').length);
+      await page.goto('./');
+      await expect(page.locator('html')).toHaveAttribute('data-at-first', '2');
+      await page.evaluate(() => document.fonts.ready);
+      expect([...fonts].toSorted()).toEqual(['FirstLetters-Bold.woff2', 'FirstLetters-Regular.woff2']);
+    });
+  });
 });

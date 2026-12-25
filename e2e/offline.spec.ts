@@ -15,7 +15,8 @@ test('opens without a connection, with the project in it', async ({ page, built,
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('الكلمات');
   await page.goto(`${site.address}#/kit`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Component kit');
-  expect(await page.evaluate(() => document.fonts.check('700 20px Andika'))).toBe(true);
+  // And letters that nothing needed so far.
+  expect(await page.evaluate(async () => (await document.fonts.load('700 1em Andika', 'Ɓ')).length)).toBe(1);
 });
 
 test('offers a new version and changes to it as a whole', async ({ page, built, baseURL }, info) => {

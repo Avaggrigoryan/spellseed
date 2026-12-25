@@ -2,17 +2,45 @@
  * The exercise book: white paper, blue ballpoint, the teacher's red pen.
  * Every colour, size and duration in the app comes from here. See docs/DESIGN.md.
  */
+
+/*
+ * One typeface in two parts. The first letters are there together with the page, also on a slow connection. When they came later,
+ * lines would break elsewhere and everything would move. Andika as a whole is five times as large. It is loaded when a text
+ * needs one of its other letters. scripts/build-first-letters.py makes the first part out of the second.
+ */
+@font-face {
+  font-family: 'First Letters';
+  src: url('/fonts/FirstLetters-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A0-17F, U+1A0-1A1, U+1AF-1B0, U+1CD-233, U+2B0-36F, U+400-489, U+4C1-4C2, U+4D0-4F9, U+1AB0-1AFF,
+    U+1DC0-1EFF, U+2000-2015, U+2018-201E, U+2022, U+2026, U+202F, U+2039-203A, U+2190-2193, U+2212, U+FE20-FE2F;
+}
+@font-face {
+  font-family: 'First Letters';
+  src: url('/fonts/FirstLetters-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A0-17F, U+1A0-1A1, U+1AF-1B0, U+1CD-233, U+2B0-36F, U+400-489, U+4C1-4C2, U+4D0-4F9, U+1AB0-1AFF,
+    U+1DC0-1EFF, U+2000-2015, U+2018-201E, U+2022, U+2026, U+202F, U+2039-203A, U+2190-2193, U+2212, U+FE20-FE2F;
+}
 @font-face {
   font-family: Andika;
   src: url('/fonts/Andika-Regular.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
+  unicode-range: U+20-52F, U+1AB0-1AFF, U+1D00-1EFF, U+2000-2063, U+206A-23AD, U+2423, U+25CA-25CC, U+2640-266F, U+2713, U+274D,
+    U+27E6-27E9, U+2C60-2C88, U+2E00-2E3B, U+A700-A7FF, U+A92E, U+AB30-AB65, U+F130-F32D, U+FB00-FB04, U+FE00-FE23, U+FFF9-FFFD,
+    U+10783-107B2, U+1088E, U+1D40C, U+1D504-1D519, U+1DF00-1DF1E;
 }
 @font-face {
   font-family: Andika;
   src: url('/fonts/Andika-Bold.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
+  unicode-range: U+20-52F, U+1AB0-1AFF, U+1D00-1EFF, U+2000-2063, U+206A-23AD, U+2423, U+25CA-25CC, U+2640-266F, U+2713, U+274D,
+    U+27E6-27E9, U+2C60-2C88, U+2E00-2E3B, U+A700-A7FF, U+A92E, U+AB30-AB65, U+F130-F32D, U+FB00-FB04, U+FE00-FE23, U+FFF9-FFFD,
+    U+10783-107B2, U+1088E, U+1D40C, U+1D504-1D519, U+1DF00-1DF1E;
 }
 
 @layer tokens {
@@ -43,7 +71,7 @@
     --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 6' preserveAspectRatio='none'%3E%3Cpath d='M-6 3Q-3-1 0 3T6 3 12 3 18 3' fill='none' stroke='%23e0332b' stroke-width='1.3'/%3E%3C/svg%3E");
     --field-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 6' preserveAspectRatio='none'%3E%3Cpath d='M-6 3Q-3-1 0 3T6 3 12 3 18 3' fill='none' stroke='%23ff8f86' stroke-width='1.3'/%3E%3C/svg%3E");
 
-    --font: Andika, 'Noto Sans', system-ui, sans-serif;
+    --font: 'First Letters', Andika, 'Noto Sans', system-ui, sans-serif;
     --font-code: ui-monospace, 'Noto Sans Mono', 'DejaVu Sans Mono', monospace;
 
     --text-small: 0.9375rem;

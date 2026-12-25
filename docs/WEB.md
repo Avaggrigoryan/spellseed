@@ -186,6 +186,9 @@ Lists of more than a few hundred rows go into `<LongList>`.
 `public/licences.txt` holds the notices of everything the app contains. Run `node scripts/build-licences.ts` after changing a
 package; a test compares.
 
+`public/fonts/FirstLetters-*.woff2` are a part of Andika. After changing Andika, or when a new translation of the interface
+needs other letters from the first moment, make them again with `scripts/build-first-letters.py`. It says how.
+
 Unit tests run in Node, without a page: state, worker, texts, addresses, language search, service worker. Give the store a
 `memoryStorage()` and the worker client a fake worker, as `test/store.test.ts` and `test/worker.test.ts` do.
 
