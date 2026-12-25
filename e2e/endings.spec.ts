@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, expectNoSidewaysScroll, goToPlace, nextStop, openExample, openProject, test } from './support.ts';
+import { EXAMPLE, expect, expectNoSidewaysScroll, goToPlace, nextStop, openExample, openProject, test } from './support.ts';
 
 const word = (page: Page) => page.getByRole('textbox', { name: 'One word' });
 const form = (page: Page, number: number) => page.getByRole('textbox', { name: `Form ${number}` });
@@ -182,6 +182,11 @@ test('asks about endings that the texts suggest, and applies none by itself', as
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Teach a word and its forms');
   await expect(word(page)).not.toHaveValue('');
   await expect(form(page, 1)).not.toHaveValue('');
+  await expect(form(page, 2)).toBeFocused();
+  // Coming back to the form as well.
+  await page.goto('./#/');
+  await expect(page.getByRole('button', { name: EXAMPLE })).toBeVisible();
+  await page.goBack();
   await expect(form(page, 2)).toBeFocused();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.taught-item')).toHaveCount(0);

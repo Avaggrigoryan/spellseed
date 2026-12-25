@@ -10,6 +10,11 @@
     flex-direction: column;
     gap: var(--space-4);
   }
+  /* The fields for the forms come with the words to begin with. They would be pushed down otherwise. */
+  .teach-base:has(> .progress) ~ *,
+  .teach:has(> .teach-base > .progress) ~ :not(:focus-within) {
+    display: none;
+  }
   .teach-base .input {
     padding: 0 var(--space-4);
     font-size: var(--text-heading);
@@ -113,6 +118,10 @@
     outline: none;
   }
   .alike > [role='status']:empty {
+    display: none;
+  }
+  /* Among it is "Delete", which must not stand where the words are going to be. What somebody is using stays, with the focus. */
+  .alike:has(> .progress) ~ :not(:focus-within) {
     display: none;
   }
   @media (hover: none) and (pointer: coarse) {

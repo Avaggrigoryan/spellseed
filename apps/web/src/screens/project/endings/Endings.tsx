@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import type { Pattern, Project } from '@spellseed/core';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import { Button, Checkbox, PlaceHead, toast, UserText } from '../../../ui/index.ts';
@@ -139,7 +139,7 @@ function Theirs({ project, children }: { project: Project; children: string }) {
 /** One of the views behind the list. Its title gets the focus, so that nobody is left where a button used to be. */
 function Page({ title, onBack, children }: { title: ComponentChildren; onBack?: () => void; children: ComponentChildren }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     // A form that starts in one of its fields has the focus already.
     if (!heading.current!.parentElement!.contains(document.activeElement)) heading.current!.focus();
     scrollTo({ top: 0 });

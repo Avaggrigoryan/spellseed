@@ -8,34 +8,39 @@ import { packProject, type Project } from '@spellseed/core';
 export interface Options {
   /** The folder with the built app. */
   built: string;
+  /**
+   * With 500, every answer of the worker takes half a second longer, as on a slow computer, and whatever the page puts off
+   * (timers, and drawing) comes after a tenth of a second at the earliest. E2E_SLOW=500 sets it for all tests.
+   */
+  delay: number;
 }
-
-/** E2E_SLOW=500: every answer of the worker takes half a second longer, and drawing the page a tenth, as on a slow computer. */
-const DELAY = Number(process.env.E2E_SLOW ?? 0);
 
 /** Every test fails when the page reports an error: an exception, a refused resource, a broken rule of the content policy. */
 export const test = base.extend<{ problems: string[] } & Options>({
   built: ['apps/web/dist', { option: true }],
-  context: async ({ context }, use) => {
-    if (DELAY > 0) {
-      await context.addInitScript((delay) => {
+  delay: [Number(process.env.E2E_SLOW ?? 0), { option: true }],
+  context: async ({ context, delay }, use) => {
+    if (delay > 0) {
+      await context.addInitScript((milliseconds) => {
+        const { requestAnimationFrame: request, setTimeout: start } = window;
+        const late = milliseconds / 5;
+        window.setTimeout = ((run: TimerHandler, time = 0, ...rest: unknown[]) => start(run, Math.max(time, late), ...rest)) as typeof setTimeout;
         const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
         Worker.prototype.postMessage = function (...args: unknown[]) {
-          setTimeout(() => post.apply(this, args), delay);
+          start(() => post.apply(this, args), milliseconds);
         };
-        const { requestAnimationFrame: request } = window;
         const waiting = new Map<number, number>();
         let last = 0;
         window.requestAnimationFrame = (callback) => {
           const id = ++last;
-          waiting.set(id, window.setTimeout(() => request((now) => waiting.delete(id) && callback(now)), delay / 5));
+          waiting.set(id, start(() => request((now) => waiting.delete(id) && callback(now)), late));
           return id;
         };
         window.cancelAnimationFrame = (id) => {
           clearTimeout(waiting.get(id));
           waiting.delete(id);
         };
-      }, DELAY);
+      }, delay);
     }
     await use(context);
   },

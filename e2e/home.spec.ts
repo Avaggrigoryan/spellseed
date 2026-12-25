@@ -85,6 +85,42 @@ test.describe('the title page', () => {
     await expect(page.getByLabel('Description')).toHaveValue('');
   });
 
+  test('keeps it, too, when the whole project is left in the middle', async ({ page }) => {
+    await openProject(page, yoruba(), 'home');
+    const home = page.url();
+    await page.goto('./#/');
+    await page.goto(home);
+    await page.getByLabel('Title', { exact: true }).fill('Ìwé Atúmọ̀');
+    await page.goBack();
+    await expect(page.getByRole('link', { name: /Ìwé Atúmọ̀/ })).toBeVisible();
+    await page.goForward();
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Ìwé Atúmọ̀');
+  });
+
+  test('asks before the page closes on something half typed, and stores it when another app comes to the front', async ({ page }) => {
+    await openProject(page, yoruba(), 'home');
+    const description = page.getByLabel('Description');
+    await description.click();
+    await page.keyboard.insertText('Fún ilé-ìwé');
+    const asked = page.waitForEvent('dialog');
+    // Staying is an answer the browser does not report to the one who wanted to load the page again.
+    await page.evaluate(() => void setTimeout(() => location.reload()));
+    const question = await asked;
+    expect(question.type()).toBe('beforeunload');
+    await question.dismiss();
+    await reloadWhenSaved(page);
+    await expect(description).toHaveValue('Fún ilé-ìwé');
+
+    const title = page.getByLabel('Title', { exact: true });
+    await title.fill('Ìwé Atúmọ̀');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.locator('.workspace-title')).toHaveText('Ìwé Atúmọ̀');
+    await expect(title).toBeFocused();
+  });
+
   test('explains what it means to have no licence, and takes any other', async ({ page }, info) => {
     await openProject(page, yoruba(), 'home');
     await expect(page.getByLabel('Not decided yet')).toBeChecked();
@@ -209,7 +245,7 @@ test('a word that was added in "Try it" is in the page one takes home', async ({
   await page.getByRole('textbox', { name: /^Your text in/ }).fill('Nelami donat zzyx.');
   await page.locator('.try-side').getByRole('button', { name: 'zzyx' }).click();
   await page.locator('.try-popover').getByRole('button', { name: 'Add “zzyx” to the word list' }).click();
-  await expect(page.locator('.try-result')).toHaveText('All 3 words are in the list');
+  await expect(page.locator('.try-result > :not([data-hidden])')).toHaveText('All 3 words are in the list');
   await goToPlace(page, 'home');
   const { path } = await save(page, info, 'Download the page');
   const checker = await context.newPage();

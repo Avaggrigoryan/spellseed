@@ -1,7 +1,7 @@
 import { useSignal } from '@preact/signals';
 import type { Project } from '@spellseed/core';
 import type { ComponentChildren, Ref } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { Button, Squiggle, TextField, UserText } from '../../../ui/index.ts';
 import type { WordCard } from '../../../worker/word-cards.ts';
@@ -98,7 +98,7 @@ function Write({ project, card, onAnswer, onClose }: Pick<Props, 'project' | 'ca
   const error = useSignal<'words.writeNotAWord' | 'words.writeSame' | null>(null);
   const input: Ref<HTMLInputElement> & { current: HTMLInputElement | null } = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = document.activeElement;
     input.current!.focus();
     input.current!.select();

@@ -61,24 +61,26 @@ function MemberDialog({ project: { language }, pattern, member, onClose }: Membe
   };
   return (
     <Dialog title={tx('endings.memberChange', { word: theirs(word) })} onClose={onClose}>
-      <p id={help}>{tx('endings.gridHelp', { word: theirs(pattern.example.base) })}</p>
       {row ? (
-        <FormGrid
-          language={language}
-          pattern={pattern}
-          rows={[row]}
-          markOf={() => mark.value}
-          onMark={(_, next) => (mark.value = next)}
-          describedBy={help}
-        />
+        <>
+          <p id={help}>{tx('endings.gridHelp', { word: theirs(pattern.example.base) })}</p>
+          <FormGrid
+            language={language}
+            pattern={pattern}
+            rows={[row]}
+            markOf={() => mark.value}
+            onMark={(_, next) => (mark.value = next)}
+            describedBy={help}
+          />
+          <div class="dialog-actions">
+            <Button kind="primary" onClick={() => save(withMembers(pattern, [toMember(member, mark.value)]))}>{t('endings.memberSave')}</Button>
+            <Button onClick={() => save(withoutMember(pattern, word))}>{t('endings.memberForget')}</Button>
+            <Button kind="quiet" onClick={onClose}>{t('common.cancel')}</Button>
+          </div>
+        </>
       ) : (
         <Progress label={t('endings.looking')} />
       )}
-      <div class="dialog-actions">
-        <Button kind="primary" onClick={() => save(withMembers(pattern, [toMember(member, mark.value)]))}>{t('endings.memberSave')}</Button>
-        <Button onClick={() => save(withoutMember(pattern, word))}>{t('endings.memberForget')}</Button>
-        <Button kind="quiet" onClick={onClose}>{t('common.cancel')}</Button>
-      </div>
     </Dialog>
   );
 }

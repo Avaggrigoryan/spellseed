@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { AS_TYPED, Field } from './Field.tsx';
 import { announce } from './Toasts.tsx';
 import './combobox.css';
@@ -38,7 +38,7 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
     return () => clearTimeout(timer);
   }, [shown, status]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [at, shown]);
 

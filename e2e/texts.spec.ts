@@ -236,7 +236,6 @@ test('says how much text there is and what is missing', async ({ page }) => {
   await choose(page, [file('òfin.txt', ARTICLE)]);
   await expect(page.getByRole('heading', { name: '22 words of text, 19 different ones' })).toBeVisible();
   await expect(page.getByText('4,978 more words and Spellseed can measure')).toBeVisible();
-  await page.goto('./');
   await openExample(page);
   await page.getByRole('link', { name: 'Texts' }).click();
   await expect(page.getByText('appear in only one of your texts')).toBeVisible();

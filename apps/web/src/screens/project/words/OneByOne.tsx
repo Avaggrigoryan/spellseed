@@ -1,7 +1,7 @@
 import { batch, untracked, useSignal, useSignalEffect } from '@preact/signals';
 import type { Project, Verdict } from '@spellseed/core';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { direction, formatPercent, t, tx } from '../../../i18n/index.ts';
 import { go, href, route } from '../../../router.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
@@ -48,7 +48,7 @@ export function OneByOne({ project }: { project: Project }) {
 
   // Subscribed, because that hears of each change at once. A signal effect waits for the next picture on the screen, and
   // two steps taken back before it would look like one, which leads to the wrong word.
-  useEffect(() => store.project.subscribe((now) => {
+  useLayoutEffect(() => store.project.subscribe((now) => {
     const before = known.current;
     if (!now) return;
     known.current = now;
@@ -145,7 +145,7 @@ export function OneByOne({ project }: { project: Project }) {
   if (next.error.value) {
     return <Notice kind="problem"><p>{t('words.failed', { reason: next.error.value.message })}</p></Notice>;
   }
-  if (!counts) return <Progress label={t('words.reading')} />;
+  if (!counts || (!card && review.hasReceived(null))) return <Progress label={t('words.reading')} />;
 
   const effect = <Effect counts={counts} which={review.which.value} onStart={(which) => review.start(which)} />;
   // What the answers are good for can wait below the question: on a small screen the word itself has to be in view.
@@ -254,12 +254,11 @@ function Effect({ counts, which, onStart }: { counts: NextCards; which: Which; o
         </strong>{' '}
         {t('words.waiting', { count: counts.open })} {isLittle && tx('words.tryEndings', { link: endings })}
       </p>
-      {counts.later > 0 && (
-        <p>
-          {t('words.putOff', { count: counts.later })}{' '}
-          <Button kind="quiet" onClick={() => onStart('later')}>{t('words.lookAtLater', { count: counts.later })}</Button>
-        </p>
-      )}
+      {/* Its room is always there. What is below would move otherwise, just after somebody has put off the first word. */}
+      <p data-hidden={counts.later === 0 || undefined}>
+        {t('words.putOff', { count: counts.later })}{' '}
+        <Button kind="quiet" onClick={() => onStart('later')}>{t('words.lookAtLater', { count: counts.later })}</Button>
+      </p>
     </div>
   );
 }

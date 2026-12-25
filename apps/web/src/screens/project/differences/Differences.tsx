@@ -1,7 +1,7 @@
 import { batch, useSignal } from '@preact/signals';
 import { differenceKey, openDifferences, type Difference, type DifferenceChoice, type Project } from '@spellseed/core';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { href } from '../../../router.ts';
 import { chooseFile, mergeProjectFile, saveAsFile } from '../../../state/files.ts';
@@ -135,7 +135,13 @@ function InTexts({ project, word }: { project: Project; word: string }) {
   }, [word]);
   const card = useLive(() => store.project.value && asked.value, (wanted) => worker.call('wordCard', { word: wanted }));
   const found = card.value.value;
-  return found && found.word === word ? <Sentences project={project} card={found} /> : null;
+  // The button that takes over everything is below. It waits for the first sentences. Later the last ones keep the room for the next.
+  if (!found) return card.error.value ? null : <div class="in-texts-wait" hidden />;
+  return (
+    <div data-hidden={found.word !== word || undefined}>
+      <Sentences project={project} card={found} />
+    </div>
+  );
 }
 
 function AllAtOnce({ origins, onTake }: { origins: Origin[]; onTake: (origin: Origin) => void }) {
@@ -159,7 +165,7 @@ function AllAtOnce({ origins, onTake }: { origins: Origin[]; onTake: (origin: Or
 
 function Finish({ left, onBack }: { left: number; onBack: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     // The button that was pressed last is gone, and with it the place on the page.
     if (document.activeElement === document.body) heading.current!.focus();
   }, []);

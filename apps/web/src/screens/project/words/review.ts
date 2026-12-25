@@ -48,8 +48,8 @@ export class Review {
     });
   }
 
-  /** Whether these are the cards it goes on with. Until then, no word on the screen does not mean that none is left. */
-  hasReceived(cards: readonly WordCard[]): boolean {
+  /** Whether these are the cards it goes on with. Until then, no word on the screen does not mean that none is left. `null`: no cards so far. */
+  hasReceived(cards: readonly WordCard[] | null): boolean {
     return this.#received.value === cards;
   }
 

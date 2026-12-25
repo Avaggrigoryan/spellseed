@@ -7,7 +7,7 @@ import { archive, chooseDictionary, CZECH, loose, openDictionary, UYGHUR, YORUBA
 const main = (page: Page) => page.getByRole('main');
 const box = (page: Page) => page.getByRole('textbox', { name: 'A text to try the dictionary on' });
 const underlined = (page: Page) => page.locator('.try-copy .squiggle:not([data-known])');
-const effect = (page: Page) => page.locator('.repair-effect');
+const effect = (page: Page) => page.locator('.repair-effect > :not([data-hidden])');
 
 async function save(page: Page, name: string): Promise<Buffer> {
   const download = page.waitForEvent('download');

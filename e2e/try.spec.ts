@@ -16,7 +16,7 @@ function projectOf(language: typeof YORUBA, texts: string[], words: string[]): P
 const yoruba = () => projectOf(YORUBA, ['Ilé wa dára. Ọjà náà tóbi. Ọmọ náà ń ṣeré.'], ['ilé', 'wa', 'dára', 'ọjà', 'náà', 'ọmọ']);
 
 const box = (page: Page) => page.getByRole('textbox', { name: /^Your text in/ });
-const result = (page: Page) => page.locator('.try-result');
+const result = (page: Page) => page.locator('.try-result > :not([data-hidden])');
 const popover = (page: Page) => page.locator('.try-popover');
 /** The words with a red line that can be seen. */
 const underlined = (page: Page) => page.locator('.try-copy .squiggle:not(.is-held):not([data-known])');
@@ -236,11 +236,10 @@ for (const [name, language, sentence] of [
 
 test.describe('the real Hunspell', () => {
   test('runs under the strict content policy, in the worker', async ({ page }) => {
-    await page.goto('./');
-    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
     const wasm = page.waitForResponse(/\.wasm$/);
     await openProject(page, yoruba(), 'try');
+    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
     await box(page).fill('Ilé ile');
     // The fixture fails the test if the policy refused anything on the way.
     await expect(underlined(page)).toHaveText(['ile']);

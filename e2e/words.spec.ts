@@ -102,13 +102,11 @@ test('does not say that nothing is left before the first word is there', async (
 test('keys do not answer while somebody writes, and can be switched off', async ({ page }) => {
   await openExample(page);
   const first = await nextWord(page);
-  await page.keyboard.press('e');
+  // The field takes over at once: whoever types fast gives no answer to the word.
+  await page.keyboard.type('eyunnyl');
   const field = page.getByRole('textbox', { name: 'It should be' });
-  await expect(field).toBeFocused();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('yunnyl');
-  await expect(word(page)).toHaveText(first);
   await expect(field).toHaveValue('yunnyl');
+  await expect(word(page)).toHaveText(first);
   await page.keyboard.press('Escape');
   await expect(field).toHaveCount(0);
   await expect(word(page)).toHaveText(first);
@@ -197,6 +195,15 @@ test('says what the automatic rule does, and lets people change it', async ({ pa
   await number.fill('1');
   await number.press('Tab');
   await expect(number).toHaveValue('6');
+  // Also when somebody goes elsewhere with the caret still in the field.
+  await number.fill('5');
+  await page.goBack();
+  await expect(page.getByRole('button', { name: EXAMPLE })).toBeVisible();
+  await page.goForward();
+  await expect(number).toHaveValue('5');
+  await number.fill('6');
+  await number.press('Enter');
+  await expect.poll(count).toBe(atSix);
 
   await rule.getByRole('button', { name: `Show these ${atSix} words` }).click();
   await expect(page.getByRole('button', { name: 'All words' })).toBeFocused();

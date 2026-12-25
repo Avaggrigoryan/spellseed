@@ -159,7 +159,6 @@ test('things to press are large enough for a finger', async ({ page }) => {
   await openDisagreeing(page);
   expect(await small(), 'differences').toEqual([]);
   await everyRepair(page, async (state) => expect(await small(), state).toEqual([]));
-  await page.goto('./');
   await openExample(page);
   await everyState(page, async (state) => expect(await small(), state).toEqual([]));
   await openTroubledTexts(page);

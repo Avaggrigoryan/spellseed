@@ -104,6 +104,10 @@
     }
   }
 
+  /* What stands below the sentences comes with them. What somebody is using stays, with the focus. */
+  .in-texts-wait ~ :not(:focus-within) {
+    display: none;
+  }
   .difference-rest {
     display: flex;
     flex-direction: column;

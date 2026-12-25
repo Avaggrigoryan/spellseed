@@ -10,11 +10,14 @@ import { about, askAbout, changes, nameEncoding, problemText, putRight, takeBack
 
 const SEVERITIES = ['error', 'warning', 'note'] as const;
 
+/** So many words Hunspell is asked about, unless the dictionary is small. */
+const TRIED = 2000;
+
 const wording = (code: LintCode) => code.replaceAll('-', '_') as 'not_nfc';
 const whatIs = (code: LintCode, count: number) => t(`repair.what_${wording(code)}` as Key, { count });
 
 /** What is wrong with the dictionary, what it causes, and what can be done about it. */
-export function Issues({ dictionary, facts: { open, done, language, readings } }: { dictionary: Opened; facts: DictionaryFacts }) {
+export function Issues({ dictionary, facts: { entries, open, done, language, readings } }: { dictionary: Opened; facts: DictionaryFacts }) {
   const title = useRef<HTMLHeadingElement>(null);
   // The answers of Hunspell only change with the repairs, not with single words.
   const effect = useLive(
@@ -40,23 +43,33 @@ export function Issues({ dictionary, facts: { open, done, language, readings } }
   };
 
   const { value: result } = effect.value;
+  const usual = Math.min(TRIED, entries);
   return (
     <section class="repair-part">
       <h2 ref={title} tabIndex={-1}>
         {t('repair.issuesTitle')}
       </h2>
-      {effect.error.value && (
+      {effect.error.value ? (
         <Notice kind="problem" title={t('repair.checkFailed')}>
           <p>{problemText(effect.error.value)}</p>
         </Notice>
-      )}
-      {result && result.tried > 0 && (
-        <p class="repair-effect" aria-live="polite">
-          {t('repair.effect', { count: result.tried })}{' '}
-          {result.before === result.after
-            ? t('repair.effectOne', { count: result.after })
-            : <mark>{t('repair.effectBoth', { count: result.after, before: formatNumber(result.before) })}</mark>}
-        </p>
+      ) : (
+        usual > 0 && (
+          <p class="repair-effect turns" aria-live="polite">
+            {result && result.tried > 0 && (
+              <span>
+                {t('repair.effect', { count: result.tried })}{' '}
+                {result.before === result.after
+                  ? t('repair.effectOne', { count: result.after })
+                  : <mark>{t('repair.effectBoth', { count: result.after, before: formatNumber(result.before) })}</mark>}
+              </span>
+            )}
+            {/* Keeps the room for the longest that can be said. The answer can take seconds, and the first button is below it. */}
+            <span data-hidden>
+              {t('repair.effect', { count: usual })} {t('repair.effectBoth', { count: usual, before: formatNumber(usual) })}
+            </span>
+          </p>
+        )
       )}
       {open.length === 0 && <p class="reading">{t(done.length > 0 ? 'repair.soundNow' : 'repair.sound')}</p>}
       {safe > 0 && (

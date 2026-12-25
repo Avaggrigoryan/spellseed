@@ -9,20 +9,26 @@ const LONG_TEXT = 100_000;
 const USUAL = 3;
 const TWICE = 2;
 
-/** Offers to accept words seen twice, with what that brings and costs, and advises against it once the text is long. */
-export function SeenTwice({ project, onSet }: { project: Project; onSet: (change: Partial<ReviewSettings>) => void }) {
-  const isOpen = useSignal(false);
-  const { autoMinCount } = project.review;
-  const live = useLive(
+/** The words seen twice, as long as the rule is one of the two that they make a difference to. */
+export const useSeenTwice = () =>
+  useLive(
     () => {
       const now = store.project.value;
       return now && [TWICE, USUAL].includes(now.review.autoMinCount) ? now : null;
     },
     () => worker.call('seenTwice'),
   );
-  const facts = live.value.value;
-  if (!facts) return null;
-  const { textWords, words } = facts;
+
+interface Props {
+  project: Project;
+  facts: { textWords: number; words: string[] };
+  onSet: (change: Partial<ReviewSettings>) => void;
+}
+
+/** Offers to accept words seen twice, with what that brings and costs, and advises against it once the text is long. */
+export function SeenTwice({ project, facts: { textWords, words }, onSet }: Props) {
+  const isOpen = useSignal(false);
+  const { autoMinCount } = project.review;
   const isLong = textWords >= LONG_TEXT;
   if (autoMinCount === TWICE && isLong) {
     return (

@@ -41,7 +41,6 @@
   "fieldContactHint": "Une page web ou une adresse où l’on peut vous joindre. Tous ceux qui reçoivent le dictionnaire peuvent la voir.",
   "whereTitle": "Pour où ?",
   "whereAbout": "Vos textes ne sont dans aucun de ces fichiers, seulement des mots isolés qui en viennent. La plupart des fichiers citent les titres, les auteurs et les licences de vos textes, même de ceux que vous gardez hors des fichiers partagés, parce que c’est de là que viennent les mots. Ce que vous avez noté sous « Autorisation » n’est dans aucun d’eux.",
-  "draftFiles": "Tant que les chiffres ne sont pas meilleurs, chaque paquet porte le mot anglais « draft », brouillon.",
   "writing": "Écriture du fichier…",
   "saved": "« {file} » est dans vos téléchargements.",
   "oxtAbout": "Une extension pour LibreOffice sous Windows, Mac et Linux. Elle vérifie pendant que vous écrivez, et ajoute votre langue au menu si LibreOffice ne l’a pas.",

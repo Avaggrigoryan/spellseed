@@ -1,7 +1,7 @@
 import { signal } from '@preact/signals';
 import { openDifferences, type Project } from '@spellseed/core';
 import type { ComponentType } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { go, href, PLACES, type Place } from '../../router.ts';
 import { chooseFile, mergeProjectFile, openProjectFile, PROJECT_FILES, saveAsFile } from '../../state/files.ts';
@@ -36,7 +36,7 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || target.matches('textarea, select, input:not([type=checkbox], [type=radio])'));
 
 function useUndoKeys(): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target)) return;
       if (document.querySelector('dialog[open]')) return;

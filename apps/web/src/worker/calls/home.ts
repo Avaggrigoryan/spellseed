@@ -1,4 +1,4 @@
-import { packProject, validateProject, type DictionaryStats, type ProjectProblem, type ReportCard } from '@spellseed/core';
+import { ENOUGH_TEXT, packProject, validateProject, type DictionaryStats, type ProjectProblem, type ReportCard } from '@spellseed/core';
 import {
   canBeListed, defaultGeckoId, dictionaryName, dictionaryTitle, isGeckoId, languageInLibreOffice, toHtmlChecker, toHunspellZip, toKeymanTsv,
   toOxt, toReportJson, toWordList, toXpi, type HtmlCheckerOptions, type LibreOfficeMenu, type PackageFile, type PackageInput,
@@ -20,6 +20,8 @@ const PACKAGES: Record<PackageKind, (input: PackageInput, page: HtmlCheckerOptio
 /** What the screen says about the dictionary as it would be written now. */
 export interface HomeFacts {
   stats: DictionaryStats;
+  /** Whether there is enough running text to say how good it is. */
+  measurable: boolean;
   /** Plain English, from the dictionary writer: words that cannot go in, and the like. */
   warnings: string[];
   /** What the packages are called while the project has no title of its own. */
@@ -48,12 +50,13 @@ export interface InLibreOffice {
 /** What the worker does for the place "Take it home". */
 export const homeCalls = {
   homeFacts: ({ project, view }): HomeFacts => {
-    const { compiled } = view;
+    const { compiled, lexicon } = view;
     const input = { project, compiled, report: null, date: '' };
     const { menu, menuName, register } = languageInLibreOffice(input);
     const { addonId } = project.info;
     return {
       stats: compiled.stats,
+      measurable: lexicon.tokens.length >= ENOUGH_TEXT,
       warnings: compiled.warnings,
       title: dictionaryTitle({ ...project, info: { ...project.info, title: '' } }),
       name: dictionaryName(project),

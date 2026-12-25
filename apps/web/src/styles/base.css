@@ -125,10 +125,12 @@
     padding: var(--gutter);
     animation: appear 1ms 6s backwards;
   }
-  /* For things that are only worth showing when something takes long: use with a delay and `backwards`. */
+  /* For things that are only worth showing when something takes long: use with a delay and `backwards`. They are there all at
+     once, because nobody can read what is half transparent. */
   @keyframes appear {
     from {
       opacity: 0;
+      animation-timing-function: step-end;
     }
   }
 
@@ -168,6 +170,17 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--gap, var(--space-4));
+  }
+  /* Things that take turns in one place, which is as large as the largest. Nothing jumps when one follows the other. */
+  .turns {
+    display: grid;
+  }
+  .turns > * {
+    grid-area: 1 / 1;
+  }
+  /* Not to be seen or reached, but its room is kept. */
+  [data-hidden] {
+    visibility: hidden;
   }
   /* The full measure of the page, with its margins. */
   .wide {

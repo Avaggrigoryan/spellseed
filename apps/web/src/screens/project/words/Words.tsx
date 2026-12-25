@@ -48,6 +48,7 @@ export function Words({ project }: { project: Project }) {
             </div>
           </div>
           {way.value === 'one' ? <OneByOne project={project} /> : <WordList project={project} onAdd={() => setAdding(true)} />}
+          <YourName />
           <Rule
             project={project}
             onShow={() => {
@@ -57,7 +58,6 @@ export function Words({ project }: { project: Project }) {
               ways.current!.querySelector<HTMLElement>('button:last-child')!.focus();
             }}
           />
-          <YourName />
         </>
       ) : (
         <>

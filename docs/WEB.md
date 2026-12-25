@@ -111,10 +111,30 @@ a component that renders `<PageHead />` and `<Main>`. `Main` takes the focus whe
 with one `h1`.
 
 When a button goes away with what it did, `ui/keep-focus.ts` takes the keyboard to the nearest thing that is left: a
-line marked `data-focus-stop`, or the heading of that part. If you know a better place, set the focus there yourself, in an
-effect or with `focusSoon()`. In a list where every row has several buttons, that is the same button of the next row,
-because people press Enter again without looking. Otherwise there is nothing to do, but a test in `keyboard.spec.ts` is
-worth it.
+line marked `data-focus-stop`, or the heading of that part. If you know a better place, set the focus there yourself, in
+`useLayoutEffect` or with `focusSoon()`. In a list where every row has several buttons, that is the same button of the next
+row, because people press Enter again without looking. Otherwise there is nothing to do, but a test in `keyboard.spec.ts`
+is worth it.
+
+Preact runs `useEffect` only after the screen has been painted, and on a slow computer that can be a good while after.
+Whoever sees something can use it before that. So what listens to the person, moves the focus, opens a dialog or scrolls
+belongs in `useLayoutEffect`; `effects.test.ts` watches for that. The same goes for the end of a component that still has
+something to put into the project: with `useEffect` it would come after the project was closed.
+
+An answer of the worker can take seconds, and nothing that is on the page by then may move when it comes: somebody may be
+about to press it. In Safari above all, where the page does not make up for what comes in above. So what comes late
+
+- keeps its room from the start, as in `home/Cover.tsx` and `endings/Facts.tsx`: `class="turns"` puts several things in one
+  place, as large as the largest, and `data-hidden` keeps the room of something that is not to be seen,
+- or lets everything below come up together with it, as in `words.css`. What somebody is using has to stay even then,
+  because it would lose the focus: `~ :not(:focus-within)`,
+- or comes up below everything else.
+
+`still.spec.ts` lets in one answer after the other and looks after each whether something has moved. What is there at the
+moment of a press is hit in any case, wherever it is when the finger goes up: `ui/keep-presses.ts` sees to that.
+
+Fields that go into the project without a button take their value from `useTyped`. It stores what was typed when the field
+is left, and also when somebody goes back, closes the page or takes up another app in the middle of it.
 
 ## Add a text
 
@@ -172,8 +192,8 @@ Unit tests run in Node, without a page: state, worker, texts, addresses, languag
 With fast-check 5, `fc.assert` always returns a promise. Without `await` a failing property does not fail its test.
 
 Everything that needs a page is in `e2e/`. Its `test` from `support.ts` also fails when the page logs an error, which
-includes everything the content policy refuses. A new screen belongs into three lists there: widths (`front.spec.ts`),
-accessibility (`accessibility.spec.ts`) and untranslated texts (`language.spec.ts`).
+includes everything the content policy refuses. A new screen belongs into four lists there: widths (`front.spec.ts`),
+accessibility (`accessibility.spec.ts`), untranslated texts (`language.spec.ts`) and what comes late (`still.spec.ts`).
 
 The same tests run in Chromium, Firefox and WebKit, which Safari is made from. So:
 
@@ -191,9 +211,9 @@ The same tests run in Chromium, Firefox and WebKit, which Safari is made from. S
 - Give undo only one step to take back in a text field. For WebKit on a Mac, all that a test does there is one step. The
   system tells steps apart by real clicks and keys, and those of Playwright go past it.
 
-`E2E_SLOW=500 npm run e2e` makes every answer of the worker half a second late, and every `requestAnimationFrame()` a tenth
-of a second. What fails only then would fail for somebody with an old computer, or now and then on GitHub. Look for the
-reason, and do not just wait longer.
+`E2E_SLOW=500 npm run e2e` makes every answer of the worker half a second late, and whatever the page puts off (timers, and
+drawing) comes after a tenth of a second at the earliest. What fails only then would fail for somebody with an old computer,
+or now and then on GitHub. Look for the reason, and do not just wait longer.
 
 If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first, or use
 another port, which also gets a build of its own: `E2E_PORT=4400 npm run e2e`.

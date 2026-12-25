@@ -10,6 +10,12 @@
     gap: var(--space-3);
     scroll-margin-block-start: var(--space-4);
   }
+  /* What stands below the words comes with them. Before that it would be where their buttons are going to be. What somebody
+     is using stays: hidden, it would lose the focus. */
+  .words-head ~ .progress ~ :not(:focus-within),
+  .one-by-one:has(> .progress) ~ :not(:focus-within) {
+    display: none;
+  }
   .one-by-one {
     display: flex;
     flex-direction: column;

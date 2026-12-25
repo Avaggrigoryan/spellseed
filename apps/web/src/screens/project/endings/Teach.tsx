@@ -1,9 +1,11 @@
 import { useSignal } from '@preact/signals';
 import { deriveOp, type Pattern, type Project } from '@spellseed/core';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
-import { AS_TYPED, Button, Field, focusSoon, RadioGroup, TextField, UserText } from '../../../ui/index.ts';
+import type { Live } from '../../../state/live.ts';
+import { AS_TYPED, Button, Field, focusSoon, Progress, RadioGroup, TextField, UserText } from '../../../ui/index.ts';
+import type { Starter } from '../../../worker/endings.ts';
 import { readWord } from '../words/answers.ts';
 import { OpWord } from './OpWord.tsx';
 import { newOps, type Lesson } from './patterns.ts';
@@ -31,8 +33,12 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
   const toAll = useSignal(false);
   const tried = useSignal(false);
   const list = useRef<HTMLOListElement>(null);
+  const starters = useLive(
+    () => (pattern || !store.project.value ? null : { count: STARTERS }),
+    (question) => worker.call('starters', question),
+  );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!pattern && start) list.current!.querySelector<HTMLInputElement>('li:last-child input')!.focus();
   }, []);
 
@@ -88,6 +94,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
         {!pattern && base.value === '' && (
           <Starters
             project={project}
+            found={starters}
             onPick={(starter) => {
               base.value = starter;
               list.current!.querySelector('input')!.focus();
@@ -196,12 +203,10 @@ function Relatives({ project: { language }, base, typed, onPick }: PickProps & {
 }
 
 /** Words that occur in many forms, for those who do not know where to begin. */
-function Starters({ project: { language }, onPick }: PickProps) {
-  const found = useLive(
-    () => store.project.value && { count: STARTERS },
-    (question) => worker.call('starters', question),
-  );
-  const words = found.value.value?.map(({ word }) => word) ?? [];
+function Starters({ project: { language }, found: { value, busy }, onPick }: PickProps & { found: Live<Starter[]> }) {
+  // The fields for the forms wait for it, too.
+  if (!value.value && busy.value) return <Progress label={t('words.reading')} />;
+  const words = value.value?.map(({ word }) => word) ?? [];
   if (words.length === 0) return null;
   return (
     <div class="picks">

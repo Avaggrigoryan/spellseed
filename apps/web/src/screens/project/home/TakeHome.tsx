@@ -5,8 +5,8 @@ import { errorText } from '../../../state/errors.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import { ButtonLink, Notice, PlaceHead, Progress } from '../../../ui/index.ts';
 import { hasWords, NeedsText } from '../NeedsText.tsx';
-import { useReport } from '../try/use-report.ts';
-import { Cover } from './Cover.tsx';
+import { useReport, type Measurement } from '../try/use-report.ts';
+import { Cover, type Standing } from './Cover.tsx';
 import { Destinations } from './Destinations.tsx';
 import { Details } from './Details.tsx';
 import { Remarks } from './Remarks.tsx';
@@ -22,6 +22,9 @@ export function TakeHome({ project }: { project: Project }) {
     </>
   );
 }
+
+/** The last one stays while a new one is being worked out. */
+const gradeIn = ({ report }: Measurement): Standing => (report && report.grade !== 'not-enough-text' ? report.grade : null);
 
 function Finished({ project }: { project: Project }) {
   const facts = useLive(
@@ -61,14 +64,14 @@ function Finished({ project }: { project: Project }) {
   }
   return (
     <>
-      <Cover project={project} words={known.stats.accepts} measurement={measurement} />
+      <Cover project={project} words={known.stats.accepts} standing={known.measurable ? gradeIn(measurement) : 'unmeasured'} />
       {facts.error.value && (
         <Notice kind="problem" title={t('home.failedTitle')}>
           <p>{errorText(facts.error.value)}</p>
         </Notice>
       )}
       <Details project={project} usualTitle={known.title} />
-      <Destinations project={project} facts={known} report={measurement.report} />
+      <Destinations project={project} facts={known} />
       <Remarks warnings={known.warnings} />
       <Share project={project} />
     </>

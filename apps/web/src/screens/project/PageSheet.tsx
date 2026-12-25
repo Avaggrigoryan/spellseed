@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { wordKey, type LanguageSettings } from '@spellseed/core';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatPercent, t, tx } from '../../i18n/index.ts';
 import { href } from '../../router.ts';
 import { overview, store, useLive, worker } from '../../state/index.ts';
@@ -30,7 +30,7 @@ export function PageSheet() {
     (question) => worker.call('page', question),
   );
   const { language, sources } = store.project.value!;
-  const cameWithout = sources.length > 0 && sources.every(({ text }) => text === undefined);
+  const hasText = sources.some(({ text }) => text !== undefined);
   const current = page.value.value;
   const wanted = pageWord.value;
   const isThere = Boolean(wanted && current?.pieces.some((piece) => isWord(piece, wanted, language)));
@@ -44,7 +44,7 @@ export function PageSheet() {
     return () => clearTimeout(timer);
   }, [wanted, isThere]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = body.current!;
     const mark = box.querySelector<HTMLElement>('[data-here]');
     if (!mark || !isShown(box)) return;
@@ -89,13 +89,13 @@ export function PageSheet() {
             <Passage page={current} language={language} here={isThere ? wanted : null} onFollow={() => (open.value = false)} />
           ) : (
             <p class="page-sheet-text page-sheet-blank" dir="auto">
-              {current && t(cameWithout ? 'page.noText' : 'page.empty')}
+              {(current || !hasText) && t(sources.length > 0 && !hasText ? 'page.noText' : 'page.empty')}
             </p>
           )}
         </Sheet>
         {current && current.underlined > 0 && <p class="soft small page-sheet-hint">{t('page.hint')}</p>}
       </div>
-      {!current && !page.error.value && page.busy.value && <Progress label={t('page.reading')} />}
+      {hasText && !current && !page.error.value && page.busy.value && <Progress label={t('page.reading')} />}
     </aside>
   );
 }

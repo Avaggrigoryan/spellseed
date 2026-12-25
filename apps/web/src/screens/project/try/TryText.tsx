@@ -134,9 +134,15 @@ export function TryText({ project }: { project: Project }) {
 
   const found = findings.value;
   const isEmpty = !found || found.words === 0;
+  const invitation = t('try.write', { language: language.name });
   return (
     <section class="try" aria-label={t('try.boxTitle')}>
-      <p class="try-result">{found ? resultText(found, language.name) : t('try.write', { language: language.name })}</p>
+      <p class="try-result turns">
+        <span>{found ? resultText(found, language.name) : invitation}</span>
+        {/* The longest ones keep their room, so that the box below stays where it is while somebody writes. */}
+        <span data-hidden>{invitation}</span>
+        <span data-hidden>{t('try.unlisted', { count: 999, total: formatNumber(9999) })}</span>
+      </p>
       {failure.value && (
         <Notice kind="problem" title={t('try.failedTitle')}>
           <p>{t('try.failedBody', { reason: failure.value })}</p>

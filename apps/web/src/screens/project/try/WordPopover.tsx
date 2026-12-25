@@ -47,11 +47,11 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
     if (found.value || takesFocus) popover.scrollIntoView({ block: 'nearest' });
   }, [found.value]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (takesFocus) element.current!.focus();
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose(false);
     };

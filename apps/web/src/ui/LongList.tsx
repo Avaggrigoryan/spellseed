@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './list.css';
 
 interface Props<T> {
@@ -27,7 +27,7 @@ export function LongList<T>({ label, items, keyOf, children, rowHeight = 56, hei
   const [scale, setScale] = useState(1);
   const row = Math.round(rowHeight * scale);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = box.current!;
     const update = () => {
       const size = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;

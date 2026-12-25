@@ -53,7 +53,7 @@ export async function chooseDictionary(page: Page, files: Upload | Upload[]): Pr
 
 export async function openDictionary(page: Page, files: Upload | Upload[]): Promise<void> {
   await chooseDictionary(page, files);
-  await expect(page.locator('.repair-effect')).toBeVisible();
+  await expect(page.locator('.repair-effect > :not([data-hidden])')).toBeVisible();
 }
 
 /** Shows a troubled dictionary in all its states and calls `visit` in each. Uses no texts of the interface, so it works in every language. */
@@ -65,10 +65,10 @@ export async function everyRepair(page: Page, visit: (state: string) => Promise<
   await expect(page.locator('.repair-choice .button')).toHaveCount(2);
   await visit('which one');
   await page.locator('.repair-choice .button').first().click();
-  await expect(page.locator('.repair-effect')).toBeVisible();
+  await expect(page.locator('.repair-effect > :not([data-hidden])')).toBeVisible();
   await openDetails(page);
   await visit('Uyghur');
-  await page.locator('.repair-head .button-quiet').last().click();
+  await page.locator('.repair-head .row .button-quiet').last().click();
   await openDictionary(page, archive('yo.xpi', { 'manifest.json': '{"dictionaries":{"yo":"yo.dic"}}', 'yo.aff': YORUBA.aff, 'yo.dic': YORUBA.dic, 'META-INF/mozilla.rsa': 'x' }));
   await openDetails(page);
   await page.locator('.try-box').fill(`${YORUBA_TEXT} zzyx zzyx`);
@@ -91,7 +91,7 @@ export async function everyRepair(page: Page, visit: (state: string) => Promise<
   await visit('Yoruba, changed');
   await page.locator('.repair-edit .button').first().click();
   await expect(page.locator('.field-error')).toBeVisible();
-  await page.locator('.repair-head .button-quiet').last().click();
+  await page.locator('.repair-head .row .button-quiet').last().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await visit('leaving it');
   await page.locator('dialog[open] .dialog-actions button').first().click();

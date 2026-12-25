@@ -68,7 +68,7 @@ export function Sample() {
         <p class="sample-count" data-none={underlined === 0 || undefined}>
           {underlined === 0 ? t('front.noneUnderlined') : t('front.underlined', { count: underlined, total })}
         </p>
-        <div class="sample-caption">
+        <div class="turns sample-caption">
           <p data-hidden={underlined === 0 || undefined}>{tx('front.captionWithout', { language: <LanguageName entry={entry} /> })}</p>
           <p data-hidden={underlined > 0 || undefined}>
             {t('front.captionWith')}{' '}

@@ -1,4 +1,4 @@
-import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
+import { useEffect, useErrorBoundary, useLayoutEffect, useState } from 'preact/hooks';
 import { t } from './i18n/index.ts';
 import { route } from './router.ts';
 import { Front } from './screens/front/Front.tsx';
@@ -15,7 +15,7 @@ const Kit = lazyScreen(async () => (await import('./screens/kit/Kit.tsx')).Kit);
 
 /** The browser asks before it closes the page while something would be lost, whichever screen is open. */
 function useUnloadGuard(): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
       if (store.wouldLose.value) askBeforeClosing(event);
     };
@@ -73,7 +73,7 @@ function Screen() {
 
 export function App() {
   useUnloadGuard();
-  useEffect(keepFocus, []);
+  useLayoutEffect(keepFocus, []);
   const [error, forget] = useErrorBoundary();
   // Another address is another screen, and that one may work.
   useEffect(() => {

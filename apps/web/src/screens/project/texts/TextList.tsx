@@ -28,7 +28,6 @@ export function TextList({ project, facts, fresh }: Props) {
         {t('texts.listOfTexts', { count: sources.length })}
       </h2>
       {facts.error.value && <p>{t('common.unexpected', { reason: facts.error.value.message })}</p>}
-      {!found && facts.busy.value && <Progress label={t('texts.checking')} />}
       <ul class="ruled">
         {sources.map((source) => (
           <li key={source.id} class="stack text-row" data-fresh={fresh.has(source.id) || undefined}>
@@ -40,6 +39,8 @@ export function TextList({ project, facts, fresh }: Props) {
           </li>
         ))}
       </ul>
+      {/* Below the list, which would move away from under the hand once this is done. */}
+      {!found && facts.busy.value && <Progress label={t('texts.checking')} />}
       {hidden.length > 0 && (
         <div>
           <Button kind="quiet" onClick={() => setSeen(hidden, false)}>

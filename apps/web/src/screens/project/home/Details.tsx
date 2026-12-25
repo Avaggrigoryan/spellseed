@@ -3,7 +3,7 @@ import type { Project, ProjectInfo } from '@spellseed/core';
 import { t } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import { RadioGroup, TextArea, TextField } from '../../../ui/index.ts';
-import { useTyped } from './use-typed.ts';
+import { useTyped } from '../use-typed.ts';
 
 /** The ones that say in a sentence what people usually want. Every other one can be written in. */
 const LICENCES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'] as const;
