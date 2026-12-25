@@ -125,7 +125,6 @@ These are not the languages Spellseed was made for: they already have linguists 
   invented language. If you are the first, please [tell us](../../issues) what went wrong.
 - **No LibreOffice on Windows or on a Mac.** The program for Windows and a part of the app, in Chromium, are tested on the
   Windows servers of GitHub, but nobody has installed a finished dictionary there. There is no ready program for the Mac.
-- **No Linux or Windows computer with an ARM processor.** We have built programs for them and not started them yet.
 - **Firefox add-ons.** Mozilla has to sign an add-on before Firefox takes it for good. We have not sent one in yet.
 - **No Safari and no real phone.** The automatic tests of the app run in Chromium, in Firefox, and in WebKit, which Safari
   is made from.
