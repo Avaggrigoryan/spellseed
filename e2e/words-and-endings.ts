@@ -69,7 +69,7 @@ async function words(page: Page, look: (state: string) => Promise<void>): Promis
   await expect(page.locator('.finished')).toBeVisible();
   await look('words, finished');
   // Back to where there is something to ask.
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
 }
 
 async function endings(page: Page, look: (state: string) => Promise<void>): Promise<void> {

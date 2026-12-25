@@ -34,6 +34,19 @@ function moveTo(element: HTMLElement): void {
   element.focus({ preventScroll: true });
 }
 
+const isNowhere = () => document.activeElement === null || document.activeElement === document.body;
+
+/**
+ * Takes the keyboard to another place as soon as the page is drawn again. On a slow computer somebody may have gone on by
+ * then and be typing in another field: that stays as it is.
+ */
+export function focusSoon(find: () => HTMLElement | null | undefined, options?: FocusOptions): void {
+  const before = document.activeElement;
+  requestAnimationFrame(() => {
+    if (isNowhere() || document.activeElement === before) find()?.focus(options);
+  });
+}
+
 /**
  * A button that does its work often goes away with it: the last word put off, the text that was removed. The browser
  * then sends the keyboard back to the top of the page, and a screen reader falls silent. This takes both to the nearest
@@ -52,7 +65,6 @@ export function keepFocus(): () => void {
     if (place.some((element) => element.localName === 'main')) inMain = place;
   };
 
-  const isNowhere = () => document.activeElement === null || document.activeElement === document.body;
   const isLost = () => place.length > 0 && isNowhere() && (!isShown(place[0]!) || isDisabled(place[0]!));
 
   const look = (patience: number) => {

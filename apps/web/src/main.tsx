@@ -5,9 +5,10 @@ import { App } from './app.tsx';
 import { preferredLanguage, setLanguage, t } from './i18n/index.ts';
 import { startOffline } from './offline.ts';
 import { startRouter } from './router.ts';
-import { ScreenMessage } from './ui/index.ts';
+import { keepPresses, ScreenMessage } from './ui/index.ts';
 
 startRouter();
+keepPresses();
 // The interface may start in English when the texts of another language do not arrive.
 await setLanguage(preferredLanguage()).catch(() => undefined);
 const root = document.getElementById('app')!;

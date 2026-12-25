@@ -52,7 +52,7 @@ test('when a word becomes known its line lets go, the count follows, and undo br
   await first!.click();
   await page.getByRole('button', { name: /^Yes/ }).first().click();
   await expect.poll(() => count(page)).toBeLessThan(before);
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => count(page)).toBe(before);
 });
 

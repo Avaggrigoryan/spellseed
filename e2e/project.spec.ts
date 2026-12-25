@@ -174,18 +174,34 @@ test('says when a project is not here', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Your language');
 });
 
-test('says when a screen cannot be fetched', async ({ page, problems }) => {
-  await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.route('**/assets/About*', (route) => route.abort());
-  await page.getByRole('link', { name: 'Licence and credits' }).click();
-  await expect(page.getByRole('heading', { name: 'This part of Spellseed could not be loaded' })).toBeVisible();
-  await expect(page.getByRole('main')).toBeFocused();
-  await page.unroute('**/assets/About*');
-  await page.getByRole('button', { name: 'Reload the page' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Licence and credits');
-  // The refused file is the point of this test.
-  problems.length = 0;
+test.describe('without what the browser has put aside', () => {
+  // After the first moments everything is on the device, and no file has to be fetched any more.
+  test.use({ serviceWorkers: 'block' });
+
+  test('opens when the page is loaded again after the line broke off the first time', async ({ page, problems }) => {
+    await page.route('**/assets/*.js', (route) => route.abort());
+    await page.goto('./');
+    await expect(page.getByText('If your connection broke off, load the page again.')).toBeVisible();
+    await page.unroute('**/assets/*.js');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // The refused files are the point of this test.
+    problems.length = 0;
+  });
+
+  test('says when a screen cannot be fetched', async ({ page, problems }) => {
+    await page.goto('./');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.route('**/assets/About*', (route) => route.abort());
+    await page.getByRole('link', { name: 'Licence and credits' }).click();
+    await expect(page.getByRole('heading', { name: 'This part of Spellseed could not be loaded' })).toBeVisible();
+    await expect(page.getByRole('main')).toBeFocused();
+    await page.unroute('**/assets/About*');
+    await page.getByRole('button', { name: 'Reload the page' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Licence and credits');
+    // The refused file is the point of this test.
+    problems.length = 0;
+  });
 });
 
 test('a dictionary opened as a project is led to where it can be opened', async ({ page }) => {

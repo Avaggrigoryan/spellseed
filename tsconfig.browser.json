@@ -1,0 +1,10 @@
+{
+  // For everything that also runs in a browser: it may only use what the oldest browsers have that we name in the README.
+  // Chrome 109 is the last one for Windows 7 and 8. The lists of ES2023, such as with() and toSorted(), came with 110.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "ES2023.Intl", "DOM", "DOM.Iterable", "WebWorker"],
+    "types": ["vite/client"]
+  },
+  "include": ["packages/*/src", "apps/web/src"]
+}

@@ -4,7 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatNumber, t, tx } from '../../../i18n/index.ts';
 import { errorText } from '../../../state/errors.ts';
 import { store, worker } from '../../../state/index.ts';
-import { announce, Button, Notice, Sheet, toast, UserText } from '../../../ui/index.ts';
+import { AS_TYPED, announce, Button, Notice, Sheet, toast, UserText } from '../../../ui/index.ts';
 import { deciding } from '../words/answers.ts';
 import { signature } from '../words/reviewer.ts';
 import { MarkedText, type Findings, type Place } from './marked-text.ts';
@@ -158,9 +158,7 @@ export function TryText({ project }: { project: Project }) {
                   ref={box}
                   class="try-box"
                   aria-describedby={`${boxId}-keys`}
-                  spellcheck={false}
-                  autocapitalize="off"
-                  autocorrect="off"
+                  {...AS_TYPED}
                   autocomplete="off"
                   onInput={(event) => {
                     drafts.set(id, event.currentTarget.value);

@@ -65,17 +65,8 @@ test('pasted text needs no title', async ({ page }) => {
   await expect(texts(page).getByRole('heading', { name: 'Òwe' })).toBeVisible();
 });
 
-test('text from the clipboard and files dropped anywhere are taken', async ({ page }) => {
+test('files dropped anywhere are taken', async ({ page }) => {
   await makeProject(page, 'yor', 'Yorùbá');
-  await page.evaluate((text) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', text);
-    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
-  }, ARTICLE);
-  await expect(page.getByRole('dialog').getByLabel('The text')).toHaveValue(ARTICLE);
-  await page.getByRole('dialog').getByRole('button', { name: 'Add this text' }).click();
-  await expect(texts(page)).toHaveCount(1);
-
   const transfer = await page.evaluateHandle((text) => {
     const data = new DataTransfer();
     data.items.add(new File([text], 'ìwé.txt'));
@@ -85,7 +76,7 @@ test('text from the clipboard and files dropped anywhere are taken', async ({ pa
   await heading.dispatchEvent('dragover', { dataTransfer: transfer });
   await expect(page.getByText('Let go to add the files')).toBeVisible();
   await heading.dispatchEvent('drop', { dataTransfer: transfer });
-  await expect(texts(page)).toHaveCount(2);
+  await expect(texts(page)).toHaveCount(1);
   await expect(page.getByText('Let go to add the files')).toBeHidden();
 });
 

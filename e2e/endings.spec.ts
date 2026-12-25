@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, expectNoSidewaysScroll, goToPlace, openExample, openProject, test } from './support.ts';
+import { expect, expectNoSidewaysScroll, goToPlace, nextStop, openExample, openProject, test } from './support.ts';
 
 const word = (page: Page) => page.getByRole('textbox', { name: 'One word' });
 const form = (page: Page, number: number) => page.getByRole('textbox', { name: `Form ${number}` });
@@ -47,7 +47,7 @@ test('shows what each form adds and takes off while it is typed', async ({ page 
   await expect(form(page, 4)).toHaveValue('');
 });
 
-test('checks words in a grid, without a mouse', async ({ page }) => {
+test('checks words in a grid, without a mouse', async ({ page, browserName }) => {
   await openEndings(page);
   await teach(page, 'tala', ['talano', 'talaka', 'talan']);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('tala');
@@ -70,7 +70,7 @@ test('checks words in a grid, without a mouse', async ({ page }) => {
   await expect(cell(page, 2, 0)).toHaveAttribute('aria-pressed', 'false');
   await expect(cell(page, 2, 1)).toHaveAttribute('aria-pressed', 'false');
   // One stop for the Tab key, then the button.
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextStop(browserName));
   await expect(page.getByRole('button', { name: 'Accept 7 words, leave out 1' })).toBeFocused();
   await page.keyboard.press('Enter');
 
@@ -119,7 +119,7 @@ test('accepts the rest together only when what was checked speaks for it', async
   await accept.click();
   await expect(page.getByText(`${count} words were accepted without looking.`)).toBeVisible();
   await expect(page.getByText(`${17 + Number(count)} words take these forms.`)).toBeVisible();
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByText(`Undone: accepting ${count} words without looking`)).toBeVisible();
   await expect(page.getByText('17 words take these forms.')).toBeVisible();
 });

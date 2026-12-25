@@ -59,6 +59,15 @@ test('adds and removes words, says what became of each, and takes every step bac
   await expect(unknown.locator('button:focus')).toHaveCount(1);
   await page.getByRole('button', { name: 'Show again' }).click();
   await expect(unknown.getByText('zzyx')).toHaveCount(1);
+  // Whoever has already gone on is not called back.
+  await unknown.getByRole('button', { name: 'Leave out zzyx' }).evaluate((button: HTMLElement) => {
+    button.click();
+    document.querySelector<HTMLElement>('.repair-edit input')!.focus();
+  });
+  await expect(unknown.getByText('zzyx')).toHaveCount(0);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(page.getByRole('textbox', { name: 'The word' })).toBeFocused();
+  await page.getByRole('button', { name: 'Show again' }).click();
 
   await unknown.getByRole('button', { name: 'Add náà' }).click();
   await expect(underlined(page).filter({ hasText: 'náà' })).toHaveCount(0);
@@ -81,7 +90,7 @@ test('adds and removes words, says what became of each, and takes every step bac
   await expect(main(page)).toContainText('“yo.aff” has not changed. Keep the one you have.');
 
   await page.getByRole('heading', { level: 1 }).click();
-  for (let step = 0; step < 3; step++) await page.keyboard.press('Control+z');
+  for (let step = 0; step < 3; step++) await page.keyboard.press('ControlOrMeta+z');
   await expect(main(page).getByText('So far you have changed nothing.')).toBeVisible();
   await expect(underlined(page).filter({ hasText: 'náà' })).toHaveCount(2);
 });
@@ -135,6 +144,14 @@ test('takes a text from a file, in an old encoding too, and a very long one', as
   await choose('old.txt', Buffer.from('caf\u00e9 d\u00e9j\u00e0 vu, l\u00e0-bas', 'latin1'));
   await page.locator('.encoding-sample', { hasText: 'café déjà' }).first().click();
   await expect(box(page)).toHaveValue(/^café déjà vu/);
+  // Whoever goes on typing until it is there does not bring back the box.
+  await box(page).evaluate((element: HTMLTextAreaElement) => {
+    const timer = setInterval(() => {
+      if (!element.isConnected) return clearInterval(timer);
+      element.value += 'a';
+      element.dispatchEvent(new Event('input', { bubbles: true }));
+    }, 20);
+  });
   await choose('long.txt', Buffer.from('ọmọ ilé '.repeat(20_000)));
   await expect(main(page)).toContainText('“long.txt” is too long to be shown here.');
   await expect(main(page)).toContainText('40,000 words of text, 2 different ones');
@@ -151,6 +168,14 @@ test('loses nothing on the way: another page, another language, another dictiona
   await page.goto('./#/repair');
   await expect(page.getByRole('button', { name: 'Save “yo.dic”' })).toBeVisible();
   await expect(box(page)).toHaveValue(YORUBA_TEXT);
+  // In the middle of a word, too.
+  await box(page).press('End');
+  await page.keyboard.type(' Ọmọd');
+  await page.evaluate(() => history.back());
+  await expect(box(page)).toHaveCount(0);
+  await page.evaluate(() => history.forward());
+  await expect(box(page)).toHaveValue(`${YORUBA_TEXT} Ọmọd`);
+  await box(page).fill(YORUBA_TEXT);
   await switchLanguage(page, 'fr');
   await expect(page.getByRole('textbox', { name: 'Un texte pour essayer le dictionnaire' })).toHaveValue(YORUBA_TEXT);
   await switchLanguage(page, 'en');

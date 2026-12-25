@@ -1,6 +1,6 @@
 import { createProject, defaultLanguage, newSource, packProject, type Decision } from '@spellseed/core';
 import type { Page } from '@playwright/test';
-import { expect, test } from './support.ts';
+import { expect, reloadWhenSaved, test } from './support.ts';
 
 /** A project file with one Yoruba sentence of 13 words, and the words somebody has said yes to. */
 function projectFile(yes: string[]) {
@@ -31,15 +31,15 @@ test('shows, keeps and takes back what a colleague decided', async ({ page }) =>
   await expect(page.locator('.page-sheet .squiggle[data-known]')).toHaveText(['Gbogbo', 'ẹ̀tọ́']);
   await fromMenu(page, 'Merge a colleague’s copy', 'his.spellseed', ['iyì']);
   await expect(count).toHaveText('10 of 13 words still underlined');
-  await page.reload();
+  await reloadWhenSaved(page);
   await expect(count).toHaveText('10 of 13 words still underlined');
 
   await fromMenu(page, 'Merge a colleague’s copy', 'theirs.spellseed', ['sì', 'àti']);
   await expect(count).toHaveText('8 of 13 words still underlined');
   await page.getByRole('main').focus();
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(count).toHaveText('10 of 13 words still underlined');
-  await page.reload();
+  await reloadWhenSaved(page);
   await expect(count).toHaveText('10 of 13 words still underlined');
 });
 

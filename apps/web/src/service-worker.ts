@@ -8,6 +8,9 @@
  * This file is not bundled: build/service-worker.ts fills in the two constants. Keep it free of imports.
  */
 
+// Without this, WebKit from around the time of Safari 16.4 loses sight of the constants below, and nothing is kept.
+'use strict';
+
 declare const __VERSION__: string;
 declare const __PRECACHE__: [path: string, hash: string][];
 

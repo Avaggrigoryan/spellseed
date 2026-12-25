@@ -3,7 +3,7 @@ import { deriveOp, type Pattern, type Project } from '@spellseed/core';
 import { useEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
-import { Button, Field, RadioGroup, TextField, UserText } from '../../../ui/index.ts';
+import { AS_TYPED, Button, Field, focusSoon, RadioGroup, TextField, UserText } from '../../../ui/index.ts';
 import { readWord } from '../words/answers.ts';
 import { OpWord } from './OpWord.tsx';
 import { newOps, type Lesson } from './patterns.ts';
@@ -45,7 +45,8 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
   const others = pattern ? pattern.members.filter(({ word: member, verdict }) => verdict === 'yes' && member !== word).length : 0;
 
   const setForm = (index: number, text: string) => {
-    const next = forms.value.with(index, text);
+    const next = [...forms.value];
+    next[index] = text;
     // There is always an empty one to go on with.
     if (next.at(-1)!.trim() !== '') next.push('');
     forms.value = next;
@@ -64,7 +65,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
     event.preventDefault();
     tried.value = true;
     if (isReady) onSave(lesson, toAll.value);
-    else requestAnimationFrame(() => (event.target as HTMLElement).querySelector<HTMLElement>('[aria-invalid=true]')?.focus());
+    else focusSoon(() => (event.target as HTMLElement).querySelector<HTMLElement>('[aria-invalid=true]'));
   };
 
   const formError = (index: number): string | undefined => {
@@ -111,9 +112,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
                         class="input input-user"
                         lang={language.tag}
                         dir={language.direction}
-                        spellcheck={false}
-                        autocapitalize="off"
-                        autocorrect="off"
+                        {...AS_TYPED}
                         value={form}
                         aria-describedby={[control['aria-describedby'], `${control.id}-made`].filter(Boolean).join(' ')}
                         onInput={(event) => setForm(index, event.currentTarget.value)}

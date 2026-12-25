@@ -20,6 +20,10 @@
     color: inherit;
     letter-spacing: inherit;
   }
+  /* In Safari, a long option that does not fit makes the whole page wider, although nobody sees it stick out. */
+  select {
+    overflow: hidden;
+  }
   img,
   svg {
     display: block;

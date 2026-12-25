@@ -70,16 +70,18 @@ export class Review {
 
   /** Shows this word now; the one it interrupts comes after it. */
   show(card: WordCard): void {
-    const place = this.#seen.value.findIndex(({ word }) => word === card.word);
+    const seen = this.#seen.value;
+    const place = seen.findIndex(({ word }) => word === card.word);
     batch(() => {
       if (place >= 0) this.#at.value = place;
-      this.#seen.value = place >= 0 ? this.#seen.value.with(place, card) : this.#seen.value.toSpliced(this.#at.value, 0, card);
+      const at = this.#at.value;
+      this.#seen.value = [...seen.slice(0, at), card, ...seen.slice(place >= 0 ? at + 1 : at)];
     });
   }
 
   /** After undo or redo: goes to the word it was about. */
   follow(before: Project, now: Project): void {
-    const place = this.#seen.value.findLastIndex(({ word }) => decisionOn(before, word) !== decisionOn(now, word));
+    const place = this.#seen.value.map(({ word }) => decisionOn(before, word) !== decisionOn(now, word)).lastIndexOf(true);
     if (place >= 0) this.#at.value = place;
   }
 

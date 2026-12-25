@@ -68,6 +68,7 @@
   }
   .sample-language {
     flex: none;
+    min-inline-size: var(--target);
     min-block-size: var(--target);
     padding: var(--space-2) 0.9rem;
     border: 0;

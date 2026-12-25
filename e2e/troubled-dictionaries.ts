@@ -47,7 +47,8 @@ export const archive = (name: string, files: Record<string, Buffer | string>) =>
 
 export async function chooseDictionary(page: Page, files: Upload | Upload[]): Promise<void> {
   if (!page.url().endsWith('#/repair')) await page.goto('./#/repair');
-  await page.locator('.file-drop input').setInputFiles(files);
+  // Only the one of this screen: for a moment the screen before is still there, and it may take files, too.
+  await page.locator('.repair .file-drop input').setInputFiles(files);
 }
 
 export async function openDictionary(page: Page, files: Upload | Upload[]): Promise<void> {
@@ -76,7 +77,13 @@ export async function everyRepair(page: Page, visit: (state: string) => Promise<
   await visit('Yoruba');
   await page.locator('.repair-all .button').click();
   await expect(page.locator('.repair-done').first()).toBeVisible();
+  // The new numbers come in above the words and push them down. Nobody is as quick as to press before that.
+  const gained = page.locator('.repair-numbers mark');
+  await expect(gained).toBeVisible();
+  const before = (await gained.textContent())!;
   await page.locator('.repair-words .button').first().click();
+  await expect(page.locator('.repair-edit + div li')).toHaveCount(1);
+  await expect(gained).not.toHaveText(before);
   await page.locator('.repair-words .button-quiet').first().click();
   await page.locator('.repair-edit input').fill('ọmọdé');
   await page.locator('.repair-edit .button').last().click();

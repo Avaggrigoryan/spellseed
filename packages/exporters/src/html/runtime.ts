@@ -287,7 +287,10 @@ copyButton.addEventListener('click', () => {
 });
 byId('print').addEventListener('click', () => window.print());
 window.addEventListener('beforeunload', (event) => {
-  if (unsaved) event.preventDefault();
+  if (!unsaved) return;
+  event.preventDefault();
+  // Chrome and Edge do without this only since version 119.
+  event.returnValue = true;
 });
 
 // The browser may have kept the text of the last visit. It is shown at once and checked when the words are ready.

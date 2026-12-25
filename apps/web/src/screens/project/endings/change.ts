@@ -9,7 +9,7 @@ export function changePattern(id: string, pattern: Pattern | null, label: Change
   const patterns = pattern
     ? place < 0
       ? [...project.patterns, pattern]
-      : project.patterns.with(place, pattern)
+      : project.patterns.map((other, index) => (index === place ? pattern : other))
     : project.patterns.filter((other) => other.id !== id);
   // Somebody who writes a form down says that it is right, whatever was said about it before.
   const { base = '', forms = [] } = pattern?.example ?? {};

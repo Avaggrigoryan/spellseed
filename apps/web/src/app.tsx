@@ -5,7 +5,7 @@ import { Front } from './screens/front/Front.tsx';
 import { lazyScreen } from './screens/lazy.tsx';
 import { saveAsFile } from './state/files.ts';
 import { store } from './state/index.ts';
-import { Button, keepFocus, ScreenMessage, Toasts } from './ui/index.ts';
+import { askBeforeClosing, Button, keepFocus, ScreenMessage, Toasts } from './ui/index.ts';
 
 const NewProject = lazyScreen(async () => (await import('./screens/new/NewProject.tsx')).NewProject);
 const Project = lazyScreen(async () => (await import('./screens/project/Project.tsx')).Project);
@@ -17,7 +17,7 @@ const Kit = lazyScreen(async () => (await import('./screens/kit/Kit.tsx')).Kit);
 function useUnloadGuard(): void {
   useEffect(() => {
     const guard = (event: BeforeUnloadEvent) => {
-      if (store.wouldLose.value) event.preventDefault();
+      if (store.wouldLose.value) askBeforeClosing(event);
     };
     addEventListener('beforeunload', guard);
     return () => removeEventListener('beforeunload', guard);

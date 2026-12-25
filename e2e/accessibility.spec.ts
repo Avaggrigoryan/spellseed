@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { openDisagreeing } from './disagreeing.ts';
-import { expect, goToPlace, openExample, switchLanguage, test } from './support.ts';
+import { expect, goToPlace, openExample, openScreen, switchLanguage, test } from './support.ts';
 import { everyRepair } from './troubled-dictionaries.ts';
 import { openLetterDetails, openTroubledLetters, openTroubledTexts } from './troubled-texts.ts';
 import { everyState } from './words-and-endings.ts';
@@ -24,9 +24,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await check(page, 'front');
       await expect(page.locator('.sample-count')).toHaveText('No words underlined', { timeout: 8000 });
       await check(page, 'front, released');
-      for (const name of ['kit', 'about', 'repair']) {
-        await page.goto(`./#/${name}`);
-        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      for (const name of ['kit', 'about', 'repair'] as const) {
+        await openScreen(page, name);
         await check(page, name);
       }
     });
@@ -37,8 +36,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await dialog.getByRole('combobox').fill('khmer');
       await expect(dialog.getByRole('option').first()).toBeVisible();
       await check(page, 'list open');
-      // The check opens a page of its own for a moment, and in some browsers a list closes when the focus goes elsewhere.
-      await dialog.getByRole('combobox').fill('khmer');
       await dialog.getByRole('option').first().click();
       await dialog.getByLabel('What do its speakers call it?').fill('');
       await dialog.getByRole('button', { name: 'Create it anyway' }).click();
@@ -136,10 +133,9 @@ test('things to press are large enough for a finger', async ({ page }) => {
         .filter(({ box }) => box.height < 43.5 || box.width < 43.5)
         .map(({ element, box }) => `${element.className || element.tagName} ${element.textContent!.slice(0, 20)} ${Math.round(box.width)}×${Math.round(box.height)}`),
     );
-  for (const address of ['./', './#/kit', './#/new', './#/about']) {
-    await page.goto(address);
-    await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toHaveCount(1);
-    expect(await small(), address).toEqual([]);
+  for (const name of ['front', 'kit', 'new', 'about'] as const) {
+    await openScreen(page, name);
+    expect(await small(), name).toEqual([]);
   }
   await openExample(page);
   expect(await small(), 'project').toEqual([]);

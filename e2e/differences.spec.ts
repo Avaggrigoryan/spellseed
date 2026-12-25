@@ -1,6 +1,6 @@
 import { mergeProjects } from '@spellseed/core';
 import { hers, mergeCopy, mine, openDisagreeing } from './disagreeing.ts';
-import { expect, openProject, test } from './support.ts';
+import { expect, openProject, reloadWhenSaved, test } from './support.ts';
 
 const heading = 'Settle differences';
 
@@ -97,8 +97,7 @@ test('waits for days, in the browser and in the file, and does not ask twice', a
   await openDisagreeing(page);
   await page.keyboard.press('1');
   await expect(page.getByText('1 of 6 settled')).toBeVisible();
-  await expect(page.getByText('Saved on this device')).toBeVisible();
-  await page.reload();
+  await reloadWhenSaved(page);
   await expect(page.getByText('1 of 6 settled')).toBeVisible();
 
   // Every other place leads back to it.

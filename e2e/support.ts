@@ -1,8 +1,18 @@
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
 import { packProject, type Project } from '@spellseed/core';
 
+export interface Options {
+  /** The folder with the built app. */
+  built: string;
+}
+
 /** Every test fails when the page reports an error: an exception, a refused resource, a broken rule of the content policy. */
-export const test = base.extend<{ problems: string[] }>({
+export const test = base.extend<{ problems: string[] } & Options>({
+  built: ['apps/web/dist', { option: true }],
   problems: [
     async ({ page }, use) => {
       const problems: string[] = [];
@@ -22,16 +32,16 @@ export { expect };
 export const EXAMPLE = 'Try it with an invented language';
 
 /** Opens the ready example project and waits until its page of text is there. */
-export async function openExample(page: Page): Promise<void> {
-  await page.goto('./');
+export async function openExample(page: Page, address = './'): Promise<void> {
+  await page.goto(address);
   await page.getByRole('button', { name: EXAMPLE }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Words' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'The page' }).locator('.squiggle').first()).toBeAttached();
 }
 
 /** Opens a project from a file, as somebody does who got one, and goes to one of its places. */
-export async function openProject(page: Page, project: Project, place = 'words'): Promise<void> {
-  await page.goto('./');
+export async function openProject(page: Page, project: Project, place = 'words', address = './'): Promise<void> {
+  await page.goto(address);
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Open a saved project' }).click();
   await (await chooser).setFiles({ name: 'project.spellseed', mimeType: 'application/zip', buffer: Buffer.from(packProject(project)) });
@@ -56,17 +66,68 @@ export async function makeProject(page: Page, search: string, ownName?: string):
   await expect(page.getByRole('heading', { level: 1, name: 'Texts' })).toBeVisible();
 }
 
+/**
+ * Loads the page again as soon as the last change is stored. Earlier than that the browser would ask a person whether to leave,
+ * and Playwright answers for a test: yes. Then the change would be gone.
+ */
+export async function reloadWhenSaved(page: Page): Promise<void> {
+  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await page.reload();
+}
+
 /** Chooses a language in the menu that is visible at this width. */
 export async function switchLanguage(page: Page, tag: string): Promise<void> {
   await page.locator('.language-menu select').filter({ visible: true }).selectOption(tag);
   await expect(page.locator('html')).toHaveAttribute('lang', tag);
 }
 
-/** Nothing sticks out at the side. */
-export async function expectNoSidewaysScroll(page: Page): Promise<void> {
-  const { scroll, client } = await page.evaluate(() => ({
-    scroll: document.documentElement.scrollWidth,
-    client: document.documentElement.clientWidth,
-  }));
-  expect(scroll).toBeLessThanOrEqual(client);
+const SCREENS = { front: 'main .opening', new: 'dialog[open] [role=combobox]', kit: 'main.kit', about: 'main.about', repair: 'main.repair' };
+
+/** Opens a screen outside a project and waits until it is there. A heading is no sign of that: the screen before has one, too. */
+export async function openScreen(page: Page, name: keyof typeof SCREENS): Promise<void> {
+  await page.goto(name === 'front' ? './#/' : `./#/${name}`);
+  await expect(page.locator(SCREENS[name])).toBeVisible();
 }
+
+/** Nothing sticks out at the side: neither of the page, nor of an open dialog, for which the page does not get any wider. */
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const tooWide = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll('dialog[open]')]
+      .filter((element) => element.scrollWidth > element.clientWidth)
+      .map((element) => `${element.nodeName}: ${element.scrollWidth} in ${element.clientWidth}`),
+  );
+  expect(tooWide).toEqual([]);
+}
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm',
+};
+
+/** A website that is there for one test, under the same path as the one for all of them. It can change, and it can go away. */
+export async function serve(folder: string, baseURL: string): Promise<{ address: string; close(): Promise<void> }> {
+  const { pathname: top } = new URL(baseURL);
+  const server = createServer((request, response) => {
+    const { pathname } = new URL(request.url!, 'http://localhost');
+    const file = pathname.startsWith(top) ? pathname.slice(top.length) || 'index.html' : 'not here';
+    readFile(join(folder, file)).then(
+      (body) => response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'text/plain' }).end(body),
+      () => response.writeHead(404).end(),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, resolve));
+  return {
+    address: `http://localhost:${(server.address() as AddressInfo).port}${top}`,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      }),
+  };
+}
+
+/** Waits until the app has put everything aside that it needs without a connection. */
+export const isStored = (page: Page) => page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+
+/** The key that goes to the next link or button. In Safari on a Mac, Tab alone leaves them out unless somebody has changed that. */
+export const nextStop = (browserName: string) => (browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');

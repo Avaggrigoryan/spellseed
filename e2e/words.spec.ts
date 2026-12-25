@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, type Project } from '@spellseed/core';
-import { EXAMPLE, expect, goToPlace, openExample, openProject, switchLanguage, test } from './support.ts';
+import { EXAMPLE, expect, goToPlace, openExample, openProject, reloadWhenSaved, switchLanguage, test } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 
@@ -45,10 +45,10 @@ test('answers with single keys, and takes answers back', async ({ page }) => {
   await page.keyboard.press('u');
   await expect(page.getByText(`Undone: putting off “${third}”`)).toBeVisible();
   await expect(answer(page, 'Later')).toHaveAttribute('aria-pressed', 'false');
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByText(`Undone: keeping out “${second}”`)).toBeVisible();
   await expect(word(page)).toHaveText(second);
-  await page.keyboard.press('Control+Shift+z');
+  await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(page.getByText(`Done again: keeping out “${second}”`)).toBeVisible();
 });
 
@@ -105,7 +105,7 @@ test('keys do not answer while somebody writes, and can be switched off', async 
   await page.keyboard.press('e');
   const field = page.getByRole('textbox', { name: 'It should be' });
   await expect(field).toBeFocused();
-  await page.keyboard.press('Control+a');
+  await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('yunnyl');
   await expect(word(page)).toHaveText(first);
   await expect(field).toHaveValue('yunnyl');
@@ -123,7 +123,7 @@ test('keys do not answer while somebody writes, and can be switched off', async 
   await page.locator('body').press('y');
   await page.locator('body').press('ArrowRight');
   await expect(word(page)).toHaveText(first);
-  await page.reload();
+  await reloadWhenSaved(page);
   await expect(page.getByRole('checkbox', { name: 'Answer with single keys' })).not.toBeChecked();
 });
 
@@ -208,7 +208,7 @@ test('says what the automatic rule does, and lets people change it', async ({ pa
 
   await rule.getByRole('checkbox', { name: 'Accept frequent words without asking' }).uncheck();
   await expect(rule).toContainText('Every word waits for your answer');
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(rule).toContainText(`${atSix - 1} words got in this way.`);
 });
 
@@ -234,8 +234,8 @@ test('finds words and changes many at once', async ({ page }) => {
   await page.getByRole('checkbox', { name: /^Select/ }).first().check();
   await page.getByRole('button', { name: 'Take back the answers' }).click();
   await expect(page.locator('.word-list-count')).toContainText(`${total - 2} word`);
-  await page.keyboard.press('Control+z');
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByText('No word fits this search.')).toBeVisible();
 });
 
@@ -286,7 +286,7 @@ test('answers for words with the same odd letters together', async ({ page }) =>
   await dialog.getByRole('button', { name: new RegExp(`^Keep out ${Number(count) - 1} word`) }).click();
   await expect(dialog).toHaveCount(0);
   await expect(offer).toHaveCount(0);
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByText(/^Undone: keeping out \d+ word|^Undone: keeping out “/)).toBeVisible();
 });
 
@@ -308,7 +308,7 @@ test('comes to an end, and says what is next', async ({ page }) => {
   await expect(word(page)).toHaveText(first);
   await page.keyboard.press('y');
   await expect(page.getByRole('heading', { name: 'You have looked at all the words you put off' })).toBeVisible();
-  await page.reload();
+  await reloadWhenSaved(page);
   await expect(page.getByRole('heading', { name: 'Nothing left to ask' })).toBeVisible();
   await expect(page.getByText('That is not the whole language')).toBeVisible();
   await page.locator('.finished').getByRole('link', { name: 'Endings' }).click();
@@ -364,6 +364,7 @@ for (const [name, language, text, tag] of [
     await page.setViewportSize({ width: 360, height: 700 });
     if (tag !== 'en') await switchLanguage(page, tag);
     await page.locator('.ways button').last().click();
+    await page.locator('.word-row-word').first().waitFor();
     for (const width of [320, 360, 412, 600]) {
       await page.setViewportSize({ width, height: 700 });
       const words = await drawn(page, '.word-row-word .user-text');
@@ -413,7 +414,7 @@ test.describe('words seen twice', () => {
     await expect(number).toHaveValue('2');
     await expect(offer(page)).toHaveCount(0);
     await expect(page.locator('.rule')).toContainText('3 words got in this way.');
-    await page.keyboard.press('Control+z');
+    await page.keyboard.press('ControlOrMeta+z');
     await expect(number).toHaveValue('3');
     await expect(offer(page)).toContainText('That is 2 more words.');
   });

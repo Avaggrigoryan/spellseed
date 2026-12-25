@@ -58,10 +58,14 @@ interface TextProps extends Common {
   onBlur?: () => void;
 }
 
-const userProps = (user: TextProps['user']) =>
-  user
-    ? { ...user, class: 'input input-user', spellcheck: false, autocapitalize: 'off' as const, autocorrect: 'off' as const }
-    : { class: 'input' };
+/**
+ * For fields that take words of the user's language. Phones and browsers only know other languages, so they should leave
+ * every word as it is typed. `autoCorrect` needs its capital letter: as `autocorrect`, Preact would set the property of
+ * that name, which is a yes or no, and takes the text "off" for a yes.
+ */
+export const AS_TYPED = { spellcheck: false, autocapitalize: 'none', autoCorrect: 'off' } as const;
+
+const userProps = (user: TextProps['user']) => (user ? { ...user, ...AS_TYPED, class: 'input input-user' } : { class: 'input' });
 
 export function TextField({
   label, hint, error, optional, value, onValue, user, inputRef, ...rest

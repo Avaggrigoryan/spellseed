@@ -39,13 +39,19 @@ export function FormGrid({ language, pattern, rows, markOf, onMark, describedBy 
     };
     fit();
     let width = element.clientWidth;
+    let frame = 0;
     const observer = new ResizeObserver(() => {
       if (element.clientWidth === width) return;
       width = element.clientWidth;
-      fit();
+      // Not at once: browsers call it an error when what is watched changes its size again while they tell of it.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
     });
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
   }, [rows, pattern]);
 
   const cellAt = (y: number, x: number) => box.current!.querySelector<HTMLElement>(`[data-at="${y}/${x}"]`);

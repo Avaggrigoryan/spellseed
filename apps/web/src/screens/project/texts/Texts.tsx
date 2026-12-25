@@ -97,6 +97,10 @@ function useFilesFromAnywhere(onFiles: (files: File[]) => void, onText: (text: s
         event.preventDefault();
         onFiles([...event.dataTransfer!.files]);
       },
+      // Outside of text fields, Safari only offers "Paste" in its menus when the page cancels this event.
+      beforepaste(event: Event) {
+        if (!isBusyElsewhere(event.target)) event.preventDefault();
+      },
       paste(event: ClipboardEvent) {
         if (isBusyElsewhere(event.target)) return;
         const files = [...(event.clipboardData?.files ?? [])];

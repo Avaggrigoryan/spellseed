@@ -3,7 +3,7 @@ import { ENOUGH_CHECKED, ENOUGH_RIGHT, type Pattern, type Project } from '@spell
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { formatPercent, t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
-import { Button, Notice, Progress, UserText } from '../../../ui/index.ts';
+import { Button, focusSoon, Notice, Progress, UserText } from '../../../ui/index.ts';
 import type { PatternFacts, PatternRows } from '../../../worker/endings.ts';
 import { undo } from '../steps.ts';
 import { BulkList } from './BulkList.tsx';
@@ -71,11 +71,10 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
   const out = rows.filter((row) => checking.markOf(row).out).length;
   const theirs = <UserText language={language} size="plain">{example.base}</UserText>;
 
-  const toFirstRow = () => requestAnimationFrame(() => {
-    const target = box.current?.querySelector<HTMLElement>('[data-at="0/0"]') ?? box.current;
-    target?.focus({ preventScroll: true });
+  const toFirstRow = () => focusSoon(() => {
     box.current?.scrollIntoView({ block: 'nearest' });
-  });
+    return box.current?.querySelector<HTMLElement>('[data-at="0/0"]') ?? box.current;
+  }, { preventScroll: true });
   const accept = () => {
     const next = withMembers(pattern, rows.map((row) => toMember(row, checking.markOf(row))));
     known.current = next;

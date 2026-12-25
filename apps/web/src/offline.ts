@@ -24,7 +24,8 @@ export async function startOffline(): Promise<void> {
     registration.addEventListener('updatefound', () => {
       const incoming = registration.installing!;
       incoming.addEventListener('statechange', () => {
-        if (incoming.state === 'installed' && serviceWorker.controller) offer(incoming);
+        // On the first visit no earlier version is active. Safari may name the new one as the controller already here.
+        if (incoming.state === 'installed' && registration.active && serviceWorker.controller) offer(incoming);
       });
     });
   } catch (error) {

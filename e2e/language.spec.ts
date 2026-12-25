@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { openDisagreeing } from './disagreeing.ts';
-import { expect, makeProject, openExample, switchLanguage, test } from './support.ts';
+import { expect, makeProject, openExample, openScreen, switchLanguage, test } from './support.ts';
 import { everyRepair } from './troubled-dictionaries.ts';
 import { openLetterDetails, openTroubledLetters, openTroubledTexts } from './troubled-texts.ts';
 import { everyState } from './words-and-endings.ts';
@@ -32,14 +32,19 @@ test('switches to Arabic, turns around, and remembers it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mots');
 });
 
-test('stays as it is when a translation cannot be fetched', async ({ page, problems }) => {
-  await page.goto('./');
-  await page.route('**/assets/*.js', (route) => route.abort());
-  await page.locator('.language-menu select').selectOption('fr');
-  await expect(page.getByText('The texts for this language could not be loaded.')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  // The refused files are the point of this test.
-  problems.length = 0;
+test.describe('without what the browser has put aside', () => {
+  // After the first moments every translation is on the device.
+  test.use({ serviceWorkers: 'block' });
+
+  test('stays as it is when a translation cannot be fetched', async ({ page, problems }) => {
+    await page.goto('./');
+    await page.route('**/assets/*.js', (route) => route.abort());
+    await page.locator('.language-menu select').selectOption('fr');
+    await expect(page.getByText('The texts for this language could not be loaded.')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    // The refused files are the point of this test.
+    problems.length = 0;
+  });
 });
 
 /** What stands on the page and is neither between ⟦ and ⟧ nor the user's own. */
@@ -83,10 +88,9 @@ test('has no text that translators cannot reach', async ({ page }) => {
   await page.locator('.try-popover-add button').first().click();
   await expect(page.locator('.try-added')).toBeVisible();
   expect(await untranslated(), 'try, a word added').toEqual([]);
-  for (const address of ['./#/new', './#/repair', './#/about']) {
-    await page.goto(address);
-    await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toContainText('⟦');
-    expect(await untranslated(), address).toEqual([]);
+  for (const name of ['new', 'repair', 'about'] as const) {
+    await openScreen(page, name);
+    expect(await untranslated(), name).toEqual([]);
   }
 });
 
@@ -108,7 +112,8 @@ test('has no such text among differences either', async ({ page }) => {
   await page.goto(address);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('⟦');
   for (let settled = 0; settled < 6; settled++) {
-    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(Math.floor((settled / 6) * 100)));
+    // Beside it there may be another one, for work whose end nobody knows.
+    await expect(page.locator('[role=progressbar][aria-valuenow]')).toHaveAttribute('aria-valuenow', String(Math.floor((settled / 6) * 100)));
     expect(await untranslatedIn(page), `${settled} settled`).toEqual([]);
     await page.keyboard.press('1');
   }

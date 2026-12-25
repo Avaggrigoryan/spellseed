@@ -4,7 +4,7 @@ import type { Page, TestInfo } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, unpackProject, type Decision, type Project } from '@spellseed/core';
 import { createEngine } from '@spellseed/engine';
 import { strFromU8, unzipSync } from 'fflate';
-import { expect, goToPlace, openExample, openProject, switchLanguage, test } from './support.ts';
+import { expect, goToPlace, openExample, openProject, reloadWhenSaved, switchLanguage, test } from './support.ts';
 
 // Chromium on Linux gives up on file names with accents where the system is set to no language at all, as in many containers.
 test.use({ launchOptions: { env: { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string> } });
@@ -71,7 +71,7 @@ test.describe('the title page', () => {
     await page.getByLabel('Made by').fill('Adé\n\n  Bọ́lá \n');
     await page.getByLabel('Contact').fill('https://example.org/yoruba');
     await page.getByLabel('Contact').blur();
-    await page.reload();
+    await reloadWhenSaved(page);
     await expect(page.getByLabel('Made by')).toHaveValue('Adé\nBọ́lá');
     await expect(page.getByLabel('Contact')).toHaveValue('https://example.org/yoruba');
   });
@@ -99,7 +99,7 @@ test.describe('the title page', () => {
     await page.getByLabel('Name of the licence').blur();
     const { bytes } = await save(page, info, 'Download the Hunspell files');
     expect(strFromU8(unzipSync(bytes)['LICENSE.txt']!)).toContain('Only for schools');
-    await page.reload();
+    await reloadWhenSaved(page);
     await expect(page.getByLabel('Something else')).toBeChecked();
     await expect(page.getByLabel('Name of the licence')).toHaveValue('Only for schools');
   });
@@ -232,13 +232,14 @@ test('shares the project with or without its texts, and never the private ones',
   await expect(share).toContainText('1 text is kept out of shared files. It is in neither of the two and stays only on this device');
 
   const withTexts = await save(page, info, 'Save the project with texts');
-  expect(withTexts.name).toBe('Ìwé-mi.spellseed');
+  // A Mac may take the accents of a file name apart.
+  expect(withTexts.name.normalize('NFC')).toBe('Ìwé-mi.spellseed');
   const opened = unpackProject(withTexts.bytes);
   expect(opened.sources.map(({ title, text }) => [title, text])).toEqual([['Open book', 'Ilé wa dára. Ẹ̀tọ́ ni ọjà.'], ['Letters', undefined]]);
   expect(opened.sharedCounts?.get('àṣírí')).toBe(1);
 
   const without = await save(page, info, 'Save the project without texts');
-  expect(without.name).toBe('Ìwé-mi-without-texts.spellseed');
+  expect(without.name.normalize('NFC')).toBe('Ìwé-mi-without-texts.spellseed');
   expect(unpackProject(without.bytes).sources.map(({ text }) => text)).toEqual([undefined, undefined]);
   expect(unpackProject(without.bytes).decisions.size).toBe(WORDS.length);
 });

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, expectNoSidewaysScroll, makeProject, openExample, test } from './support.ts';
+import { expect, expectNoSidewaysScroll, makeProject, openExample, reloadWhenSaved, test } from './support.ts';
 
 const file = (name: string, content: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(content) });
 const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
@@ -49,7 +49,7 @@ test('letters of another alphabet are one question', async ({ page }) => {
   await unusual.getByRole('button', { name: 'They belong to the language' }).click();
   await expect(unusual).toContainText('Nothing here needs an answer');
   // The answer stays with the project.
-  await page.reload();
+  await reloadWhenSaved(page);
   await expect(unusual).toContainText('Nothing here needs an answer');
 });
 

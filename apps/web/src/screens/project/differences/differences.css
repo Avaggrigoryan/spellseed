@@ -22,6 +22,8 @@
     display: grid;
     grid-row: span 3;
     grid-template-rows: subgrid;
+    /* Chrome and Edge before 117 know no subgrid. The rows keep their natural heights there. */
+    align-content: start;
     justify-items: start;
     row-gap: var(--space-2);
     min-inline-size: 0;
