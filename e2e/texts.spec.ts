@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, expectNoSidewaysScroll, holdable, makeProject, openExample, openProject, test, whileBusy } from './support.ts';
+import { expect, expectNoSidewaysScroll, failNext, holdable, makeProject, openExample, openProject, test, whileBusy } from './support.ts';
 import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const ARTICLE = 'Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba. Wọ́n ní ẹ̀bùn ti làákàyè àti ti ẹ̀rí ọkàn.';
@@ -12,6 +12,8 @@ const LIST = Array.from({ length: 60 }, (_, index) => `ọ${'bdfgjklmnprst'[inde
 const file = (name: string, content: string | Buffer) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(content) });
 const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
 const texts = (page: Page) => page.locator('.text-row');
+/** Without the longest it can become, whose room is kept. */
+const howMuch = (page: Page) => page.locator('.how-much-count > :not([data-hidden])');
 
 /** Hands files to the button for them, without the window of the system. */
 async function choose(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[], button = /^(Choose|Add) files$/): Promise<void> {
@@ -82,7 +84,7 @@ test('pasted text is taken at once, however busy the worker is', async ({ page }
     await expect(dialog).toBeHidden();
   }, () => type(MORE));
   // The answers about the first one do not close the window for the second.
-  await expect(texts(page).first()).toContainText('22 words');
+  await expect(howMuch(page)).toHaveText('22 words of text, 19 different ones');
   await expect(dialog.getByLabel('The text')).toHaveValue(MORE);
 });
 
@@ -190,11 +192,40 @@ test('a list that takes the place of a text takes its words along, also when ano
   const letter = { ...newSource({ title: 'Lẹ́tà', text: 'ọmọ náà' }, language), shareText: false };
   await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [letter] }, 'texts');
   await choose(page, [file('àtòkọ.txt', LIST)]);
-  const heading = page.getByRole('heading', { name: /words? of text/ });
-  await expect(heading).toContainText('62 words of text');
+  await expect(howMuch(page)).toContainText('62 words of text');
+  const dialog = page.getByRole('dialog');
+  const accept = dialog.getByRole('button', { name: 'Accept 60 words' });
   await page.getByRole('button', { name: 'Open it as a list of words' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Accept 60 words' }).click();
-  await expect(heading).toContainText('2 words of text');
+  // The words that came with the project have to be counted again for this.
+  await failNext(page, 'sharedCountsWithout');
+  await accept.click();
+  await expect(dialog.getByRole('alert')).toContainText('Something went wrong in the program: out of memory');
+  await accept.click();
+  await expect(howMuch(page)).toContainText(/^2 words of text/);
+  await expect(dialog).toHaveCount(0);
+});
+
+test('a list that is cancelled while it takes the place of a text changes nothing', async ({ page }) => {
+  await holdable(page);
+  const language = defaultLanguage('yo');
+  const letter = { ...newSource({ title: 'Lẹ́tà', text: 'ọmọ náà' }, language), shareText: false };
+  await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [letter] }, 'texts');
+  await choose(page, [file('àtòkọ.txt', LIST)]);
+  await page.getByRole('button', { name: 'Open it as a list of words' }).click();
+  const dialog = page.getByRole('dialog');
+  const accept = dialog.getByRole('button', { name: 'Accept 60 words' });
+  await expect(accept).toBeVisible();
+  await whileBusy(page, () => accept.click(), async () => {
+    await expect(accept).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+  // Another question, so that the answer to the first one has come for sure.
+  await page.getByRole('link', { name: 'Letters', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Unusual letters' })).toBeVisible();
+  await expect(thePage(page)).toContainText('60 of 60 words still underlined');
+  await page.getByRole('link', { name: 'Texts', exact: true }).click();
+  await expect(texts(page)).toHaveCount(2);
 });
 
 test('details, and a text that stays private', async ({ page }) => {
@@ -299,11 +330,11 @@ test('says how much text there is and what is missing', async ({ page }) => {
   await makeProject(page, 'yor', 'Yorùbá');
   await choose(page, [file('òfin.txt', ARTICLE)]);
   await expect(page.getByRole('heading', { name: '22 words of text, 19 different ones' })).toBeVisible();
-  await expect(page.getByText('4,978 more words and Spellseed can measure')).toBeVisible();
+  const lines = page.locator('.how-much .reading > :not([data-hidden])');
+  await expect(lines).toHaveText([/^The dictionary knows 0% /, /^4,978 more words and Spellseed can measure/]);
   await openExample(page);
   await page.getByRole('link', { name: 'Texts' }).click();
-  await expect(page.getByText('appear in only one of your texts')).toBeVisible();
-  await expect(page.getByText('can measure')).toHaveCount(0);
+  await expect(lines).toHaveText([/^The dictionary knows \d+(\.\d)?% /, /^\d+\.\d% of the text is words that appear in only one of your texts/]);
 });
 
 for (const width of [320, 390]) {
@@ -336,14 +367,13 @@ test('a text that came without its words says that they are still counted when i
   await openProject(page, project, 'texts');
   await expect(thePage(page)).toContainText('of 2 words');
   const remove = (title: string) => page.getByRole('button', { name: `Remove “${title}”` }).click();
-  const heading = page.getByRole('heading', { name: /words? of text/ });
-  await expect(heading).toContainText('6 words of text');
+  await expect(howMuch(page)).toContainText('6 words of text');
   // The text at hand takes its words along.
   await remove('Òfin');
-  await expect(heading).toContainText('4 words of text');
+  await expect(howMuch(page)).toContainText('4 words of text');
   await undoFromMenu(page);
-  await expect(heading).toContainText('6 words of text');
+  await expect(howMuch(page)).toContainText('6 words of text');
   await remove('Lẹ́tà');
   await expect(page.locator('.toast').last()).toContainText('Its words are still counted');
-  await expect(heading).toContainText('6 words of text');
+  await expect(howMuch(page)).toContainText('6 words of text');
 });

@@ -2,7 +2,7 @@ import type { Project } from '@spellseed/core';
 import { t } from '../i18n/index.ts';
 import { go } from '../router.ts';
 import { toast } from '../ui/index.ts';
-import { errorText } from './errors.ts';
+import { errorText, unexpectedText } from './errors.ts';
 import { store, worker } from './index.ts';
 
 /** Hands a finished file to the browser's downloads. */
@@ -33,7 +33,7 @@ export async function saveAsFile(other?: Project): Promise<void> {
   try {
     download(file, await worker.call('pack', other && { project: other }), 'application/zip');
   } catch (error) {
-    toast(t('common.unexpected', { reason: errorText(error) }));
+    toast(unexpectedText(error));
     return;
   }
   const missing = project.sources.filter((source) => !source.shareText && source.text !== undefined).length;
@@ -54,7 +54,7 @@ export async function openInRepair(file: File): Promise<void> {
     if (isUnsaved.value) toast(t('repair.notReplaced', { file: file.name }));
     else await openFiles([file]);
   } catch (error) {
-    toast(t('common.unexpected', { reason: errorText(error) }));
+    toast(unexpectedText(error));
   }
 }
 
@@ -107,7 +107,7 @@ export async function openExample(): Promise<void> {
     const id = existing?.id ?? (await store.add(await worker.call('example'), { example: true }));
     go({ name: 'project', id, place: 'words' });
   } catch (error) {
-    toast(t('common.unexpected', { reason: errorText(error) }));
+    toast(unexpectedText(error));
   }
 }
 

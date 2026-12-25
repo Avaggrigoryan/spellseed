@@ -1,5 +1,7 @@
 import { batch, signal } from '@preact/signals';
-import type { Pattern } from '@spellseed/core';
+import {
+  decisionAbout, passingSpellings, type Decision, type FormOp, type Pattern, type PatternMember, type Project,
+} from '@spellseed/core';
 import type { FormRow, PatternRows } from '../../../worker/endings.ts';
 import { opKey, untouched, type RowMark } from './patterns.ts';
 
@@ -13,11 +15,19 @@ export interface Asked {
   passed: string[];
 }
 
-/** What somebody said about a word and its forms. By the form and not by its place, because forms can be added or taken out. */
+/**
+ * What somebody said about a word and those of its forms that they pressed. By the form and not by its place, because
+ * forms can be added or taken out.
+ */
 interface Said {
   out: boolean;
-  isOff: ReadonlyMap<string, boolean>;
+  /** Struck out, or brought back against this "No" of the word list. One that is given later counts again. */
+  forms: ReadonlyMap<string, 'out' | Decision>;
 }
+
+/** The "No" that keeps a form out of the word list. */
+const refusalOf = (form: string, project: Project): Decision | undefined =>
+  decisionAbout(form, passingSpellings(form, project.language.casing), project);
 
 /**
  * Looking through the words that may behave like a pattern's example. Remembers which are on the screen and what
@@ -29,6 +39,8 @@ export class Checking {
   /** The last one about the words on the screen. */
   readonly answer = signal<(PatternRows & { asked: Asked }) | null>(null);
   readonly #said = signal<ReadonlyMap<string, Said>>(new Map());
+  /** The marks behind answers that somebody has taken back to be asked again. Undo brings back that very answer. */
+  readonly #behind = new WeakMap<PatternMember, Said>();
   #pattern: Pattern | undefined;
 
   /** The rows on the screen. None as long as only those with other forms are at hand. */
@@ -72,17 +84,39 @@ export class Checking {
     });
   }
 
-  markOf(row: FormRow, { ops }: Pattern): RowMark {
+  markOf(row: FormRow, { ops }: Pattern, project: Project): RowMark {
     const before = untouched(row);
     const said = this.#said.value.get(row.word);
     if (!said) return before;
-    return { out: said.out, off: new Set(ops.flatMap((op, index) => (said.isOff.get(opKey(op)) ?? before.off.has(index) ? [index] : []))) };
+    const isOff = (op: FormOp, index: number): boolean => {
+      const mark = said.forms.get(opKey(op));
+      return mark === 'out' || (before.off.has(index) && (!mark || mark !== refusalOf(row.forms[index]!.text, project)));
+    };
+    return { out: said.out, off: new Set(ops.flatMap((op, index) => (isOff(op, index) ? [index] : []))) };
   }
 
-  mark(row: FormRow, { out, off }: RowMark, { ops }: Pattern): void {
-    const isOff = new Map(this.#said.value.get(row.word)?.isOff);
-    ops.forEach((op, index) => isOff.set(opKey(op), off.has(index)));
-    this.#said.value = new Map(this.#said.value).set(row.word, { out, isOff });
+  mark(row: FormRow, { out, off }: RowMark, pattern: Pattern, project: Project): void {
+    const before = this.markOf(row, pattern, project).off;
+    const plain = untouched(row).off;
+    const forms = new Map(this.#said.value.get(row.word)?.forms);
+    // Nothing is remembered about the others. The word list can refuse them later, and that has to show here.
+    pattern.ops.forEach((op, index) => {
+      if (off.has(index) === before.has(index)) return;
+      const mark = off.has(index) === plain.has(index) ? undefined : off.has(index) ? 'out' : refusalOf(row.forms[index]!.text, project);
+      if (mark) forms.set(opKey(op), mark);
+      else forms.delete(opKey(op));
+    });
+    this.#said.value = new Map(this.#said.value).set(row.word, { out, forms });
+  }
+
+  /** For a word that somebody wants to be asked about again, as if for the first time. */
+  forget(member: PatternMember): void {
+    const said = new Map(this.#said.value);
+    const marks = said.get(member.word);
+    if (!marks) return;
+    this.#behind.set(member, marks);
+    said.delete(member.word);
+    this.#said.value = said;
   }
 
   /**
@@ -93,6 +127,10 @@ export class Checking {
     const before = this.#pattern;
     this.#pattern = pattern;
     if (!before || before.members === pattern.members) return;
+    for (const member of pattern.members) {
+      const marks = this.#behind.get(member);
+      if (marks) this.#said.value = new Map(this.#said.value).set(member.word, marks);
+    }
     const answered = new Set(pattern.members.map(({ word }) => word));
     const back = before.members.map(({ word }) => word).filter((word) => !answered.has(word));
     const left = this.now.value.filter((word) => !answered.has(word));

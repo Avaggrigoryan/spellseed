@@ -24,8 +24,9 @@ export function WordFacts({ project, card }: { project: Project; card: WordCard 
 }
 
 /** The sentences a word stands in. */
-export function Sentences({ project: { language }, card }: { project: Project; card: WordCard }) {
-  if (card.count === 0) return null;
+export function Sentences({ project: { language, sources }, card }: { project: Project; card: WordCard }) {
+  const isWithoutTexts = sources.length === 0 || sources.some(({ text }) => text === undefined);
+  if (card.count === 0 || (card.sentences.length === 0 && !isWithoutTexts)) return null;
   return (
     <section class="word-sentences">
       <h3>{t('words.sentences')}</h3>

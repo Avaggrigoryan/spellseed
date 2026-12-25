@@ -98,7 +98,7 @@ export function inputConversions(
   }
   const composed = composedLetters();
   for (const letter of byFrequency(counts)) {
-    for (const form of new Set([letter, upperCase(letter, language.casing).normalize('NFC')])) {
+    for (const form of new Set([letter, upperCase(letter, language.casing)])) {
       if (form < '\x80' || conversions.size > MOST_CONVERSIONS) continue;
       for (const typed of [...otherSpellings(form), ...(composed.get(form) ?? [])]) conversions.set(typed, form);
     }

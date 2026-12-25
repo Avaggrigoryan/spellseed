@@ -1,4 +1,7 @@
+import type { Decision } from '@spellseed/core';
 import { describe, expect, it } from 'vitest';
+import { deciding } from '../src/screens/project/words/answers.ts';
+import { applyChange } from '../src/state/change.ts';
 import { createViews } from '../src/worker/view.ts';
 import { cardFor, cardOf, nextCards, sentenceAround } from '../src/worker/word-cards.ts';
 import { no, projectWith, source, yes } from './helpers.ts';
@@ -66,6 +69,36 @@ describe('the card of a word', () => {
     // Without a yes to the name there is only one word.
     const plain = projectWith(texts);
     expect(cardFor(plain, view(plain), 'Kano')).toMatchObject({ word: 'kano', count: 3 });
+  });
+
+  it('of a row stays that of its own word, whatever becomes of the answer', () => {
+    const texts = [source('a', 'Mo dé kano. Ó wà ní kano. Kano tóbi.')];
+    for (const decisions of [new Map([['Kano', yes('Kano')]]), new Map([['Kano', no('Kano')]]), new Map<string, Decision>()]) {
+      const now = projectWith(texts, { decisions, review: { ...projectWith().review, autoAccept: false } });
+      const row = cardFor(now, view(now), 'Kano', true);
+      expect(row).toMatchObject({ word: 'Kano', count: 1, standing: decisions.get('Kano')?.verdict ?? 'open' });
+      expect(cardFor(now, view(now), 'kano', true)).toEqual(cardFor(now, view(now), 'kano'));
+      // A yes is one to the name again, and not to the word in small letters.
+      const again = applyChange(now, { decisions: deciding(now, [row], { verdict: 'yes' }) }).project;
+      expect([...again.decisions.keys()]).toEqual(['Kano']);
+      expect(cardFor(again, view(again), 'kano', true)).toMatchObject({ word: 'kano', count: 3, standing: 'open' });
+    }
+  });
+
+  it('shows where the texts have such a name, wherever that is', () => {
+    const sentencesOf = (word: string, ...texts: string[]) => {
+      const named = projectWith(texts.map((text, index) => source('abc'[index]!, text)), { decisions: new Map([[word, yes(word)]]) });
+      const { count, sentences } = cardFor(named, view(named), word);
+      return [count, ...sentences.map(({ source: title, before, word: found, after }) => `${title}: ${before}[${found}]${after}`)];
+    };
+    const small = 'Mo dé kano. Ó wà ní kano. Ilé kano ni. Kí ni kano?';
+    expect(sentencesOf('Kano', `${small} Nígbà náà Kano tóbi.`)).toEqual([1, 'Text a: Nígbà náà [Kano] tóbi.']);
+    // As the texts write it, and not where it is only a part of another word.
+    expect(sentencesOf("N'Djamena", 'n’djamena n’djamena n’djamena\nN’Djamenas dé', 'Ó wà ní N’Djamena.')).toEqual([1, 'Text b: Ó wà ní [N’Djamena].']);
+    expect(sentencesOf('Kano', `${small} ${small}`, 'Kano kan. Kano méjì.\nKano mẹ́ta. Kano mẹ́rin.')).toEqual([
+      4, 'Text b: [Kano] kan.', 'Text b: [Kano] méjì.', 'Text b: [Kano] mẹ́ta.',
+    ]);
+    expect(sentencesOf('KaNo', small)).toEqual([0]);
   });
 });
 

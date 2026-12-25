@@ -71,7 +71,8 @@ and call it, typed from the table:
 - `project` and `view` are the open project as it was when the call was made. `view` holds what is expensive to work out
   (word list, suspicions, states, coverage) and works each part out only once per change. If a new part is needed by
   several calls, add it to `view.ts` in the same way.
-- Arguments and results are copied between threads. Send a slice of a list, never the whole word list.
+- Arguments and results are copied between threads. Send a slice of a list, not all of it. A few thousand words that a
+  button is about are fine, so that it can work at once.
 - Something long should `await progress(done, total)` every few hundred items. That reports progress and is the moment
   at which it can be cancelled:
 

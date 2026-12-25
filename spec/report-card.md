@@ -53,9 +53,9 @@ For each fold, let *seen(w)* be how often word *w* occurs in the training text (
 
 **Attention.** People review frequent words first and rarely finish. A word that occurs once in the training text and once in the held-out fold was perhaps only looked at because it occurs twice. *attention(c)* is therefore the share of words with *c* occurrences in the whole text that somebody decided with *yes* or *no*. Words that need no decision, because the automatic rule or a pattern already has them, are not counted unless somebody decided them all the same. If fewer than 10 words have exactly *c* occurrences, words with the next higher numbers of occurrences are taken in, one number after the other, until there are 10 or no more words. If there is none at all, attention is 0. When everything has been reviewed, attention is 1.
 
-**A form made by a pattern.** 1, if an enabled pattern makes *w* from a confirmed word (verdict *yes*, form not excepted) that occurs in the training text. The confirmed word itself counts as such a form.
+**A form made by a pattern.** 1, if *w* was not refused and an enabled pattern makes it from a confirmed word (verdict *yes*, form not excepted) that occurs in the training text. The confirmed word itself counts as such a form.
 
-**A word with hyphens,** if the project splits at hyphens and *w* was not refused: the product of the chances of its pieces, as words of their own or as forms. A piece that does not occur by itself in the text, and is not such a form, has the chance 0. A piece that begins with a capital also passes if the list has it in small letters.
+**A word with hyphens,** if the project splits at hyphens and *w* was not refused: the product of the chances of its pieces, as words of their own or as forms. A piece that was refused has the chance 0, and so has one that neither occurs by itself in the text nor is such a form. A piece that begins with a capital also passes if the list has it in small letters.
 
 If several of these apply, the largest counts.
 

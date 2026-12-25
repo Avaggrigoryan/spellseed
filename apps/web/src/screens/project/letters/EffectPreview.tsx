@@ -18,6 +18,9 @@ interface Props {
   onDone: () => void;
 }
 
+/** What the lines of a preview tell about. Of the language, only another preview changes what they depend on, and `clean` with it. */
+const TOLD = ['sources', 'clean', 'decisions', 'patterns'] as const satisfies (keyof Project)[];
+
 /** What a setting would do to the texts, before it does it. */
 export function EffectPreview({ draft, label, language, onDone }: Props) {
   /** What was found, and in which project. */
@@ -69,10 +72,11 @@ export function EffectPreview({ draft, label, language, onDone }: Props) {
   }
   if (isApplied.value) return <Progress label={t('letters.working')} />;
   if (!effect.value) return <Progress label={t('letters.working')} onCancel={onDone} />;
-  const { places, distinct, examples, answers, outdatedEndings } = effect.value.found;
+  const { found, project: before } = effect.value;
+  const { places, distinct, examples, answers, outdatedEndings } = found;
   const theirs = (words: string[]) => (words.length > 0 ? <UserText language={language}>{words.join('  ')}</UserText> : <span>{t('letters.nothing')}</span>);
   return (
-    <div class="stack effect">
+    <div class="stack effect" data-outdated={TOLD.some((part) => before[part] !== project[part]) || undefined}>
       <p class="effect-count">{places > 0 ? t('letters.effect', { count: places }) : t('letters.noEffect')}</p>
       {examples.length > 0 && (
         <ul class="effect-examples">
@@ -85,8 +89,8 @@ export function EffectPreview({ draft, label, language, onDone }: Props) {
       {answers > 0 && <p>{t('letters.answersMove', { count: answers })}</p>}
       {outdatedEndings > 0 && <p>{t('letters.endingsStay', { count: outdatedEndings })}</p>}
       <div class="row">
-        {/* While something else has changed the project, this is about the one from before. */}
-        <Button kind="primary" onClick={apply} disabled={effect.value.project !== project}>
+        {/* While something else has changed the project, the step is one for the project from before. */}
+        <Button kind="primary" onClick={apply} disabled={before !== project}>
           {places > 0 ? t('letters.apply', { count: places }) : t('letters.applyAnyway')}
         </Button>
         {cancel}

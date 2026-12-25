@@ -145,9 +145,10 @@ spellseed words talori --import words.csv
 | `note` | anything you want to remember | yes |
 
 Rows without an answer stay open, so several people can fill in parts of the same table. A row with a correction and no
-answer counts as `no`. Columns may be moved, and all but `word` and `answer` left out. If a row cannot be understood, the
-others are used all the same, that row is named, and the command ends with exit code 1. A word that begins with a sign such
-as `-` or `=` has a backslash in front, so that the spreadsheet does not take it for a formula. It is taken off again.
+answer counts as `no`. Columns may be moved, and all but `word` and `answer` left out. To take a correction or a note away,
+empty its cell; a table without that column leaves them as they are. If a row cannot be understood, the others are used all
+the same, that row is named, and the command ends with exit code 1. A word that begins with a sign such as `-` or `=` has a
+backslash in front, so that the spreadsheet does not take it for a formula. It is taken off again.
 
 `--export words.tsv` writes a table with tabs instead of commas. `--yes` and `--no` export the words that have an answer
 already. `--by "Your Name"` writes a name next to the answers; without it, nobody is named.
@@ -157,6 +158,9 @@ A whole list of words that are right, one per line, goes in with `--accept`, the
 ```
 spellseed words welsh --accept names.txt
 ```
+
+`--reject` refuses all words of a list. Words that had this answer before keep their correction, their note and the name of
+whoever gave it, so the same list can be used again after it has grown.
 
 ## Texts that must not be passed on
 

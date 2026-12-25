@@ -1,7 +1,9 @@
-import { exampleProject, formsOf, type Pattern, type PatternMember, type Project } from '@spellseed/core';
+import { exampleProject, formsOf, type Decision, type Pattern, type PatternMember, type Project } from '@spellseed/core';
 import { describe, expect, it } from 'vitest';
 import { AT_ONCE, Checking, type Asked } from '../src/screens/project/endings/checking.ts';
-import { newOps, newPattern, reshape, toMember, untouched, withMembers, withoutMember } from '../src/screens/project/endings/patterns.ts';
+import {
+  backIn, newOps, newPattern, patternChange, reshape, toMember, untouched, withMembers, withoutMember,
+} from '../src/screens/project/endings/patterns.ts';
 import { formRow, patternFacts, patternRows, relativesOf, starters, suggestions, type FormRow } from '../src/worker/endings.ts';
 import { createViews } from '../src/worker/view.ts';
 import { no, projectWith, source } from './helpers.ts';
@@ -70,6 +72,30 @@ describe('rows of words that may behave alike', () => {
     expect([standing('Lago'), standing('lago')]).toEqual(['seen', 'refused']);
   });
 
+  it('take a form for refused where only the name is right, however rare the small letters are', () => {
+    const base = projectWith([source('a', 'tala talali ba Bali ní Bali ní Bali ní bali')], {
+      decisions: new Map([['bali', { ...no('bali'), fix: 'Bali' }], ['Bali', { word: 'Bali', verdict: 'yes' }]]),
+    });
+    const pattern = newPattern(base, { base: 'tala', forms: ['talali'], name: '' });
+    const project = { ...base, patterns: [pattern] };
+    const row = formRow(project, view(project), pattern.id, 'ba')!;
+    expect(row.forms).toEqual([{ text: 'bali', standing: 'refused' }]);
+    expect(untouched(row).off).toEqual(new Set([0]));
+  });
+
+  it('are offered in the capitals that somebody said yes to', () => {
+    const texts = [source('a', 'tala talano bali bali Bali ní Bali ní Bali balino mira mirano')];
+    const wordsWith = (...decisions: Decision[]) => {
+      const base = projectWith(texts, { decisions: new Map(decisions.map((decision) => [decision.word, decision])) });
+      const pattern = newPattern(base, { base: 'tala', forms: ['talano'], name: '' });
+      const project = { ...base, patterns: [pattern] };
+      return patternRows(project, view(project), { id: pattern.id, now: [], passed: [], count: 9 }).rows.map(({ word }) => word).sort();
+    };
+    expect(wordsWith()).toEqual(['bali', 'mira']);
+    expect(wordsWith({ word: 'Bali', verdict: 'yes' })).toEqual(['Bali', 'mira']);
+    expect(wordsWith(no('Bali'))).toEqual(['mira']);
+  });
+
   it('keep the words on the screen and have the next ones ready', () => {
     const { project } = taught();
     const ask = (now: string[], passed: string[] = []) => patternRows(project, view(project), { id: 'tala', now, passed, count: 4 });
@@ -118,6 +144,14 @@ describe('what a pattern does', () => {
     ]);
   });
 
+  it('is not made up of words that somebody refused, in whatever capitals', () => {
+    const base = projectWith([source('a', text)], { decisions: new Map([no('talaka'), no('Kovo')].map((decision) => [decision.word, decision])) });
+    const pattern = { ...newPattern(base, { base: 'tala', forms: ['talano', 'talaka', 'ybuh'], name: '' }), members: [yes('tala'), yes('kovo')] };
+    const project = { ...base, patterns: [pattern] };
+    // tala talano ybuh, kovono kovoka.
+    expect(patternFacts(project, view(project))[0]).toMatchObject({ words: 2, forms: 5, inTexts: 3 });
+  });
+
   it('counts forms that follow no rule, and explains nothing while it is switched off', () => {
     const base = projectWith([source('a', 'go went')]);
     const pattern = newPattern(base, { base: 'go', forms: ['went', 'gone'], name: '' });
@@ -125,6 +159,34 @@ describe('what a pattern does', () => {
     expect(patternFacts(project, view(project))[0]).toMatchObject({ forms: 3, inTexts: 2, explains: 2 });
     const off = { ...base, patterns: [{ ...pattern, enabled: false }] };
     expect(patternFacts(off, view(off))[0]).toMatchObject({ explains: 0 });
+  });
+});
+
+describe('changing a pattern', () => {
+  const decisions = new Map([no('Talaka'), no('miraka'), no('tala')].map((decision) => [decision.word, decision]));
+  const { project, pattern } = taught({}, { decisions });
+  const gone = (id: string, next: Pattern | null, right?: string[]) => patternChange(project, id, next, right).decisions!.map(([word]) => word);
+
+  it('takes back the no to words that somebody writes down', () => {
+    expect(gone('new', { ...pattern, id: 'new' })).toEqual(['tala', 'Talaka']);
+    expect(gone('tala', { ...pattern, example: { base: 'mira', forms: ['miraka', 'mirano'] } })).toEqual(['miraka']);
+  });
+
+  it('keeps a no that came after the word was written down', () => {
+    expect(gone('tala', { ...pattern, enabled: false })).toEqual([]);
+    expect(gone('tala', withMembers(pattern, [yes('kovo')]))).toEqual([]);
+    expect(gone('tala', { ...pattern, example: { base: 'tala', forms: ['talaka', 'talashi'] } })).toEqual([]);
+    expect(gone('tala', null)).toEqual([]);
+  });
+
+  it('takes back the no to a form that somebody switches on, and to no other', () => {
+    const [row, other] = ['mira', 'kovo'].map((word) => formRow(project, view(project), 'tala', word)!);
+    expect(untouched(row!).off).toEqual(new Set([1]));
+    expect(backIn(row!, untouched(row!))).toEqual([]);
+    expect(backIn(row!, { out: false, off: new Set() })).toEqual(['miraka']);
+    expect(backIn(row!, { out: true, off: new Set() })).toEqual([]);
+    expect(backIn(other!, { out: false, off: new Set() })).toEqual([]);
+    expect(gone('tala', withMembers(pattern, [yes('mira')]), backIn(row!, { out: false, off: new Set() }))).toEqual(['miraka']);
   });
 });
 
@@ -151,7 +213,7 @@ describe('help with the first word', () => {
 });
 
 describe('checking words', () => {
-  const { pattern } = taught();
+  const { pattern, project } = taught({}, { decisions: new Map([['aka', no('aka')]]) });
   const row = (word: string): FormRow => ({ word, count: 1, forms: [{ text: `${word}no`, standing: 'seen' }, { text: `${word}ka`, standing: 'refused' }] });
   /** The worker answers what was asked for now, or what is given as `asked`. */
   const receive = (checking: Checking, rows: string[], next: string[], { now = pattern, asked = {} }: { now?: Pattern; asked?: Partial<Asked> } = {}) =>
@@ -163,7 +225,7 @@ describe('checking words', () => {
       now,
     );
   const shown = (checking: Checking, by = pattern) => checking.rowsOf(by).map(({ word }) => word);
-  const accept = (checking: Checking, by = pattern) => withMembers(by, checking.rowsOf(by).map((each) => toMember(each, checking.markOf(each, by))));
+  const accept = (checking: Checking, by = pattern) => withMembers(by, checking.rowsOf(by).map((each) => toMember(each, checking.markOf(each, by, project))));
   const batch = (letter: string) => Array.from({ length: AT_ONCE }, (_, index) => letter + index);
   const [first, second] = [batch('a'), batch('b')];
 
@@ -198,7 +260,7 @@ describe('checking words', () => {
     const checking = new Checking();
     checking.follow(pattern);
     receive(checking, ['a', 'b'], []);
-    checking.mark(row('a'), { out: true, off: new Set() }, pattern);
+    checking.mark(row('a'), { out: true, off: new Set() }, pattern, project);
     const answered = accept(checking);
     expect(answered.members[1]).toEqual({ word: 'a', verdict: 'no', except: [] });
     checking.next(answered);
@@ -206,19 +268,88 @@ describe('checking words', () => {
     expect(checking.now.value).toEqual([]);
     checking.follow(pattern);
     expect(checking.now.value).toEqual(['a', 'b']);
-    expect(checking.markOf(row('a'), pattern).out).toBe(true);
+    expect(checking.markOf(row('a'), pattern, project).out).toBe(true);
+  });
+
+  it('forgets the marks of a word that somebody wants to be asked about again, until that is undone', () => {
+    const checking = new Checking();
+    const marked = (word: string) => checking.markOf(row(word), pattern, project);
+    const [mark, other] = [{ out: false, off: new Set([0, 1]) }, { out: true, off: new Set<number>() }];
+    const answer = (by: Pattern) => {
+      const answered = accept(checking, by);
+      checking.next(answered);
+      checking.follow(answered);
+      return answered;
+    };
+    checking.follow(pattern);
+    receive(checking, ['a', 'b'], []);
+    for (const word of ['a', 'b']) checking.mark(row(word), mark, pattern, project);
+    const first = answer(pattern);
+    checking.forget(first.members.find(({ word }) => word === 'a')!);
+    const without = withoutMember(first, 'a');
+    checking.follow(without);
+    expect(checking.now.value).toEqual(['a']);
+    expect([marked('a'), marked('b')]).toEqual([untouched(row('a')), mark]);
+    // Answered in another way this time, and all of it taken back step by step.
+    checking.mark(row('a'), other, without, project);
+    answer(without);
+    checking.follow(without);
+    expect(marked('a')).toEqual(other);
+    checking.follow(first);
+    checking.follow(pattern);
+    expect(checking.now.value).toEqual(['a', 'b']);
+    expect([marked('a'), marked('b')]).toEqual([mark, mark]);
   });
 
   it('keeps what was said about a form with that form, wherever it stands', () => {
     const checking = new Checking();
     const mark = { out: false, off: new Set([0]) };
-    checking.mark(row('a'), mark, pattern);
-    expect(checking.markOf(row('a'), pattern)).toEqual(mark);
+    checking.mark(row('a'), mark, pattern, project);
+    expect(checking.markOf(row('a'), pattern, project)).toEqual(mark);
     const changed = reshape(pattern, { base: 'tala', forms: ['talaka', 'talashi', 'talano'], name: '' }, false);
     const forms: FormRow['forms'] = [{ text: 'aka', standing: 'refused' }, { text: 'ashi', standing: 'refused' }, { text: 'ano', standing: 'seen' }];
     // Nobody has said anything about the new one, which the word list keeps out.
-    expect(checking.markOf({ word: 'a', count: 1, forms }, changed)).toEqual({ out: false, off: new Set([1, 2]) });
-    expect(checking.markOf(row('a'), pattern)).toEqual(mark);
+    expect(checking.markOf({ word: 'a', count: 1, forms }, changed, project)).toEqual({ out: false, off: new Set([1, 2]) });
+    expect(checking.markOf(row('a'), pattern, project)).toEqual(mark);
+  });
+
+  it('lets a later no to a form stand, whatever was marked in its row before', () => {
+    const checking = new Checking();
+    const refused = row('a');
+    const before: FormRow = { ...refused, forms: refused.forms.map((form) => ({ ...form!, standing: 'seen' })) };
+    const press = (index: number, at: FormRow) => {
+      const off = new Set(checking.markOf(at, pattern, project).off);
+      if (!off.delete(index)) off.add(index);
+      checking.mark(at, { out: false, off }, pattern, project);
+    };
+    const offIn = (at: FormRow) => [...checking.markOf(at, pattern, project).off];
+    press(0, before);
+    expect([offIn(before), offIn(refused)]).toEqual([[0], [0, 1]]);
+    // What was struck out and brought back is as if nobody had touched it.
+    press(1, before);
+    press(1, before);
+    expect([offIn(before), offIn(refused)]).toEqual([[0], [0, 1]]);
+    expect(backIn(refused, checking.markOf(refused, pattern, project))).toEqual([]);
+    // What was struck out here stays struck out when the no is taken back there.
+    press(1, before);
+    press(0, refused);
+    expect([offIn(refused), offIn(before)]).toEqual([[1], [1]]);
+    // Only somebody who presses the form itself brings it back.
+    press(1, refused);
+    expect(backIn(refused, checking.markOf(refused, pattern, project))).toEqual(['aka']);
+  });
+
+  it('brings a form back against the no of that time, and not against another one later', () => {
+    const checking = new Checking();
+    const offIn = (by: Project) => [...checking.markOf(row('a'), pattern, by).off];
+    expect(offIn(project)).toEqual([1]);
+    checking.mark(row('a'), { out: false, off: new Set() }, pattern, project);
+    expect(offIn(project)).toEqual([]);
+    // "Yes" in the word list, and then "No" once more.
+    const later = { ...project, decisions: new Map([['aka', no('aka')]]) };
+    expect(offIn(later)).toEqual([1]);
+    checking.mark(row('a'), { out: false, off: new Set() }, pattern, later);
+    expect(offIn(later)).toEqual([]);
   });
 
   it('shows no rows with the forms from before', () => {

@@ -192,6 +192,12 @@
   .form-note {
     font-weight: 400;
   }
+  /* The column is as wide as it gets once a word is left out, in its button. Whether the table fits is only measured before. */
+  .form-grid-head .form-note {
+    display: block;
+    block-size: 0;
+    padding-inline-end: calc(var(--space-2) + var(--line));
+  }
   .form-cell {
     border-color: var(--ink);
     background: var(--ink);

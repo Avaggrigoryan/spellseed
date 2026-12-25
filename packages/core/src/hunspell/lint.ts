@@ -274,9 +274,9 @@ export function lettersMissingFromTry(model: HunspellModel): string[] {
   const { entries, settings } = model;
   const casing = usesTurkicCapitals(model) ? 'turkic' : 'default';
   const counts = new Map<string, number>();
-  const noSuggestions = flagOf(model, 'SUBSTANDARD');
+  const noSuggestions = [flagOf(model, 'SUBSTANDARD'), flagOf(model, 'FORBIDDENWORD')];
   for (const { word, flags } of entries) {
-    if (noSuggestions !== undefined && flags.includes(noSuggestions)) continue;
+    if (flags.some((flag) => noSuggestions.includes(flag))) continue;
     for (const letter of new Set(lowerCase(word, casing))) if (/[\p{L}\p{M}]/u.test(letter)) counts.set(letter, (counts.get(letter) ?? 0) + 1);
   }
   const known = new Set(lowerCase(settings.get('TRY') ?? '', casing));

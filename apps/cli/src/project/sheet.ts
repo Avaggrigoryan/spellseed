@@ -29,6 +29,9 @@ const DEFUSED = /^\\(?=["=+\-@\\])/;
 
 const oneLine = (text: string): string => text.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim();
 
+/** What is left of a text when it comes back with a table. */
+export const asCell = (text: string): string => oneLine(text).normalize('NFC');
+
 function cell(value: string, format: SheetFormat): string {
   const safe = oneLine(value).replace(DEFUSE, '\\');
   return format === 'csv' && /[",;]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
@@ -102,7 +105,8 @@ export interface SheetResult {
   problems: { line: number; text: string }[];
 }
 
-function readRow(cells: Record<ColumnName, string>, language: LanguageSettings): Answer | string | null {
+/** `has` says which columns the table has. One without corrections or notes says nothing about them. */
+function readRow(cells: Record<ColumnName, string>, has: (column: ColumnName) => boolean, language: LanguageSettings): Answer | string | null {
   const answer = cells.answer.toLowerCase();
   const correction = cells.correction;
   if (answer === '' && correction === '') return null;
@@ -110,8 +114,8 @@ function readRow(cells: Record<ColumnName, string>, language: LanguageSettings):
   if (word === null) return cells.word === '' ? 'There is no word in this row.' : `"${cells.word}" is not one word in this language.`;
   const verdict = answer === '' ? 'no' : Object.hasOwn(ANSWERS, answer) ? ANSWERS[answer]! : undefined;
   if (verdict === undefined) return `The answer for ${word} is "${cells.answer}". It can be yes, no, later or open.`;
-  const note = cells.note === '' ? {} : { note: cells.note };
-  if (correction === '') return { word, verdict, ...note };
+  const note = has('note') ? { note: cells.note || null } : {};
+  if (correction === '') return { word, verdict, ...(has('correction') ? { fix: null } : {}), ...note };
   if (verdict !== 'no') return `${word} has a correction, and the answer is "${cells.answer}". A correction goes with no.`;
   const fix = asWord(correction, language);
   if (fix === null) return `The correction for ${word} is not one word in this language: "${correction}".`;
@@ -141,7 +145,7 @@ export function readSheet(bytes: Uint8Array, name: string, language: LanguageSet
       const value = cells[names.indexOf(column)] ?? '';
       return [column, value.trim().replace(DEFUSED, '').normalize('NFC')];
     })) as Record<ColumnName, string>;
-    const answer = readRow(row, language);
+    const answer = readRow(row, (column) => names.includes(column), language);
     if (answer === null) result.empty++;
     else if (typeof answer === 'string') result.problems.push({ line: number, text: answer });
     else result.answers.push(answer);

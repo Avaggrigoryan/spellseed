@@ -1,4 +1,4 @@
-import { lowerCase, passingSpellings, wordKey } from '@spellseed/core';
+import { capitalized, decisionAbout, passingSpellings, shapeOf, wordKey } from '@spellseed/core';
 import type { CallTable, Context } from '../context.ts';
 import { askHunspell } from '../engine.ts';
 
@@ -27,7 +27,7 @@ export const tryCalls = {
     return {
       similar: fits ? await askHunspell(view.compiled, (hunspell) => hunspell.suggest(word)) : [],
       spellings: fits ? likeliestFirst(passing, word, sentenceStart, { project, view }) : [],
-      refused: passing.some((spelling) => project.decisions.get(spelling)?.verdict === 'no'),
+      refused: decisionAbout(word, passing, project)?.verdict === 'no',
     };
   },
 
@@ -48,9 +48,15 @@ export const tryCalls = {
  */
 function likeliestFirst(passing: string[], word: string, sentenceStart: boolean, { project, view }: Pick<Context, 'project' | 'view'>): string[] {
   const { casing } = project.language;
-  const inTexts = view.lexicon.entries[view.lexicon.byKey.get(wordKey(word, casing)) ?? -1]?.word;
-  const small = lowerCase(word, casing);
-  const onlyFirst = word !== small && passing.length < 3;
-  const likely = inTexts ?? (sentenceStart || !onlyFirst ? small : word);
+  const { entries, byKey } = view.lexicon;
+  const inTexts = entries[byKey.get(wordKey(word, casing)) ?? -1]?.word;
+  // Of a word in capitals there are three: "KITABU", "kitabu" and "Kitabu".
+  const [, small = word, title] = passing;
+  if (shapeOf(word, casing) === 'mixed' && inTexts !== small) {
+    // "UThandi" can begin a sentence with "uThandi", where people write names like that. Nobody means "whatsApp".
+    const hasSuchNames = entries.some((other) => shapeOf(other.word, casing) === 'mixed' && other.word !== capitalized(other.word, casing));
+    return sentenceStart && hasSuchNames ? passing : [word];
+  }
+  const likely = inTexts ?? (sentenceStart || title !== undefined ? small : word);
   return [...new Set([...(passing.includes(likely) ? [likely] : []), ...passing])];
 }

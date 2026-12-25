@@ -1,5 +1,6 @@
 import { defaultLanguage } from '@spellseed/core';
 import { describe, expect, it } from 'vitest';
+import { isRespelled } from '../src/screens/project/letters/counting.ts';
 import {
   roleOf, withApostrophe, withIgnored, withoutCapitals, withoutReplacement, withReplacement, withRole,
 } from '../src/screens/project/letters/draft.ts';
@@ -32,19 +33,19 @@ describe('letters', () => {
     const language = defaultLanguage('ru');
     const { foreign, alphabet, odd } = factsOf(text, { language });
     expect(foreign).toHaveLength(1);
-    expect(foreign[0]).toMatchObject({ script: 'Latn', words: 2, open: 2 });
+    expect(foreign[0]).toMatchObject({ script: 'Latn', words: 2, open: ['Google', 'Yandex'] });
     expect(foreign[0]!.letters).not.toContain('о');
     expect(chars(odd).filter((char) => /\p{Script=Latin}/u.test(char))).toEqual([]);
     expect(alphabet.at(-1)!.script).toBe('Latn');
     const one = factsOf(text, { language, decisions: new Map([['google', no('google')]]) });
-    expect(one.foreign[0]).toMatchObject({ words: 2, open: 1 });
+    expect(one.foreign[0]).toMatchObject({ words: 2, open: ['Yandex'] });
     const both = factsOf(text, { language, decisions: new Map([['google', no('google')], ['yandex', yes('yandex')]]) });
     expect(both.foreign).toEqual([]);
   });
 
   it('that are rare are asked about, until somebody says that they belong', () => {
     const { odd } = factsOf(`${USUAL} qan`);
-    expect(odd).toMatchObject([{ char: 'q', issue: 'rare', open: 1 }]);
+    expect(odd).toMatchObject([{ char: 'q', issue: 'rare', open: ['qan'] }]);
     const language = { ...projectWith([]).language, knownLetters: ['q'] };
     expect(factsOf(`${USUAL} qan`, { language }).odd).toEqual([]);
     // Among few words every letter would be rare.
@@ -168,6 +169,18 @@ describe('a wish for other settings', () => {
     expect([...ignoreChars]).toEqual(['ـ', '\u064e']);
     expect(withIgnored('\u064e', false, { ...settings, ignoreChars })).toEqual({ ignoreChars: 'ـ' });
   });
+});
+
+it('words may be spelled in another way after every setting, but not after an answer about a letter', () => {
+  const project = projectWith([source('a', 'ilé')]);
+  const { language, clean } = project;
+  const but = (more: Partial<typeof project>) => isRespelled(project, { ...project, ...more });
+  expect(but({ language: { ...language, knownLetters: ['q'] }, decisions: new Map([['ilé', yes('ilé')]]) })).toBe(false);
+  expect(but({ language: { ...language, ignoreChars: '\u0301' } })).toBe(true);
+  expect(but({ language: { ...language, casing: 'none' } })).toBe(true);
+  expect(but({ clean: { ...clean, replacements: [{ from: 'q', to: 'k' }] } })).toBe(true);
+  // Taken back, it is as before.
+  expect(but({ language: { ...language }, clean: { ...clean } })).toBe(false);
 });
 
 it('the marker is on the whole letter', () => {

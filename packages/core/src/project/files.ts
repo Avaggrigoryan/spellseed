@@ -3,6 +3,7 @@ import type {
 } from '../types.ts';
 import { buildLexicon } from '../text/lexicon.ts';
 import { compareWords } from '../util.ts';
+import { countsOf } from './add.ts';
 import { DEFAULT_CLEAN, DEFAULT_INFO, DEFAULT_LANGUAGE, DEFAULT_REVIEW } from './create.ts';
 import { mergeDecision, mergeMember } from './decisions.ts';
 import { differenceKey, inFixedOrder, memberAnswer } from './differences.ts';
@@ -88,7 +89,7 @@ function countsToShare(project: Project, options: ProjectFilesOptions): Readonly
   const { sources, sharedCounts = new Map<string, number>() } = project;
   if (sources.length > 0 && sources.every((source) => isWritten(source, options))) return new Map();
   if (sources.every((source) => source.text === undefined)) return sharedCounts;
-  return new Map((options.lexicon ?? buildLexicon(project)).entries.map((entry) => [entry.word, entry.count]));
+  return countsOf(project, (options.lexicon ?? buildLexicon(project)).entries);
 }
 
 function patternToJson(pattern: Pattern): string {

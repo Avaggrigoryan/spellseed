@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { includedWords, wordState, wordStates } from '../../src/review/index.ts';
+import { includedWords, putDecision, wordState, wordStates } from '../../src/review/index.ts';
 import type { Decision, Lexicon, Project, Suspicion, Verdict } from '../../src/types.ts';
 import { compareWords } from '../../src/util.ts';
 import { decide, lexicon, project } from './helpers.ts';
@@ -53,6 +53,13 @@ describe('decisions and capitals', () => {
     const p = project({ decisions: [...decide('no', 'leyla'), ...decide('yes', 'Leyla')] });
     expect(states(p, lex)).toMatchObject({ leyla: 'yes' });
     expect(words(p, lex)).toEqual(['Leyla']);
+  });
+
+  test('yes to a name with capitals inside covers headlines, and keeps their small letters out', () => {
+    const p = project({ decisions: decide('yes', 'McDonald') });
+    const lex = lexicon(['MCDONALD MCDONALD MCDONALD']);
+    expect(states(p, lex)).toEqual({ mcdonald: 'yes' });
+    expect(words(p, lex)).toEqual(['McDonald']);
   });
 
   test('a refused word does not come back in when more text shows its small first letter', () => {
@@ -117,7 +124,7 @@ test('states can be updated one word at a time', async () => {
       const suspicions = scores(lex);
       let current = wordStates(p, lex, suspicions);
       for (const decision of decided as Decision[]) {
-        p.decisions.set(decision.word, decision);
+        putDecision(p, decision);
         const id = lex.byKey.get(decision.word.toLocaleLowerCase('tr'));
         if (id !== undefined) current = current.with(id, wordState(p, lex, suspicions, id));
         expect(current).toEqual(wordStates(p, lex, suspicions));

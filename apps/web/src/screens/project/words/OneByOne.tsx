@@ -73,9 +73,13 @@ export function OneByOne({ project }: { project: Project }) {
     worker.call('wordCard', { word: asked }).then((card) => {
       if (!wanted) return;
       batch(() => {
+        // The word on the screen can be tapped as well. Whoever writes about it then goes on with that.
+        const isAnother = card.word !== review.current.peek()?.word;
         review.show(card);
-        writing.value = false;
-        last.value = null;
+        if (isAnother) {
+          writing.value = false;
+          last.value = null;
+        }
         goOn();
       });
     }, goOn);
@@ -83,10 +87,11 @@ export function OneByOne({ project }: { project: Project }) {
   }, [asked]);
 
   const card = review.current.value;
-  useEffect(() => {
+  // The page of text looks for it as soon as somebody unfolds it, which can be at any time.
+  useLayoutEffect(() => {
     pageWord.value = card?.word ?? null;
   }, [card?.word]);
-  useEffect(() => () => void (pageWord.value = null), []);
+  useLayoutEffect(() => () => void (pageWord.value = null), []);
 
   const counts = next.value.value;
 

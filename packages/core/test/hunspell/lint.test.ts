@@ -43,6 +43,12 @@ describe('lintHunspell', () => {
     expect(issues).toEqual([{ severity, code, file, line, text: expect.stringContaining(text), values: expect.any(Object) }]);
   });
 
+  it('misses no letters that only words have which Hunspell never suggests', () => {
+    const special = `${AFF}FORBIDDENWORD Y\nSUBSTANDARD Z\n`;
+    expect(lint(special, '4\nfly/A\nword\nnæ/Y\nœuf/Z\n')).toEqual([]);
+    expect(lint(special, '3\nfly/A\nword\nnæ\n').map(({ code }) => code)).toEqual(['missing-from-try']);
+  });
+
   it('gives what the texts name, for programs that say it in another language', () => {
     const values = (aff: string, dic: string, code: LintCode) => lint(aff, dic).find((issue) => issue.code === code)?.values;
     expect(values(AFF.replace('A Y 1', 'A Y 3'), DIC, 'wrong-rule-count')).toEqual({ name: 'SFX A', declared: 3, found: 1 });

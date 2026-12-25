@@ -100,6 +100,19 @@ export async function whileBusy(page: Page, act: () => Promise<unknown>, more: (
   await page.evaluate(() => release());
 }
 
+/** The next time that the worker is asked this, something goes wrong. */
+export const failNext = (page: Page, call: string): Promise<void> =>
+  page.evaluate((wanted) => {
+    const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
+    Worker.prototype.postMessage = function (...args: unknown[]) {
+      const { id, name } = args[0] as { id: number; name?: string };
+      if (name !== wanted) return post.apply(this, args);
+      Worker.prototype.postMessage = post;
+      const reply = { type: 'error', id, error: { name: 'RangeError', message: 'out of memory' } };
+      setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: reply })));
+    };
+  }, call);
+
 /** Opens a project from a file, as somebody does who got one, and goes to one of its places. */
 export async function openProject(page: Page, project: Project, place = 'words', address = './'): Promise<void> {
   await page.goto(address);

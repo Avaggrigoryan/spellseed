@@ -66,6 +66,20 @@ describe('page', () => {
     expect(pageAt(start, viewOf(start), 0)).toMatchObject({ words: 4, underlined: 3, refused: 2 });
   });
 
+  it('underlines a name only where it is written like a common word, once that was refused', () => {
+    const project = projectWith([source('a', 'ní lagos ní Lagos ní lagos. LAGOS lagos')], {
+      decisions: new Map([['ní', yes('ní')], ['lagos', { ...no('lagos'), fix: 'Lagos' }], ['Lagos', yes('Lagos')]]),
+    });
+    const { pieces, ...page } = pageAt(project, viewOf(project), 0);
+    expect(page).toMatchObject({ words: 8, underlined: 3, refused: 3 });
+    expect(pieces.filter(([, known]) => known !== undefined).map(([text, known, word]) => [text, known, word])).toEqual([
+      ['ní', true, 'ní'], ['lagos', false, 'lagos'], ['ní', true, 'ní'], ['Lagos', true, 'Lagos'], ['ní', true, 'ní'], ['lagos', false, 'lagos'],
+      ['LAGOS', true, 'Lagos'], ['lagos', false, 'lagos'],
+    ]);
+    // Refused words count neither for nor against the share.
+    expect(overview(viewOf(project))).toMatchObject({ known: 1, textWords: 8 });
+  });
+
   it('turns to the page with a certain word', () => {
     const long = Array.from({ length: 400 }, (_, index) => `Ọ̀rọ̀ kan wà níbí ${'abcdefghij'[index % 10]}${'aeiou'[(index / 10) % 5 | 0]}${'klmnprst'[(index / 50) | 0]}.`).join(' ');
     const project = projectWith([source('b', ARTICLE), source('a', long)]);
@@ -73,6 +87,8 @@ describe('page', () => {
     for (const entry of view.lexicon.entries) {
       const page = pageAt(project, view, 0, entry.word);
       expect(page.pieces.some(([, , word]) => word === entry.word), entry.word).toBe(true);
+      // From there one goes on in the same order.
+      expect(pageAt(project, view, page.at)).toEqual(page);
     }
     expect(pageAt(project, view, 1, 'Gbogbo').source).toBe('Text b');
     // A word that only stands in the list: some page is better than none.
@@ -85,6 +101,7 @@ describe('page', () => {
     const view = viewOf(project);
     const { pages } = pageAt(project, view, 0);
     const seen = Array.from({ length: pages }, (_, at) => pageAt(project, view, at));
+    expect(seen.map(({ at }) => at)).toEqual([...seen.keys()]);
     expect(new Set(seen.map(({ source }) => source))).toEqual(new Set(['Text a', 'Text b']));
     expect(seen.reduce((sum, { words }) => sum + words, 0)).toBe(view.lexicon.totalTokens);
     // Further on it starts again.
@@ -93,7 +110,7 @@ describe('page', () => {
 
   it('has no pages without texts', () => {
     const project = projectWith([], { sharedCounts: new Map([['ilé', 4]]) });
-    expect(pageAt(project, viewOf(project), 3)).toEqual({ pages: 0, source: '', pieces: [], words: 0, underlined: 0, refused: 0 });
+    expect(pageAt(project, viewOf(project), 3)).toEqual({ pages: 0, at: 0, source: '', pieces: [], words: 0, underlined: 0, refused: 0 });
   });
 
   it('breaks anywhere without losing or cutting a word', async () => {

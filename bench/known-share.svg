@@ -38,8 +38,8 @@
 <path class="line" d="M58 428.9L190.1 362.8L334.9 282.6L467.1 214.6L611.9 162.4L726.7 135.7"/>
 <path class="line" d="M58 514.7L190.1 473.5L334.9 413.4L399.1 382.4"/>
 <path class="line" d="M58 414.8L190.1 353.7L334.9 283L467.1 226.9L542.6 199.5"/>
-<path class="line" d="M58 503.1L190.1 436.4L334.9 348.3L467.1 277.4L583.6 223"/>
-<path class="line" d="M58 421.6L190.1 367.1L334.9 302.5L467.1 249.5L592.8 203.7"/>
+<path class="line" d="M58 503.1L190.1 436.4L334.9 348.2L467.1 277.4L583.6 223"/>
+<path class="line" d="M58 421.6L190.1 367L334.9 302.3L467.1 249.2L592.8 203.1"/>
 <path class="line" d="M58 503.3L190.1 439.5L334.9 375.5L398 340.7"/>
 <path class="line" d="M58 513.8L190.1 449.5L334.9 374.6L375.5 350.7"/>
 <path class="line" d="M58 590.1L190.1 511.3L251.9 469.7"/>
@@ -71,7 +71,7 @@
 <circle class="end" cx="399.1" cy="382.4" r="5"/>
 <circle class="end" cx="675.2" cy="209.9" r="5"/>
 <circle class="end" cx="417.7" cy="227.1" r="5"/>
-<circle class="end" cx="592.8" cy="203.7" r="5"/>
+<circle class="end" cx="592.8" cy="203.1" r="5"/>
 <circle class="end" cx="583.6" cy="223" r="5"/>
 <text class="name" x="570.3" y="309.3">Armenian</text>
 <text class="name" x="451.1" y="238.4">Welsh</text>
@@ -90,6 +90,6 @@
 <text class="name" x="421.1" y="363.4">Hungarian</text>
 <text class="name" x="686.2" y="214.9">Arabic</text>
 <text class="name" x="439.7" y="256.1">Wolof</text>
-<text class="name" x="603.8" y="211.7">Irish</text>
+<text class="name" x="603.8" y="211.1">Irish</text>
 <text class="name" x="594.6" y="231">Indonesian</text>
 </svg>

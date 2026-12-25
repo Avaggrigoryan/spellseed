@@ -1,7 +1,7 @@
 import { batch, signal } from '@preact/signals';
-import { LIMITS, type EncodingPreview, type Source } from '@spellseed/core';
+import { addSources, LIMITS, type EncodingPreview, type Project, type Source } from '@spellseed/core';
 import { t } from '../../../i18n/index.ts';
-import { store, worker, type ProjectChange } from '../../../state/index.ts';
+import { store, worker } from '../../../state/index.ts';
 import { announce, toast } from '../../../ui/index.ts';
 import type { ReadProblem, ReadText } from '../../../worker/reading.ts';
 
@@ -144,30 +144,30 @@ class Intake {
   }
 
   async add(found: readonly ReadText[]): Promise<void> {
-    const project = store.project.peek();
-    if (!project || store.summary.peek()?.id !== this.project) return;
-    const sources = [...project.sources];
-    const added: Source[] = [];
-    const already: string[] = [];
-    let returned = 0;
-    for (const { source } of found) {
-      const index = sources.findIndex(({ id }) => id === source.id);
-      const known = sources[index];
-      if (!known) {
-        sources.push(source);
-        added.push(source);
-      } else if (known.text === undefined) {
-        // The project came without this text, and here it is.
-        sources[index] = { ...known, text: source.text!, words: source.words };
-        returned++;
-      } else already.push(known.title);
-    }
-    const set: ProjectChange['set'] = { sources };
-    if (added.length > 0 && project.sharedCounts && project.sources.some(({ text }) => text === undefined)) {
-      set.sharedCounts = await worker.call('sharedCountsWith', { added });
-      // Worked out for a project that has moved on meanwhile. Rare, and quick to do again.
-      if (store.project.peek() !== project) return this.add(found);
-    }
+    const project = this.#open();
+    if (!project) return;
+    const news = compare(project, found);
+    const sharedCounts = areCounted(project, news) ? await worker.call('sharedCountsWith', { added: news.added }) : undefined;
+    // Worked out for a project that has moved on meanwhile. Rare, and quick to do again.
+    if (store.project.peek() !== project) return this.add(found);
+    this.#put(found, news, sharedCounts);
+  }
+
+  /** What somebody typed or pasted is nowhere else. So it comes in at once, without the worker, which may be busy. */
+  paste(source: Source): void {
+    const project = this.#open();
+    if (!project) return;
+    const found = [{ source, damaged: 0, looksLikeList: false }];
+    const news = compare(project, found);
+    this.#put(found, news, areCounted(project, news) ? addSources(project, news.added).sharedCounts : undefined);
+  }
+
+  /** The project, if it is still open. */
+  #open(): Project | null {
+    return store.summary.peek()?.id === this.project ? store.project.peek() : null;
+  }
+
+  #put(found: readonly ReadText[], { sources, added, already, returned }: News, sharedCounts: Project['sharedCounts']): void {
     batch(() => {
       this.already.value = [...this.already.value, ...already];
       this.damaged.value = [
@@ -180,12 +180,45 @@ class Intake {
       ];
       if (added.length + returned === 0) return;
       this.fresh.value = new Set(found.map(({ source }) => source.id));
+      const set = { sources, ...(sharedCounts && { sharedCounts }) };
       store.edit({ set }, { key: 'texts.stepAdd', values: { count: added.length + returned } });
     });
     if (returned > 0) toast(t('texts.returned', { count: returned }));
     if (added.length > 0) toast(t('texts.added', { count: added.length }));
   }
 }
+
+/** What texts bring to a project. */
+interface News {
+  /** All of them as they are afterwards. */
+  sources: Source[];
+  added: Source[];
+  /** Titles of those that were there before. */
+  already: string[];
+  /** How many of those that the project came without are here now. */
+  returned: number;
+}
+
+function compare(project: Project, found: readonly ReadText[]): News {
+  const news: News = { sources: [...project.sources], added: [], already: [], returned: 0 };
+  const { sources, added, already } = news;
+  for (const { source } of found) {
+    const index = sources.findIndex(({ id }) => id === source.id);
+    const known = sources[index];
+    if (!known) {
+      sources.push(source);
+      added.push(source);
+    } else if (known.text === undefined) {
+      sources[index] = { ...known, text: source.text!, words: source.words };
+      news.returned++;
+    } else already.push(known.title);
+  }
+  return news;
+}
+
+/** Whether the words of new texts have to go into the counts that came with the project instead of some of its texts. */
+const areCounted = ({ sharedCounts, sources }: Project, { added }: News): boolean =>
+  added.length > 0 && sharedCounts !== undefined && sources.some(({ text }) => text === undefined);
 
 let current: Intake | undefined;
 

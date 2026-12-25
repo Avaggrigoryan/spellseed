@@ -1,5 +1,6 @@
 import type { Decision, Project } from '@spellseed/core';
 import { describe, expect, it } from 'vitest';
+import { isGone } from '../src/screens/project/words/selection.ts';
 import { sinceThen } from '../src/screens/project/words/WordList.tsx';
 import { createViews } from '../src/worker/view.ts';
 import { wordRows, wordsFound, type RowQuery } from '../src/worker/word-rows.ts';
@@ -19,7 +20,7 @@ describe('the list of words', () => {
     const { rows, total, standings } = ask({});
     expect(total).toBe(8);
     expect(rows[0]).toEqual({ word: 'ilé', settling: ['ilé'], count: 4, standing: 'auto' });
-    expect(rows.at(-1)).toEqual({ word: 'bàtà', settling: ['bàtà'], count: 0, standing: 'yes' });
+    expect(rows.at(-1)).toEqual({ word: 'bàtà', settling: ['bàtà'], count: 0, standing: 'yes', apart: 'word' });
     expect(rows.find(({ word }) => word === 'ile')).toEqual({ word: 'ile', settling: ['ile'], count: 1, standing: 'no', fix: 'ilé' });
     expect(rows.find(({ word }) => word === 'ilé-ọmọ')?.standing).toBe('parts');
     expect(Object.values(standings).reduce((a, b) => a + b)).toBe(total);
@@ -78,6 +79,18 @@ describe('the list of words', () => {
     expect(look(answer('ìyá'), { ...open, standing: 'all' })).toMatchObject({ total: 9, fitting: 9 });
   });
 
+  it('says what has become of the words that the question names, wherever their rows are', () => {
+    const open: RowQuery = { ...ALL, standing: 'open', visit: 20 };
+    const placesIn = (at: Project, query = open) =>
+      Object.fromEntries(wordRows(at, view(at), query, 1, 1, ['ọja', 'Ọ̀ṣun', 'ilé', 'bàtà', 'nowhere']).chosen);
+    const others = { ilé: 'missing', bàtà: 'missing', nowhere: 'missing' };
+    expect(placesIn(project)).toEqual({ ọja: 'fits', Ọ̀ṣun: 'fits', ...others });
+    const answered = { ...project, decisions: new Map([...project.decisions, ['ọja', yes('ọja')]]) };
+    expect(placesIn(answered)).toEqual({ ọja: 'stays', Ọ̀ṣun: 'fits', ...others });
+    expect(placesIn(answered, { ...open, visit: 21 })).toEqual({ ọja: 'missing', Ọ̀ṣun: 'fits', ...others });
+    expect(placesIn(answered, { ...open, standing: 'yes' })).toEqual({ ọja: 'fits', Ọ̀ṣun: 'missing', ...others, bàtà: 'fits' });
+  });
+
   it('has a name that is in beside its small letters that are out, and shows what somebody said yes to', () => {
     const rule = { ...project.review, autoAccept: false };
     const named = projectWith([source('a', 'ní kano ní kano Kano ní Rose ní Rose rose')], {
@@ -88,6 +101,20 @@ describe('the list of words', () => {
       ['kano', 3, 'no'], ['Kano', 1, 'yes'], ['ní', 4, 'open'], ['Rose', 3, 'yes'],
     ]);
     expect(standings).toMatchObject({ yes: 2, no: 1, open: 1 });
+  });
+
+  it('says which rows are only left of a decision that was taken back', () => {
+    const start = projectWith([source('a', 'ní kano ní kano ní Kano')], { decisions: new Map([['Kano', yes('Kano')], ['bàtà', yes('bàtà')]]) });
+    const look = (...decisions: Decision[]) => {
+      const project = { ...start, decisions: new Map(decisions.map((decision) => [decision.word, decision])) };
+      const { rows, fitting } = wordRows(project, view(project), { ...ALL, visit: 9 }, 0, 10);
+      return [fitting, ...rows.filter((row) => isGone(row, project)).map(({ word }) => word)];
+    };
+    expect(look(yes('Kano'), yes('bàtà'))).toEqual([4]);
+    expect(look()).toEqual([2, 'bàtà', 'Kano']);
+    // Somebody may answer in the row itself.
+    expect(look(no('bàtà'), no('Kano'))).toEqual([3, 'Kano']);
+    expect(look(yes('Kano'), yes('bàtà'))).toEqual([4]);
   });
 });
 

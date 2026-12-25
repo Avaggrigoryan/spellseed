@@ -1,9 +1,9 @@
 import { batch, effect, signal, untracked } from '@preact/signals';
 import { createChecker } from '@spellseed/checker';
-import { buildLexicon, settlingFor, type Decision, type Project, type Verdict } from '@spellseed/core';
+import { buildLexicon, decisionsOn, settlingFor, type Decision, type Project, type Verdict } from '@spellseed/core';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { answerOn, correcting, deciding, decisionOn, forgetting, readWord, rightCapitals } from '../src/screens/project/words/answers.ts';
+import { answerOn, correcting, deciding, forgetting, readWord, rightCapitals } from '../src/screens/project/words/answers.ts';
 import { sortOut } from '../src/screens/project/words/AddWords.tsx';
 import { keyName } from '../src/screens/project/words/keys.ts';
 import { Review } from '../src/screens/project/words/review.ts';
@@ -12,6 +12,7 @@ import { applyChange } from '../src/state/change.ts';
 import { live } from '../src/state/live.ts';
 import { createViews } from '../src/worker/view.ts';
 import { nextCards, type WordCard } from '../src/worker/word-cards.ts';
+import { wordRows } from '../src/worker/word-rows.ts';
 import { deferred, no, projectWith, settle, source, yes } from './helpers.ts';
 
 const withDecisions = (...decisions: Decision[]) => projectWith([], { decisions: new Map(decisions.map((each) => [each.word, each])) });
@@ -37,9 +38,9 @@ describe('answers', () => {
 
   it('are found under any capitals', () => {
     const project = withDecisions(no('Ilé'));
-    expect(decisionOn(project, 'ilé')).toEqual(no('Ilé'));
-    expect(decisionOn(project, 'ILÉ')).toEqual(no('Ilé'));
-    expect(decisionOn(project, 'ile')).toBeUndefined();
+    expect(decisionsOn('ilé', project)).toEqual([no('Ilé')]);
+    expect(decisionsOn('ILÉ', project)).toEqual([no('Ilé')]);
+    expect(decisionsOn('ile', project)).toEqual([]);
   });
 
   it('can be taken back, and nothing happens where there is none', () => {
@@ -96,6 +97,68 @@ describe('answers', () => {
   it('refuse nothing that would pass all the same', () => {
     const project = projectWith([source('a', 'Mo rí Rose. Bí Rose ṣe dé.')]);
     expect(written(apply(project, correcting(project, asked('Rose', project), 'rose', {})))).toEqual([yes('rose')]);
+    // "IsiZulu" is how "isiZulu" begins a sentence.
+    const zulu = projectWith([source('a', 'IsiZulu sihle. IsiZulu sithandwa.')]);
+    const corrected = apply(zulu, correcting(zulu, asked('IsiZulu', zulu), 'isiZulu', {}));
+    expect(written(corrected)).toEqual([yes('isiZulu')]);
+    expect(passing(corrected, ['isizulu', 'isiZulu', 'IsiZulu'])).toEqual(['isiZulu', 'IsiZulu']);
+  });
+
+  it('keep the small letters out that were refused, when the name with capitals inside is refused or put off as well', () => {
+    const start = projectWith([source('a', 'Lo whatsapp. Lo whatsapp. Lo whatsapp. Lo whatsapp. Lo WhatsApp. Lo WhatsApp.')]);
+    const project = apply(start, correcting(start, asked('whatsapp', start), 'WhatsApp', {}));
+    expect(passing(project, ['whatsapp', 'Whatsapp', 'WhatsApp'])).toEqual(['WhatsApp']);
+    for (const verdict of ['no', 'later'] as const) {
+      const answered = apply(project, deciding(project, [asked('WhatsApp', project)], { verdict }));
+      expect(passing(answered, ['whatsapp', 'Whatsapp', 'WhatsApp', 'WHATSAPP'])).toEqual([]);
+      expect(answerOn(answered, asked('WhatsApp', answered))?.verdict).toBe(verdict);
+    }
+  });
+
+  it('about a word with capitals inside still count when another text has it in small letters', () => {
+    const [name, slip] = [source('a', 'Lo WhatsApp. Lo WhatsApp. Lo WhatsApp.'), source('b', 'Lo whatsapp.')];
+    for (const said of [no('WhatsApp'), yes('WhatsApp'), later('WhatsApp')]) {
+      const before = projectWith([name], { decisions: new Map([[said.word, said]]) });
+      const project = { ...before, sources: [name, slip] };
+      const { lexicon, states } = createViews()(project);
+      expect(states[lexicon.byKey.get('whatsapp')!]).toBe(said.verdict);
+      expect(passing(project, ['whatsapp', 'WhatsApp'])).toEqual(said.verdict === 'yes' ? ['WhatsApp'] : []);
+    }
+    // Once most places have small letters, a no still holds. A yes is one to the name only.
+    const small = { sources: [name, slip, source('c', 'Lo whatsapp. Lo whatsapp. Lo whatsapp.')] };
+    expect(passing({ ...projectWith([], { decisions: new Map([['WhatsApp', no('WhatsApp')]]) }), ...small }, ['whatsapp', 'WhatsApp'])).toEqual([]);
+  });
+
+  it('do in the finished dictionary what the last one said, in every row of the list', async () => {
+    const WAYS = ['whatsapp', 'Whatsapp', 'WhatsApp', 'WHATSAPP', 'isizulu', 'Isizulu', 'isiZulu', 'IsiZulu', 'ISIZULU'];
+    const view = createViews();
+    const step = fc.record({ row: fc.nat({ max: 9 }), answer: fc.constantFrom('yes', 'no', 'later', 'right'), right: fc.constantFrom(...WAYS) });
+    await fc.assert(
+      fc.property(fc.array(fc.constantFrom(...WAYS), { minLength: 1, maxLength: 9 }), fc.boolean(), fc.array(step, { maxLength: 5 }), (text, autoAccept, steps) => {
+        const rule = { ...projectWith().review, autoAccept, autoMinCount: 2 };
+        let project = projectWith([source('a', `ní ${text.join(' ní ')}`)], { review: rule });
+        for (const { row, answer, right } of steps) {
+          const { rows } = wordRows(project, view(project), { search: '', standing: 'all', order: 'often', visit: 0 }, 0, 99);
+          const about = rows[row % rows.length]!;
+          const before = passing(project, WAYS);
+          if (answer === 'right') {
+            // Another word altogether is no case of its own.
+            if (right.toLowerCase() !== about.word.toLowerCase()) continue;
+            project = apply(project, correcting(project, about, right, {}));
+            expect(passing(project, [right])).toEqual([right]);
+            continue;
+          }
+          project = apply(project, deciding(project, [about], { verdict: answer as Verdict }));
+          expect(answerOn(project, about)?.verdict).toBe(answer);
+          // A row that was accepted in other capitals says so, and another yes is one to those.
+          const word = about.as ?? about.word;
+          expect(passing(project, [word])).toEqual(answer === 'yes' ? [word] : []);
+          // A no lets nothing in that was out before.
+          if (answer !== 'yes') expect(before).toEqual(expect.arrayContaining(passing(project, WAYS)));
+        }
+      }),
+      { numRuns: 200 },
+    );
   });
 });
 
@@ -355,5 +418,17 @@ describe('going through the words', () => {
     expect(shown()).toBe('z');
     review.next();
     expect(shown()).toBe('a');
+  });
+
+  it('asks only once about a word that would have come anyway', () => {
+    const { review, shown } = begin();
+    review.show(card('c'));
+    const asked = [];
+    // The worker may take a while to leave it out of the next cards.
+    while (review.current.value) {
+      asked.push(shown());
+      review.next();
+    }
+    expect(asked).toEqual(['c', 'a', 'b', 'd']);
   });
 });

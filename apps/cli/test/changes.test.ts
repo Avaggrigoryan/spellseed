@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { correcting, deciding } from '../../web/src/screens/project/words/answers.ts';
 import { applyAnswers, decisionFor, type Answer } from '../src/project/change.ts';
 import { addMembers, teach } from '../src/project/endings.ts';
+import { readSheet, writeSheet, type SheetRow } from '../src/project/sheet.ts';
 import { asWord, sentenceAround } from '../src/project/words.ts';
 import { View } from '../src/project/view.ts';
 
@@ -17,6 +18,7 @@ const project = (decisions: Decision[] = [], tag = 'cy', text = ''): Project => 
 };
 /** The texts of people who write names without a capital. */
 const SMALL = 'aeth hi i bangor a bangor. Bangor yw hi.';
+const sheetRow = (word: string, given: string, note: string): SheetRow => ({ word, count: 1, why: '', sentence: '', answer: given, correction: '', note });
 const answer = (word: string, verdict: Answer['verdict'], fix?: string): Answer => ({ word, verdict, ...(fix === undefined ? {} : { fix }) });
 
 describe('applyAnswers', () => {
@@ -73,6 +75,48 @@ describe('applyAnswers', () => {
     expect([...p.decisions.values()]).toEqual(before);
   });
 
+  it('leaves a correction and a note alone when an answer says nothing about them', () => {
+    const before: Decision[] = [
+      { word: 'teh', verdict: 'no', fix: 'the', by: 'Mair', at: '2025-01-01', note: 'in the letters of 1950' },
+      { word: 'the', verdict: 'yes', by: 'Mair', at: '2025-01-01', note: 'Mair is sure' },
+    ];
+    const p = project(before);
+    p.report = {} as Project['report'];
+    expect(applyAnswers(p, [answer('teh', 'no'), answer('the', 'yes'), answer('teh', 'no', 'the')], { at: AT })).toMatchObject({ yes: 0, no: 0, unchanged: 4 });
+    expect([...p.decisions.values()]).toEqual(before);
+    expect(p.report).toBeDefined();
+    // Another note does not take the correction away.
+    applyAnswers(p, [{ word: 'teh', verdict: 'no', note: 'often' }], { at: AT });
+    expect(p.decisions.get('teh')).toEqual({ word: 'teh', verdict: 'no', fix: 'the', at: AT, note: 'often' });
+    // Somebody has emptied the cells for them.
+    applyAnswers(p, (['teh', 'the'] as const).map((word) => ({ word, verdict: word === 'the' ? 'yes' : 'no', fix: null, note: null })), { at: AT });
+    expect([...p.decisions.values()]).toEqual([{ word: 'teh', verdict: 'no', at: AT }, { word: 'the', verdict: 'yes', at: AT }]);
+  });
+
+  it('knows a note that a table could only have in one line', () => {
+    const before: Decision[] = [{ word: 'teh', verdict: 'no', by: 'Mair', note: ' in the letters\n\tof 1950 e\u0301te\u0301 ' }];
+    const p = project(before);
+    const [line] = readSheet(Buffer.from(writeSheet([sheetRow('teh', 'no', before[0]!.note!)], 'csv', true)), 'words.csv', p.language).answers;
+    expect(line!.note).toBe('in the letters of 1950 été');
+    expect(applyAnswers(p, [line!], { at: AT, by: 'Rhys' })).toMatchObject({ no: 0, unchanged: 1 });
+    expect([...p.decisions.values()]).toEqual(before);
+    expect(applyAnswers(p, [{ ...line!, note: 'in the letters of 1951' }], { at: AT })).toMatchObject({ no: 1, unchanged: 0 });
+  });
+
+  it('hears nothing new about the right word in a correction that is there already', () => {
+    for (const verdict of ['no', 'later'] as const) {
+      const before: Decision[] = [{ word: 'teh', verdict: 'no', fix: 'the' }, { word: 'the', verdict }];
+      const p = project(before);
+      expect(applyAnswers(p, [answer('teh', 'no', 'the')], { at: AT })).toMatchObject({ yes: 0, no: 0, unchanged: 2, changedTheirMind: [] });
+      expect([...p.decisions.values()]).toEqual(before);
+      // Nor when there is something new about the wrong one.
+      expect(applyAnswers(p, [{ ...answer('teh', 'no', 'the'), note: 'often' }], { at: AT })).toMatchObject({ yes: 0, no: 1, unchanged: 1, changedTheirMind: [] });
+      expect([...p.decisions.values()]).toEqual([before[1], { ...before[0], note: 'often', at: AT }]);
+      // A correction to another word is news about that one.
+      expect(applyAnswers(p, [answer('teh', 'no', 'tea')], { at: AT })).toMatchObject({ yes: 1, no: 1, unchanged: 0 });
+    }
+  });
+
   it('does not lose the mark that a word is never offered', () => {
     const p = project([{ word: 'llyfr', verdict: 'yes', noSuggest: true }]);
     expect(applyAnswers(p, [answer('llyfr', 'yes')], { at: AT }).unchanged).toBe(1);
@@ -107,6 +151,9 @@ describe('applyAnswers', () => {
     ['a correction', [], answer('teh', 'no', 'the')],
     ['a correction to a word that somebody accepted', [{ word: 'the', verdict: 'yes', by: 'Mair' }], answer('teh', 'no', 'the')],
     ['a correction to a word that somebody refused', [{ word: 'the', verdict: 'no' }], answer('teh', 'no', 'the')],
+    ['a correction to a word with a note', [{ word: 'the', verdict: 'yes', by: 'Mair', note: 'sure' }], answer('teh', 'no', 'the')],
+    ['a no to a word with capitals inside', [{ word: 'whatsApp', verdict: 'yes' }], answer('WhatsApp', 'no')],
+    ['a correction that capitals inside pass with', [{ word: 'IsiZulu', verdict: 'later' }], answer('IsiZulu', 'no', 'isiZulu')],
     ['a correction of capitals', [{ word: 'bangor', verdict: 'later' }], answer('bangor', 'no', 'Bangor')],
     ['a correction to a name that is in', [{ word: 'Bangor', verdict: 'yes', by: 'Mair' }], answer('bangor', 'no', 'Bangor')],
     ['a correction that keeps nothing out', [], answer('Aeth', 'no', 'aeth')],
@@ -118,7 +165,7 @@ describe('applyAnswers', () => {
     applyAnswers(ours, [given], { at: AT });
     const { word, verdict, fix } = given;
     const asked = { word, settling: settlingFor(word, buildLexicon(theirs), 'default') };
-    const changes = fix === undefined
+    const changes = !fix
       ? deciding(theirs, [asked], { verdict: verdict as Decision['verdict'], at: AT })
       : correcting(theirs, asked, fix, { at: AT });
     for (const [word, decision] of changes) decision === null ? theirs.decisions.delete(word) : theirs.decisions.set(word, decision);
@@ -141,6 +188,19 @@ describe('teach', () => {
   it('keeps forms that no rule makes', () => {
     const { irregular } = teach(project(), 'go', ['goes', 'went']);
     expect(irregular).toEqual(['went']);
+  });
+
+  it('takes back the no to words that are typed, and to no others', () => {
+    const p = project(['evler', 'Ev', 'Went', 'gölde', 'kol', 'kolda'].map((word) => ({ word, verdict: 'no' })));
+    const { pattern } = teach(p, 'ev', ['evler', 'evde', 'went']);
+    expect([...p.decisions.keys()]).toEqual(['gölde', 'kol', 'kolda']);
+    // What is said about a word is not said about all its forms.
+    addMembers(p, pattern, { chosen: ['kol'], bulk: ['göl'], refused: [] });
+    expect([...p.decisions.keys()]).toEqual(['gölde', 'kolda']);
+    // Nothing is typed but the word whose endings are meant.
+    p.decisions.set('evler', { word: 'evler', verdict: 'no' }).set('ev', { word: 'ev', verdict: 'no' });
+    teach(p, 'ev', []);
+    expect([...p.decisions.keys()]).toEqual(['gölde', 'kolda', 'evler', 'ev']);
   });
 
   it('moves a word that was accepted before out when it is refused', () => {

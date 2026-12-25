@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import type { Project } from '@spellseed/core';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, worker } from '../../../state/index.ts';
 import { Button, Dialog, FileDrop, Notice, Progress, toast, UserText } from '../../../ui/index.ts';
@@ -32,6 +32,7 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
   const answer = useSignal<ReadList | NeedsEncoding | null>(null);
   const problem = useSignal<{ problem: FileProblem['problem']; detail?: string } | null>(null);
   const { language } = project;
+  const fail = (error: unknown) => (problem.value = { problem: 'failed', detail: error instanceof Error ? error.message : String(error) });
 
   const read = async (next: ListFile, encoding?: string) => {
     file.value = next;
@@ -42,7 +43,7 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
       if ('problem' in result) problem.value = result;
       else answer.value = result;
     } catch (error) {
-      problem.value = { problem: 'failed', detail: error instanceof Error ? error.message : String(error) };
+      fail(error);
     }
   };
   const open = async (chosen: File) => {
@@ -56,15 +57,24 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
     if (given) void read(given);
   }, []);
 
-  const isAccepted = useRef(false);
+  /** For a list that takes the place of a text, the worker may have to count the words that came with the project anew. */
+  const isAccepting = useSignal(false);
+  const isClosed = useRef(false);
+  useLayoutEffect(() => () => void (isClosed.current = true), []);
   const accept = async ({ title, words }: ReadList) => {
     // On a slow computer somebody may press twice.
-    if (isAccepted.current) return;
-    isAccepted.current = true;
+    if (isAccepting.value) return;
+    isAccepting.value = true;
     const here = store.summary.value!.id;
     const { replaces } = file.value!;
-    const set = replaces === undefined ? null : await withoutText(replaces);
-    if (store.summary.value?.id !== here) return;
+    let set;
+    try {
+      set = replaces === undefined ? null : await withoutText(replaces);
+    } catch (error) {
+      isAccepting.value = false;
+      return fail(error);
+    }
+    if (isClosed.current || store.summary.value?.id !== here) return;
     const by = signature();
     store.edit(
       { decisions: words.map((word) => [word, { word, verdict: 'yes', ...by, note: title }]), ...(set && { set }) },
@@ -108,7 +118,7 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
       </div>
       <div class="dialog-actions">
         {list && list.words.length > 0 && (
-          <Button kind="primary" onClick={() => void accept(list)}>
+          <Button kind="primary" disabled={isAccepting.value} onClick={() => void accept(list)}>
             {t('texts.listAccept', { count: list.words.length })}
           </Button>
         )}

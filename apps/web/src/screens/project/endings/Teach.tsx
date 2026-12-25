@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { deriveOp, type Pattern, type Project } from '@spellseed/core';
-import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import type { Live } from '../../../state/live.ts';
@@ -23,14 +23,37 @@ interface Props {
   onCancel?: (() => void) | undefined;
 }
 
+/** What stands in the fields. */
+interface Draft {
+  base: string;
+  forms: string[];
+  name: string;
+  toAll: boolean;
+}
+
+/** What somebody had typed before they went to look at another place, by what they were teaching. */
+const unfinished = new Map<string, Draft>();
+export const forgetUnfinished = (): void => unfinished.clear();
+
 /** One word and its forms. What each form adds or takes off lights up while it is typed. */
 export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
   const { language } = project;
-  const first = pattern?.example ?? start ?? { base: '', forms: [] };
-  const base = useSignal(first.base);
-  const forms = useSignal([...first.forms, '']);
-  const name = useSignal(pattern && pattern.name !== pattern.example.base ? pattern.name : '');
-  const toAll = useSignal(false);
+  const about = pattern?.id ?? JSON.stringify(start ?? null);
+  const first = useMemo((): Draft => {
+    const { base, forms } = pattern?.example ?? start ?? { base: '', forms: [] };
+    return { base, forms: [...forms, ''], name: pattern && pattern.name !== base ? pattern.name : '', toAll: false };
+  }, []);
+  const begun = useMemo(() => unfinished.get(about) ?? first, []);
+  const base = useSignal(begun.base);
+  const forms = useSignal(begun.forms);
+  const name = useSignal(begun.name);
+  const toAll = useSignal(begun.toAll);
+  const isFinished = useRef(false);
+  useLayoutEffect(() => () => {
+    const draft: Draft = { base: base.value, forms: forms.value, name: name.value, toAll: toAll.value };
+    if (isFinished.current || JSON.stringify(draft) === JSON.stringify(first)) unfinished.delete(about);
+    else unfinished.set(about, draft);
+  }, []);
   const tried = useSignal(false);
   const list = useRef<HTMLOListElement>(null);
   const starters = useLive(
@@ -43,7 +66,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
   );
   // They stand above the fields for the forms, and would push them away while somebody writes there. With a new word nobody
   // is that far yet.
-  const isWaiting = first.base !== '' && !relatives.value.value && !relatives.error.value;
+  const isWaiting = begun.base !== '' && !relatives.value.value && !relatives.error.value;
 
   useLayoutEffect(() => {
     // The page begins with the focus on its heading. Whoever has gone on from there meanwhile is left alone.
@@ -82,8 +105,13 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     tried.value = true;
+    isFinished.current = isReady;
     if (isReady) onSave(lesson, toAll.value);
     else focusSoon(() => (event.target as HTMLElement).querySelector<HTMLElement>('[aria-invalid=true]'));
+  };
+  const cancel = () => {
+    isFinished.current = true;
+    onCancel!();
   };
 
   const formError = (index: number): string | undefined => {
@@ -92,7 +120,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
     return index === 0 && good.length === 0 ? t('endings.noForms') : undefined;
   };
 
-  if (isWaiting) return <Progress label={t('endings.looking')} />;
+  if (isWaiting) return <div class="teach"><div class="teach-base"><Progress label={t('endings.looking')} /></div></div>;
   return (
     <form class="teach" onSubmit={submit}>
       <div class="teach-base">
@@ -175,7 +203,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
       )}
       <div class="row">
         <Button kind="primary" large={!pattern} type="submit">{t(pattern ? 'endings.save' : 'endings.find')}</Button>
-        {onCancel && <Button kind="quiet" onClick={onCancel}>{t('common.cancel')}</Button>}
+        {onCancel && <Button kind="quiet" onClick={cancel}>{t('common.cancel')}</Button>}
       </div>
     </form>
   );

@@ -1,8 +1,8 @@
 import { useSignal } from '@preact/signals';
-import { passingSpellings, type Project } from '@spellseed/core';
+import { passesWith, type Project } from '@spellseed/core';
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatNumber, t, tx } from '../../../i18n/index.ts';
-import { errorText } from '../../../state/errors.ts';
+import { errorText, unexpectedText } from '../../../state/errors.ts';
 import { store, worker } from '../../../state/index.ts';
 import { AS_TYPED, announce, Button, Notice, Sheet, toast, UserText } from '../../../ui/index.ts';
 import { asWritten, deciding } from '../words/answers.ts';
@@ -109,13 +109,13 @@ export function TryText({ project }: { project: Project }) {
       typeAll(pieces.map(([text]) => text).join(''));
       passage.value = { at, source };
     } catch (error) {
-      toast(t('common.unexpected', { reason: errorText(error) }));
+      toast(unexpectedText(error));
     }
   };
 
   const add = (word: string) => {
     // "Tóbi" and "TÓBI" pass once "tóbi" is in the list.
-    marked.current!.expect((written) => passingSpellings(written, language.casing).includes(word));
+    marked.current!.expect((written) => passesWith(written, word, language.casing));
     close(box.current);
     store.edit({ decisions: deciding(project, [asWritten(project, word)], { verdict: 'yes', ...signature() }) }, { key: 'try.stepAdd', values: { word } });
   };

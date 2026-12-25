@@ -1,12 +1,12 @@
 import { useSignal } from '@preact/signals';
-import { tokenize, type Project } from '@spellseed/core';
+import { acceptedAs, decisionsOn, tokenize, type Project } from '@spellseed/core';
 import { useMemo } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { href } from '../../../router.ts';
 import { store } from '../../../state/index.ts';
 import { Button, Dialog, TextArea, toast, UserText } from '../../../ui/index.ts';
 import { offerUndo } from '../steps.ts';
-import { asWritten, decisionOn, isAccepted } from './answers.ts';
+import { asWritten } from './answers.ts';
 import { recordMany } from './record.ts';
 
 /** So many words are shown back, to see at a glance that they were read as they were meant. */
@@ -67,6 +67,6 @@ export function AddWords({ project, onClose }: { project: Project; onClose: () =
 /** The words of a text that somebody still has to accept, each once. "Rose" is known when "rose" is, but not the other way round. */
 export function sortOut(text: string, project: Project): { words: string[]; known: number; refused: number } {
   const found = [...new Set(Array.from(tokenize(text.normalize('NFC'), project.language), ({ word }) => word))];
-  const words = found.filter((word) => !isAccepted(project, word));
-  return { words, known: found.length - words.length, refused: words.filter((word) => decisionOn(project, word)?.verdict === 'no').length };
+  const words = found.filter((word) => !acceptedAs(word, project));
+  return { words, known: found.length - words.length, refused: words.filter((word) => decisionsOn(word, project)[0]?.verdict === 'no').length };
 }

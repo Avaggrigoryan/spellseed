@@ -1,7 +1,7 @@
 const PRESSABLE = 'button, a[href], summary, label, input, [role=option]';
 
 /**
- * Lets a press count for the button on which it began. Browsers ask what is under the pointer when it comes up again, and here that
+ * Lets a press count once, and for the button on which it began. Browsers ask what is under the pointer when it comes up again, and here that
  * can be something else: results arrive at any time and push down what stands below them, and some fields tidy up when they are left,
  * which is just what a press on a button makes them do. Then the click would be lost, or hit what has taken the place of the button.
  */
@@ -16,6 +16,11 @@ export function keepPresses(): void {
   }, options);
 
   document.addEventListener('pointercancel', () => (press = null), options);
+
+  // Enter goes on pressing a button for as long as it is held down, and by the second time the button may ask about another word.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && event.repeat && !(event.target instanceof HTMLTextAreaElement)) event.preventDefault();
+  }, options);
 
   document.addEventListener('click', (event) => {
     const began = press;

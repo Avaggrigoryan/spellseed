@@ -35,6 +35,12 @@ describe('the dictionary spelling', () => {
     ['the same behind an article', "L'Assemblea vota. L'Assemblea decideix. A l'Assemblea", "l'assemblea", "l'Assemblea", false],
     ['both capitalisations of a word together against another', 'IsiZulu. isiZulu. isiZUlu isiZUlu, IsiZulu', 'isizulu', 'isiZulu', false],
     ['a capital in front and inside when nothing else was seen', 'the McDonald, McDonald', 'mcdonald', 'McDonald', false],
+    ['capitals inside if they are in most places, whatever slip was made once', 'ngifunda isiZulu, isiZulu, isizulu', 'isizulu', 'isiZulu', false],
+    ['small letters if they are as many', 'ngifunda isiZulu, isizulu', 'isizulu', 'isizulu', false],
+    ['small letters if they are as many together with Title', 'IsiZulu, isiZulu, isizulu. Isizulu', 'isizulu', 'isizulu', false],
+    ['small letters in Dutch, which begins a sentence like that', 'IJs is koud. IJs smelt. Ik eet graag ijs', 'ijs', 'ijs', false],
+    ['the two capitals of Dutch when nothing else was seen', 'het IJsselmeer', 'ijsselmeer', 'IJsselmeer', false],
+    ['the two capitals of a Dutch name that somebody wrote in small letters once', 'naar IJsland. Naar IJsland en naar ijsland', 'ijsland', 'IJsland', false],
     ['one letter in the middle', 'so I said', 'i', 'I', false],
     ['with an apostrophe in front', 'the ʻOhana', "'ohana", "'Ohana", false],
   ])('%s', (_, text, key, word, caseGuess) => expect(spellingOf(text, key)).toEqual({ word, caseGuess }));
@@ -64,6 +70,18 @@ describe('the dictionary spelling', () => {
   test('palochka is no capital, although Unicode says so', () => {
     const lexicon = buildLexicon(projectOf(['КӀант а кӀант а'], { language: defaultLanguage('ce') }));
     expect(lexicon.entries[0]).toMatchObject({ word: 'кӀант', key: 'кӏант', lower: 1, title: 1, mixed: 0 });
+    // Also in a guess, because no text has the small one.
+    expect(spellingOf('КӀант а.', 'кӏант', 'ce')).toEqual({ word: 'кӀант', caseGuess: true });
+  });
+
+  test('neither is the apostrophe of Rapa Nui, nor a letter that stays small among capitals', () => {
+    const shapes = (text: string, tag: string) => {
+      const [{ lower, title, upper, mixed }] = buildLexicon(projectOf([text], { language: defaultLanguage(tag) })).entries as [WordEntry];
+      return { lower, title, upper, mixed };
+    };
+    expect(shapes('haꞌa Haꞌa HAꞌA HAꞋA', 'rap')).toEqual({ lower: 1, title: 1, upper: 2, mixed: 0 });
+    expect(shapes('Լևոն ԼևՈՆ', 'hy')).toEqual({ lower: 0, title: 1, upper: 1, mixed: 0 });
+    expect(shapes('straße Straße STRAßE STRAẞE', 'de')).toEqual({ lower: 1, title: 1, upper: 2, mixed: 0 });
   });
 });
 

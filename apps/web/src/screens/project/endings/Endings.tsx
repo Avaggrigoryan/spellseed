@@ -15,7 +15,7 @@ import { OpWord } from './OpWord.tsx';
 import { newPattern, reshape } from './patterns.ts';
 import { PatternView } from './PatternView.tsx';
 import { Suggested } from './Suggested.tsx';
-import { Teach } from './Teach.tsx';
+import { forgetUnfinished, Teach } from './Teach.tsx';
 import './endings.css';
 
 type View =
@@ -34,6 +34,7 @@ export function Endings({ project }: { project: Project }) {
     lastProject = id;
     view.value = { name: 'list' };
     forgetChecking();
+    forgetUnfinished();
   }
   const { patterns } = project;
   const facts = useLive(

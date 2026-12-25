@@ -24,7 +24,7 @@ export function PasteDialog({ language, text: start, onClose }: { language: Lang
     // Here and not in the worker, which may be busy: what somebody types meanwhile, or a second press, would need an answer, too.
     const source = newSource({ title: title.value.trim() || firstLine(text.value), text: text.value }, language);
     onClose();
-    void intake().add([{ source, damaged: 0, looksLikeList: false }]);
+    intake().paste(source);
   };
 
   return (

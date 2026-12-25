@@ -1,4 +1,4 @@
-import { useSignal } from '@preact/signals';
+import { batch, useSignal } from '@preact/signals';
 import { wordKey, type LanguageSettings } from '@spellseed/core';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatPercent, t, tx } from '../../i18n/index.ts';
@@ -12,8 +12,10 @@ import './page-sheet.css';
 /** Long enough to see the squiggle let go before the page is turned. */
 const TURN_AFTER = 1100;
 
-/** These lines are as long as they get. */
-const LONGEST = [{ pages: 1, underlined: 100, words: 140 }, { pages: 1, underlined: 0, words: 140 }];
+/** These lines are as long as they get, with the longest of the plurals in every language. */
+const LONGEST = [{ pages: 1, underlined: 103, words: 140 }, { pages: 1, underlined: 0, words: 140 }];
+/** Nobody says no to more words of one page. */
+const MANY_REFUSED = 99;
 
 /** False for what is folded away. Safari has checkVisibility only since 17.4. */
 const isShown = (element: HTMLElement): boolean => element.checkVisibility?.() ?? element.getClientRects().length > 0;
@@ -43,11 +45,15 @@ export function PageSheet() {
   const old = useSignal<Page | undefined>(undefined);
   const isOld = page.busy.value && current !== undefined && current === old.value;
 
+  /** The word that was asked about when somebody turned the page themselves. For that one it does not turn back. */
+  const left = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!wanted || isThere) return;
+    if (left.current !== wanted) left.current = null;
+    if (!wanted || isThere || left.current) return;
     const timer = setTimeout(() => {
       // Folded away, the page stays as it is: its count should only ever go down.
-      if (isShown(body.current!)) word.value = wanted;
+      if (!left.current && isShown(body.current!)) word.value = wanted;
     }, TURN_AFTER);
     return () => clearTimeout(timer);
   }, [wanted, isThere]);
@@ -61,8 +67,11 @@ export function PageSheet() {
   }, [wanted, isThere, current?.source, open.value]);
 
   const another = () => {
-    word.value = null;
-    at.value++;
+    left.current = wanted;
+    batch(() => {
+      word.value = null;
+      at.value = current!.at + 1;
+    });
     body.current!.scrollTo({ top: 0 });
   };
 
@@ -86,7 +95,10 @@ export function PageSheet() {
             <span key={twin} data-hidden><PageCount page={longest} error={null} /></span>
           ))}
         </p>
-        <p class="soft small page-sheet-refused" data-hidden={refused === 0 || undefined}>{t('page.refused', { count: refused || 1 })}</p>
+        <p class="soft small turns page-sheet-refused" data-hidden={refused === 0 || undefined}>
+          <span>{t('page.refused', { count: refused || 1 })}</span>
+          <span data-hidden>{t('page.refused', { count: MANY_REFUSED })}</span>
+        </p>
         <KnownShare />
       </div>
       <button

@@ -277,7 +277,7 @@ export interface PatternCandidate {
   word: string;
   /** Forms of this word that really occur in the text. */
   seen: string[];
-  /** One result per op, null when the op cannot apply to this word. */
+  /** One result per op, null when the op cannot apply to this word or somebody refused what it makes. */
   forms: (string | null)[];
   score: number;
 }

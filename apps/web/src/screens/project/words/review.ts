@@ -80,6 +80,7 @@ export class Review {
     const at = place >= 0 ? place : this.#at.value;
     batch(() => {
       this.#seen.value = [...seen.slice(0, at), card, ...seen.slice(place >= 0 ? at + 1 : at)];
+      this.#ahead.value = this.#ahead.value.filter(({ word }) => word !== card.word);
       this.#goTo(at);
     });
   }

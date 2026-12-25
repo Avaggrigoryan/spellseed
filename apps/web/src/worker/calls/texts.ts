@@ -1,7 +1,7 @@
 import { addSources, removeSource, wordKey, type Source } from '@spellseed/core';
 import type { CallTable } from '../context.ts';
 import { effectOf, type CleaningDraft } from '../effect.ts';
-import { entriesWith, isOpen, letterFacts } from '../letters.ts';
+import { letterFacts } from '../letters.ts';
 import { readList, readText } from '../reading.ts';
 import { linesOf, textFacts } from '../text-facts.ts';
 
@@ -28,9 +28,4 @@ export const textCalls = {
   letterFacts: ({ project, view }) => letterFacts(project, view),
   /** What would change in the texts under other settings. */
   cleaningEffect: ({ project, view }, draft: CleaningDraft) => effectOf(project, view, draft),
-  /** The words nobody has decided about that contain one of these characters. */
-  openWordsWith: ({ project, view }, { letters }: { letters: string[] }) =>
-    entriesWith(view.lexicon, letters)
-      .filter(({ id }) => isOpen(view.states[id]!))
-      .map(({ word }) => word),
 } satisfies CallTable;

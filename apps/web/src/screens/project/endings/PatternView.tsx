@@ -13,7 +13,7 @@ import { Facts } from './Facts.tsx';
 import { FormGrid } from './FormGrid.tsx';
 import { Members } from './Members.tsx';
 import { OpWord } from './OpWord.tsx';
-import { toMember, withMembers } from './patterns.ts';
+import { backIn, toMember, withMembers } from './patterns.ts';
 
 interface Props {
   project: Project;
@@ -73,7 +73,7 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
   const left = found ? Math.max(rows.length, found.candidates + found.asked.pattern.members.length - pattern.members.length) : 0;
   // Together with what it says about the next ones.
   const saved = (rows.length > 0 || isAbout) && checked.value?.members === pattern.members ? checked.value : null;
-  const markOf = (row: FormRow) => checking.markOf(row, pattern);
+  const markOf = (row: FormRow) => checking.markOf(row, pattern, project);
   const out = rows.filter((row) => markOf(row).out).length;
   const theirs = <UserText language={language} size="plain">{example.base}</UserText>;
 
@@ -86,7 +86,7 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
     // Together. Otherwise the worker is first asked about the new answers with the words from before.
     batch(() => {
       const step: ChangeLabel = { key: 'endings.stepCheck', values: { count: rows.length } };
-      changePattern(id, next, step);
+      changePattern(id, next, step, rows.flatMap((row) => backIn(row, markOf(row))));
       checked.value = { count: rows.length, step, members: next.members };
       checking.next(next);
     });
@@ -121,7 +121,7 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
               pattern={pattern}
               rows={rows}
               markOf={markOf}
-              onMark={(row, mark) => checking.mark(row, mark, pattern)}
+              onMark={(row, mark) => checking.mark(row, mark, pattern, project)}
               describedBy={help}
             />
             <div class="row">

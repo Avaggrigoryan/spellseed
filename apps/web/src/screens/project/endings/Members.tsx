@@ -4,10 +4,12 @@ import { useId } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import { Button, Dialog, LongList, Progress, UserText } from '../../../ui/index.ts';
+import type { FormRow } from '../../../worker/endings.ts';
 import { WordAndForms } from './BulkList.tsx';
 import { changePattern } from './change.ts';
+import { checkingOf } from './checking.ts';
 import { FormGrid } from './FormGrid.tsx';
-import { toMember, withMembers, withoutMember, type RowMark } from './patterns.ts';
+import { backIn, toMember, untouched, withMembers, withoutMember, type RowMark } from './patterns.ts';
 
 /** The words that have an answer already, for looking them up and changing one's mind. */
 export function Members({ project, pattern }: { project: Project; pattern: Pattern }) {
@@ -49,15 +51,22 @@ interface MemberProps {
 function MemberDialog({ project: { language }, pattern, member, onClose }: MemberProps) {
   const { word } = member;
   const help = useId();
-  const mark = useSignal<RowMark>({ out: member.verdict === 'no', off: new Set(member.except) });
+  const mark = useSignal<RowMark | null>(null);
+  /** Struck out before anybody touches it: what is wrong for this word, and what the word list keeps out. */
+  const markOf = (row: FormRow): RowMark =>
+    mark.value ?? { out: member.verdict === 'no', off: new Set([...member.except, ...untouched(row).off]) };
   const row = useLive(
     () => store.project.value && { id: pattern.id, word },
     (question) => worker.call('formRow', question),
   ).value.value;
   const theirs = (text: string) => <UserText language={language} size="plain">{text}</UserText>;
-  const save = (next: Pattern) => {
-    changePattern(pattern.id, next, { key: 'endings.stepMember', values: { word } });
+  const save = (next: Pattern, right?: string[]) => {
+    changePattern(pattern.id, next, { key: 'endings.stepMember', values: { word } }, right);
     onClose();
+  };
+  const forget = () => {
+    checkingOf(pattern.id).forget(member);
+    save(withoutMember(pattern, word));
   };
   return (
     <Dialog title={tx('endings.memberChange', { word: theirs(word) })} onClose={onClose}>
@@ -68,13 +77,15 @@ function MemberDialog({ project: { language }, pattern, member, onClose }: Membe
             language={language}
             pattern={pattern}
             rows={[row]}
-            markOf={() => mark.value}
+            markOf={markOf}
             onMark={(_, next) => (mark.value = next)}
             describedBy={help}
           />
           <div class="dialog-actions">
-            <Button kind="primary" onClick={() => save(withMembers(pattern, [toMember(member, mark.value)]))}>{t('endings.memberSave')}</Button>
-            <Button onClick={() => save(withoutMember(pattern, word))}>{t('endings.memberForget')}</Button>
+            <Button kind="primary" onClick={() => save(withMembers(pattern, [toMember(member, markOf(row))]), backIn(row, markOf(row)))}>
+              {t('endings.memberSave')}
+            </Button>
+            <Button onClick={forget}>{t('endings.memberForget')}</Button>
             <Button kind="quiet" onClick={onClose}>{t('common.cancel')}</Button>
           </div>
         </>

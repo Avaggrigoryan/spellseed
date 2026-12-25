@@ -4,7 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { compileDictionary } from '../../src/hunspell/index.ts';
 import { coverageOf, indexRecognition } from '../../src/measure/index.ts';
 import { wordStates } from '../../src/review/index.ts';
-import type { Lexicon, Project, Verdict } from '../../src/types.ts';
+import type { Decision, Lexicon, Project, Verdict } from '../../src/types.ts';
 import { lowerCase, titleCase, upperCase, type Casing } from '../../src/util.ts';
 import { decide, lexicon, project } from '../review/helpers.ts';
 import { endings } from './helpers.ts';
@@ -74,6 +74,8 @@ describe('coverageOf', () => {
   test.each<[Casing, string[], string[]]>([
     ['default', ['ev', 'Ev', 'EV', 'evler', 'Evler', 'van', 'Van', 'vanlar', 'Vanlar', 'göl', 'ev-göl', 'Van-göl', 'evler-van', 'EV-GÖL', "van'da"], ['ev', 'Van', 'göl']],
     ['turkic', ['izmir', 'İzmir', 'İZMİR', "İzmir'da", 'ışık', 'Işık', 'IŞIK', 'ışıklar', 'IŞIKLAR', 'ışık-izmir', 'Işık-izmir', 'IŞIK-İZMİR'], ['İzmir', 'ışık']],
+    // Words that a newspaper has in its headlines.
+    ['default', ['mcdonald', 'McDonald', 'MCDONALD', 'GÖL', 'göl', 'MCDONALD-GÖL', 'McDonald-göl', 'mcdonald-göl'], ['göl']],
     ['none', ['सफल', 'सफलler', 'घर', 'घर-सफल', 'घरlar-सफल', "घर'da"], ['सफल', 'घर']],
   ])('says the same as the finished dictionary (%s)', async (casing, words, bases) => {
     const spelling = fc.constantFrom(...words);
@@ -99,12 +101,46 @@ describe('coverageOf', () => {
           const { check } = createChecker(aff, dic);
           const marks = cover(p, text).known;
           for (const e of text.entries) {
-            if (states[e.id] === 'no') continue;
             // Judged by the way most of its occurrences are written, which is what the project counts.
             const half = e.count / 2;
             const usual = e.lower > half ? e.key : e.title > half ? titleCase(e.key, casing) : e.upper > half ? upperCase(e.key, casing) : null;
             if (usual) expect([usual, marks[e.id] === 1]).toEqual([usual, check(usual)]);
+            if (usual && states[e.id] === 'no') expect([usual, check(usual)]).toEqual([usual, false]);
           }
+        },
+      ),
+      { numRuns: 500 },
+    );
+  });
+
+  test('a name counts where the texts have it, whatever becomes of its small letters', () => {
+    const text = lexicon(['in lagos in lagos in lagos in Lagos']);
+    const running = (...decisions: Decision[]) => cover(project({ decisions, review: { autoAccept: false } }), text).running;
+    const [inside, name, refused] = [...decide('yes', 'in', 'Lagos'), ...decide('no', 'lagos')] as [Decision, Decision, Decision];
+    expect(running(inside)).toBe(4 / 8);
+    expect(running(inside, name)).toBe(5 / 8);
+    // What was refused is left out, and only that.
+    expect(running(inside, refused)).toBe(4 / 4);
+    expect(running(name, refused)).toBe(1 / 5);
+  });
+
+  test('a word in all kinds of capitals counts as often as the finished dictionary lets it pass', async () => {
+    const spelling = fc.constantFrom('lagos', 'Lagos', 'LAGOS', 'laGos');
+    const verdict = fc.constantFrom<Verdict>('yes', 'no', 'later');
+    await fc.assert(
+      fc.property(
+        fc.array(spelling, { minLength: 1, maxLength: 12 }),
+        fc.uniqueArray(fc.record({ word: spelling, verdict }), { maxLength: 4, selector: ({ word }) => word }),
+        (said, decisions) => {
+          const text = lexicon([said]);
+          const p = project({ decisions, review: { autoAccept: false } });
+          const states = wordStates(p, text, []);
+          const { aff, dic } = compileDictionary(p, text, states);
+          const passing = said.filter(createChecker(aff, dic).check).length;
+          const { running, known: [isKnown] } = cover(p, text);
+          // A yes to the way at least half of the places have it settles the word, and the others are taken for slips.
+          if (isKnown) expect([states, passing >= said.length / 2]).toEqual([['yes'], true]);
+          else expect(running).toBe(states[0] === 'no' ? Math.sign(passing) : passing / said.length);
         },
       ),
       { numRuns: 500 },

@@ -1,8 +1,8 @@
 import { useSignal } from '@preact/signals';
-import { lowerCase, titleCase, type LanguageSettings } from '@spellseed/core';
+import { capitalized, type LanguageSettings } from '@spellseed/core';
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
-import { errorText } from '../../../state/errors.ts';
+import { unexpectedText } from '../../../state/errors.ts';
 import { worker } from '../../../state/index.ts';
 import { CrossButton, UserText } from '../../../ui/index.ts';
 import type { LookedUp } from '../../../worker/calls/try.ts';
@@ -31,7 +31,7 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
     const abort = new AbortController();
     worker.call('lookUp', { word, sentenceStart }, { signal: abort.signal }).then(
       (answer) => (found.value = answer),
-      (error: unknown) => !abort.signal.aborted && (failure.value = errorText(error)),
+      (error: unknown) => !abort.signal.aborted && (failure.value = unexpectedText(error)),
     );
     return () => abort.abort();
   }, []);
@@ -69,8 +69,8 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
   });
 
   const { similar = [], spellings = [], refused } = found.value ?? {};
-  const small = spellings.find((spelling) => spelling === lowerCase(spelling, language.casing));
-  const title = spellings.find((spelling) => spelling === titleCase(spelling, language.casing));
+  const small = spellings.find((spelling) => spelling !== capitalized(spelling, language.casing));
+  const title = small && capitalized(small, language.casing);
   return (
     <div
       class="try-popover"
@@ -94,7 +94,7 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
       </div>
       <div id={`${id}-about`}>
         {failure.value ? (
-          <p>{t('common.unexpected', { reason: failure.value })}</p>
+          <p>{failure.value}</p>
         ) : (
           <p>{t(refused ? 'try.refusedBefore' : found.value && spellings.length === 0 ? 'try.tooLong' : 'try.notListed')}</p>
         )}
@@ -132,7 +132,7 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
               </span>
             </button>
           ))}
-          {small && title && small !== title && <p class="soft small">{t('try.capitals', { title, small })}</p>}
+          {small && title && spellings.includes(title) && <p class="soft small">{t('try.capitals', { title, small })}</p>}
         </div>
       )}
     </div>

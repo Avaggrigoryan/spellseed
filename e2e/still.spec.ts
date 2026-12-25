@@ -173,6 +173,12 @@ const regular = (count: number) =>
   projectWith([...'bdfgklmrst'].flatMap((first) => [...'aeiou'].map((second) => `${first}${second}lu`)).slice(0, count)
     .flatMap((word) => [word, `${word}no`, `${word}ka`, `${word}shi`]).join(' '));
 
+/** Writes a text that is still to be added. */
+async function writeText(page: Page, text: string): Promise<void> {
+  await page.getByRole('button', { name: 'Paste text' }).click();
+  await page.getByRole('dialog').getByLabel('The text').fill(text);
+}
+
 /** Teaches a word, and accepts so many times what is on the screen. */
 async function teach(page: Page, base: string, forms: string[], times = 0): Promise<void> {
   await page.getByRole('textbox', { name: 'One word' }).fill(base);
@@ -246,6 +252,15 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expectStill(page, 'switched off', () => pressAndSee(page.getByRole('checkbox', { name: 'Use it in the dictionary' })));
     });
 
+    test('a lesson that somebody has begun', async ({ page }) => {
+      await openProject(page, regular(12), 'endings');
+      await page.getByRole('textbox', { name: 'One word' }).fill('balu');
+      await page.getByRole('textbox', { name: 'Form 1' }).fill('baluno');
+      await goToPlace(page, 'words');
+      await expectStill(page, 'back at it', () => goToPlace(page, 'endings'), '.teach-forms');
+      await expect(page.getByRole('textbox', { name: 'Form 1' })).toHaveValue('baluno');
+    });
+
     test('an ending that the texts suggest', async ({ page }) => {
       await openExample(page);
       await goToPlace(page, 'endings');
@@ -281,12 +296,20 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await openExample(page);
       await page.getByRole('button', { name: 'All words' }).click();
       await page.getByLabel('Show').selectOption('open');
+      await expect(page.locator('.word-row-standing:not([data-standing=open])')).toHaveCount(0);
       await page.getByRole('checkbox', { name: /^Select “/ }).first().check();
       const words = page.locator('.word-row-word');
       const before = await words.allTextContents();
       await expectStill(page, 'one accepted', () => page.getByRole('button', { name: 'Accept 1 word' }).click());
       // Also the one that has its answer now is still in its row, or the others would have moved up.
       expect(await words.allTextContents()).toEqual(before);
+
+      const search = page.getByLabel('Search');
+      await expectStill(page, 'a search that finds nothing', () => search.fill('xqx'));
+      await expect(words).toHaveCount(0);
+      await expectStill(page, 'and is taken away', () => search.fill(''), '.word-row-word');
+      await page.getByRole('button', { name: /^Select all/ }).click();
+      await expectStill(page, 'all of them kept out', () => page.getByRole('button', { name: /^Keep out \d+ words$/ }).click(), '[data-standing=no]');
     });
 
     test('words that come back after the last one', async ({ page }) => {
@@ -340,14 +363,20 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expect(belongs).toHaveCount(2);
       await expectStill(page, 'one belongs to the language', () => belongs.first().click());
       await page.getByRole('button', { name: 'Keep these words out' }).first().click();
-      await expectStill(page, 'words are kept out', async () => {
-        await page.getByRole('button', { name: /^Keep \d+ words? out$/ }).click();
-        // It has to ask which ones.
-        await page.evaluate(() => answers.letOneIn());
-      });
+      await expectStill(page, 'words are kept out', () => page.getByRole('button', { name: /^Keep \d+ words? out$/ }).click());
       await page.getByRole('combobox', { name: 'Write it in the dictionary as' }).selectOption('ʼ');
       await expect(page.locator('.letter-setting .effect-examples')).toBeVisible();
       await expectStill(page, 'something else, with a preview open', () => pressAndSee(page.getByRole('checkbox', { name: 'Accept them when all their parts are known' })));
+    });
+
+    test('letters that get an answer while a preview is open', async ({ page }) => {
+      await openProject(page, projectWith("Ilé wa dára. Об'єкт náà tóbi."), 'letters');
+      await page.getByRole('combobox', { name: 'Write it in the dictionary as' }).selectOption('ʼ');
+      await expect(page.locator('.letter-setting .effect-examples')).toBeVisible();
+      await page.getByRole('button', { name: 'Keep these words out' }).click();
+      await expectStill(page, 'words are kept out', () => page.getByRole('button', { name: 'Keep 1 word out' }).click());
+      // The preview takes a line more to say this.
+      await expect(page.getByText('1 answer you have given moves to the new spelling')).toBeVisible();
     });
 
     test('a text, while it is checked', async ({ page }) => {
@@ -381,10 +410,26 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
     test('a project without text, and its first one', async ({ page }) => {
       await makeProject(page, 'yor', 'Yorùbá');
       await expectStillAfterLoading(page, 'texts');
-      await page.getByRole('button', { name: 'Paste text' }).click();
-      await page.getByRole('dialog').getByLabel('The text').fill('Ilé wa dára. Ọjà náà tóbi.');
-      await expectStill(page, 'the first text', () => page.getByRole('button', { name: 'Add this text' }).click(), '.text-row');
-      await expectStill(page, 'taken out again', () => page.getByRole('button', { name: /^Remove/ }).click());
+      // The lines above the texts break elsewhere on a phone that is a little wider.
+      for (const across of width < 412 ? [width, 412] : [width]) {
+        await page.setViewportSize({ width: across, height });
+        await writeText(page, 'Ilé wa dára. Ọjà náà tóbi.');
+        await expectStill(page, `the first text at ${across}`, () => page.getByRole('button', { name: 'Add this text' }).click(), '.text-row');
+        await expectStill(page, 'taken out again', () => page.getByRole('button', { name: /^Remove/ }).click());
+      }
+    });
+
+    test('more texts, and fewer', async ({ page }) => {
+      const add = () => page.getByRole('button', { name: 'Add this text' }).click();
+      const remove = () => page.getByRole('button', { name: /^Remove/ }).last().click();
+      await openProject(page, projectWith('Ilé wa dára. Ọjà náà tóbi. Ọmọ náà ń ṣeré. '.repeat(450)), 'texts');
+      await writeText(page, 'Gbogbo ènìyàn ni a bí ní òmìnira. '.repeat(40));
+      await expectStill(page, 'a second one', add, '.text-row + .text-row');
+      // With this one there is enough to measure with, and something else is said.
+      await writeText(page, 'Iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba. '.repeat(50));
+      await expectStill(page, 'a third one', add, '.text-row + .text-row + .text-row');
+      await expectStill(page, 'without the third one', remove);
+      await expectStill(page, 'without the second one', remove);
     });
 
     test('a good dictionary, and one with something to remark', async ({ page }) => {
@@ -413,6 +458,17 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
     });
   });
 }
+
+test('what comes late moves nothing on a tablet that is held upright', async ({ page }) => {
+  test.slow();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await watch(page);
+  await page.goto('./');
+  await expectStill(page, 'the example, opened', () => page.getByRole('button', { name: EXAMPLE }).click(), '.ask-word');
+  await expectStill(page, 'the page, unfolded', () => page.getByRole('button', { name: 'Show the page' }).click(), '[data-here]');
+  await expectStill(page, 'refused', () => page.locator('.ask-answers').getByRole('button', { name: 'No' }).click());
+  await expectStillAfterLoading(page, 'words');
+});
 
 test.describe('what comes late takes nothing away that somebody types:', () => {
   test.beforeEach(({ page }) => watch(page));

@@ -13,11 +13,18 @@ describe('review sheets', () => {
     const table = writeSheet([row({ sentence: 'Mae "llyfr", yma.' }), row({ word: 'ysgol' })], 'csv', true);
     expect(table).toBe('\ufeffword,count,why,sentence,answer,correction,note\r\nllyfr,2,,"Mae ""llyfr"", yma.",,,\r\nysgol,2,,,,,\r\n');
     expect(read(table)).toEqual({ answers: [], empty: 2, problems: [] });
-    expect(read(table.replace('ysgol,2,,,,,', 'ysgol,2,,,yes,,from class 3')).answers).toEqual([{ word: 'ysgol', verdict: 'yes', note: 'from class 3' }]);
+    expect(read(table.replace('ysgol,2,,,,,', 'ysgol,2,,,yes,,from class 3')).answers).toEqual([{ word: 'ysgol', verdict: 'yes', fix: null, note: 'from class 3' }]);
+  });
+
+  it('say that a correction or a note is to go only when there is a column for it', () => {
+    expect(read('word,answer\nllyfr,no\n').answers).toStrictEqual([{ word: 'llyfr', verdict: 'no' }]);
+    expect(read('word,answer,note\nllyfr,no,\n').answers).toStrictEqual([{ word: 'llyfr', verdict: 'no', note: null }]);
+    // Some programs leave out empty cells at the end of a row.
+    expect(read('word,answer,correction,note\nllyfr,no\n').answers).toStrictEqual([{ word: 'llyfr', verdict: 'no', fix: null, note: null }]);
   });
 
   it('understands what spreadsheets make of it', () => {
-    const wanted = [{ word: 'llyfr', verdict: 'yes' }, { word: 'ysgol', verdict: 'no', fix: 'ysgolion' }];
+    const wanted = [{ word: 'llyfr', verdict: 'yes', fix: null }, { word: 'ysgol', verdict: 'no', fix: 'ysgolion' }];
     const rows = [['word', 'answer', 'correction'], ['llyfr', 'yes', ''], ['ysgol', 'no', 'ysgolion']];
     const table = (between: string, end: string): string => rows.map((cells) => cells.join(between) + end).join('');
     for (const between of [',', ';', '\t']) for (const end of ['\n', '\r\n', '\r']) expect(read(table(between, end)).answers).toEqual(wanted);
@@ -25,7 +32,7 @@ describe('review sheets', () => {
     const utf16 = Buffer.from(`\ufeff${table('\t', '\r\n')}`, 'utf16le');
     expect(read(utf16).answers).toEqual(wanted);
     expect(read(utf16.swap16()).answers).toEqual(wanted);
-    expect(read('Answer,WORD\nYES,llyfr\n').answers).toEqual([wanted[0]]);
+    expect(read('Answer,WORD\nYES,llyfr\n').answers).toEqual([{ word: 'llyfr', verdict: 'yes' }]);
   });
 
   it('knows several ways to answer', () => {
@@ -36,7 +43,7 @@ describe('review sheets', () => {
 
   it('names lines it cannot use, and uses the others', () => {
     const { answers, problems } = read('word,answer,correction,note\n"a\nb",yes,,\nllyfr,perhaps,,\n,yes,,\nllyfr,yes,llyfrau,\nllyfr,no,llyfr,\nllyfr,no,two words,\nysgol,yes,,\n');
-    expect(answers).toEqual([{ word: 'ysgol', verdict: 'yes' }]);
+    expect(answers).toEqual([{ word: 'ysgol', verdict: 'yes', fix: null, note: null }]);
     expect(problems.map(({ line }) => line)).toEqual([2, 4, 5, 6, 7, 8]);
     expect(problems.map(({ text }) => text).join('\n')).toMatch(/not one word[^]*"perhaps"[^]*no word[^]*goes with no[^]*the word itself[^]*two words/);
   });
@@ -61,7 +68,7 @@ describe('review sheets', () => {
       const cell = table.split(/\r?\n/)[1]!.split(format === 'csv' ? ',' : '\t').slice(6).join(',').replace(/^"/, '');
       expect(cell).not.toMatch(/^[=+@-]/);
       const cleaned = note.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ').trim();
-      expect(read(table).answers).toEqual([{ word: 'llyfr', verdict: 'yes', ...(cleaned === '' ? {} : { note: cleaned }) }]);
+      expect(read(table).answers).toEqual([{ word: 'llyfr', verdict: 'yes', fix: null, note: cleaned || null }]);
     }));
   });
 });

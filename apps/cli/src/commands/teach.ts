@@ -99,7 +99,7 @@ export const teachCommand: Command = {
 
     const view = before.after(project);
     const { casing } = project.language;
-    const all = findCandidates(taught.pattern, view.lexicon, { casing, states: view.states });
+    const all = findCandidates(taught.pattern, view.lexicon, { casing, states: view.states, decisions: project.decisions });
     const named = (option: string): string[] => [...new Set(args.texts(option).flatMap((words) => words.split(',')).filter(Boolean).map((word) => needWord(word, project)))];
     const [chosen, excluded] = [named('also'), named('except')];
     for (const word of chosen) checkChoice(word, taught, excluded, project);
@@ -113,7 +113,7 @@ export const teachCommand: Command = {
     saveProject(open, around, after.lexicon);
     // Words named one by one teach the program which others take these endings.
     const isChanged = isAnswered.size + accepted.length > 0;
-    const now = isChanged ? findCandidates(pattern, after.lexicon, { casing, states: after.states }) : left;
+    const now = isChanged ? findCandidates(pattern, after.lexicon, { casing, states: after.states, decisions: project.decisions }) : left;
     const next = isChanged ? now.filter(({ score }) => score >= BULK_SCORE) : [];
     const unsure = now.filter(({ score }) => score < BULK_SCORE);
     return report({ ...taught, pattern }, { similar, accepted, chosen, next, unsure }, after, knownBefore, open.name);

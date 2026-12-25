@@ -1,9 +1,12 @@
+import { createChecker } from '@spellseed/checker';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { compileDictionary } from '../../src/hunspell/index.ts';
 import { createProject } from '../../src/project/create.ts';
 import { ProjectError, type ProjectErrorCode } from '../../src/project/errors.ts';
 import { isProjectPath, packProject, projectFromFiles, projectToFiles, unpackProject } from '../../src/project/files.ts';
 import { readZip, writeZip } from '../../src/project/zip.ts';
+import { suspicion, wordStates } from '../../src/review/index.ts';
 import { buildLexicon } from '../../src/text/lexicon.ts';
 import type { Decision, LanguageSettings, Pattern, Project } from '../../src/types.ts';
 import { compareWords } from '../../src/util.ts';
@@ -105,6 +108,22 @@ describe('projectToFiles', () => {
     const files = projectToFiles(project, { texts: false, lexicon: buildLexicon(project) });
     expect([...files.keys()].filter((path) => path.startsWith('texts/'))).toEqual([]);
     expect(files.get('counts.tsv')).toBe('word\tcount\nacaba\t1\nev\t1\nevler\t1\ngöl\t1\nışık\t1\n');
+  });
+
+  it('shares a word in the capitals that somebody said yes to, for the counts say nothing else about them', () => {
+    const project = decide(createProject(turkish), { word: 'Lagos', verdict: 'yes' }, { word: 'ev', verdict: 'no' });
+    project.sources = [source('gizli', 'Lagos büyük. Lagos güzel. Lagos uzak. Ev ev.', { shareText: false })];
+    const files = projectToFiles(project);
+    expect(files.get('counts.tsv')).toBe('word\tcount\nLagos\t3\nbüyük\t1\nev\t2\ngüzel\t1\nuzak\t1\n');
+    const opened = projectFromFiles(files);
+    const passing = (from: Project) => {
+      const lexicon = buildLexicon(from);
+      const { aff, dic } = compileDictionary(from, lexicon, wordStates(from, lexicon, suspicion(lexicon, from.language)));
+      const checker = createChecker(aff, dic);
+      return ['Lagos', 'lagos', 'LAGOS', 'ev'].filter((word) => checker.check(word));
+    };
+    expect(passing(project)).toEqual(['Lagos', 'LAGOS']);
+    expect(passing(opened)).toEqual(passing(project));
   });
 
   it('writes no counts when every text is there', () => {

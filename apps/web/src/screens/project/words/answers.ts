@@ -1,5 +1,5 @@
 import {
-  decisionAbout, decisionSpellings, outdatedBy, passingSpellings, tokenize, type Decision, type LanguageSettings, type Project,
+  decisionAbout, decisionsOn, outdatedBy, passesWith, passingSpellings, speaksFor, tokenize, type Decision, type LanguageSettings, type Project,
 } from '@spellseed/core';
 import type { ProjectChange } from '../../../state/change.ts';
 import type { WordCard } from '../../../worker/word-cards.ts';
@@ -19,24 +19,11 @@ export type Answered = Asked & { as?: string | undefined };
 export const answerOn = (project: Project, { word, settling }: Asked): Decision | undefined => decisionAbout(word, settling, project);
 
 /** The same word in other capitals when only that is right: "Lagos" for the "lagos" of people who write without them. */
-export const rightCapitals = ({ decisions, language }: Project, { word, settling }: Asked): string | undefined =>
-  decisionSpellings(word, language.casing).find((spelling) => decisions.get(spelling)?.verdict === 'yes' && !settling.includes(spelling));
-
-/** What the project says about the word, whichever capitals it was decided with. */
-export function decisionOn(project: Project, word: string): Decision | undefined {
-  const { decisions, language } = project;
-  return decisionSpellings(word, language.casing).map((spelling) => decisions.get(spelling)).find(Boolean);
-}
+export const rightCapitals = (project: Project, { word, settling }: Asked): string | undefined =>
+  decisionsOn(word, project).find((each) => each.verdict === 'yes' && !speaksFor(word, settling, each.word, project.language.casing))?.word;
 
 /** A word just as somebody wrote it. */
 export const asWritten = ({ language }: Project, word: string): Asked => ({ word, settling: passingSpellings(word, language.casing) });
-
-/** Whether somebody has said yes to a word, or to one it passes with. */
-export const isAccepted = ({ decisions, language }: Project, word: string): boolean =>
-  passingSpellings(word, language.casing).some((spelling) => decisions.get(spelling)?.verdict === 'yes');
-
-/** Whether a word passes as soon as the other one is in the dictionary, and cannot be kept out: "Rose" does with "rose". */
-export const passesWith = (word: string, other: string, { casing }: LanguageSettings): boolean => passingSpellings(word, casing).includes(other);
 
 /**
  * One answer about words, with nothing left of what was decided about them before: "Teh" would otherwise go on speaking
@@ -58,14 +45,15 @@ export function forgetting(project: Project, words: readonly Asked[]): Changes {
 /** The word stays out, the right one goes in. */
 export function correcting(project: Project, asked: Asked, fix: string, signature: Signature): Changes {
   const { word, settling } = asked;
-  const { decisions, language } = project;
-  if (passesWith(word, fix, language)) return deciding(project, [{ ...asked, as: fix }], { verdict: 'yes', ...signature });
+  const { casing } = project.language;
+  // "Rose" passes wherever "rose" does, and cannot be kept out.
+  if (passesWith(word, fix, casing)) return deciding(project, [{ ...asked, as: fix }], { verdict: 'yes', ...signature });
   const refused: Decision = { word, verdict: 'no', fix, ...signature };
   const right: Decision = { word: fix, verdict: 'yes', ...signature };
   const outdated = [...outdatedBy(refused, settling, project), ...outdatedBy(right, [], project)];
   // Somebody may have said yes to the right word before. Their name stays on it.
-  const isIn = passingSpellings(fix, language.casing).find((spelling) => spelling !== word && decisions.get(spelling)?.verdict === 'yes');
-  return isIn === undefined ? change(outdated, [refused, right]) : change(outdated.filter((spelling) => spelling !== isIn), [refused]);
+  const isIn = decisionsOn(fix, project).find((each) => each.verdict === 'yes' && each.word !== word && passesWith(fix, each.word, casing));
+  return isIn === undefined ? change(outdated, [refused, right]) : change(outdated.filter((spelling) => spelling !== isIn.word), [refused]);
 }
 
 /** First what goes, because a new decision may have the same spelling. */

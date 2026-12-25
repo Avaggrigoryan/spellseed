@@ -1,6 +1,6 @@
-import type { Project, Verdict } from '@spellseed/core';
+import { acceptedAs, type Project, type Verdict } from '@spellseed/core';
 import { store, type ChangeLabel } from '../../../state/index.ts';
-import { answerOn, correcting, deciding, forgetting, isAccepted, type Asked } from './answers.ts';
+import { answerOn, correcting, deciding, forgetting, type Asked } from './answers.ts';
 import { signature } from './reviewer.ts';
 
 export type Answer =
@@ -31,7 +31,7 @@ export function record(answer: Answer, asked: Asked): boolean {
 
 function isSaid(project: Project, answer: Answer, asked: Asked): boolean {
   const before = answerOn(project, asked);
-  if (answer.verdict === 'fix') return before?.fix === answer.fix && isAccepted(project, answer.fix);
+  if (answer.verdict === 'fix') return before?.fix === answer.fix && acceptedAs(answer.fix, project) !== undefined;
   if (before?.verdict !== answer.verdict || before.fix) return false;
   // Only a yes is about one spelling.
   return answer.verdict !== 'yes' || before.word === (answer.as ?? answer.word);

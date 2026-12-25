@@ -83,11 +83,13 @@ test('what was asked for one project does not get into another one that is opene
   await page.getByRole('dialog').getByLabel('The text').fill('Ilé wa dára.');
   await whileBusy(page, () => page.getByRole('dialog').getByRole('button', { name: 'Add this text' }).click(), goElsewhere);
   await expectUntouched('a text');
+  // It is where it was pasted. Whoever leaves does not lose it.
+  await expect(page.locator('.text-row')).toHaveCount(3);
 
   await goToPlace(page, 'words');
   await page.getByRole('button', { name: 'All words' }).click();
-  await page.getByRole('button', { name: 'Select all 13' }).click();
-  await whileBusy(page, () => page.getByRole('button', { name: 'Accept 13 words' }).click(), goElsewhere);
+  await page.getByRole('button', { name: 'Select all 16' }).click();
+  await whileBusy(page, () => page.getByRole('button', { name: 'Accept 16 words' }).click(), goElsewhere);
   await expectUntouched('words from the list');
 });
 

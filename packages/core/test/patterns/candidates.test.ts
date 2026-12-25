@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { BULK_SCORE, bulkAdvice, findCandidates, prepareIndex, rowsToCheck } from '../../src/patterns/index.ts';
-import type { PatternCandidate, WordState } from '../../src/types.ts';
+import type { Decision, PatternCandidate, WordState } from '../../src/types.ts';
 import { seededRandom } from '../../src/util.ts';
 import { lexiconOf, no, prefix, teach, yes } from './helpers.ts';
 
@@ -82,6 +82,14 @@ describe('findCandidates', () => {
     const found = findCandidates(pattern, lexicon, { states });
     for (const gone of ['ev', 'göl', 'köy', 'gün']) expect(words(found)).not.toContain(gone);
     expect(found.find((c) => c.word === 'el')!.seen).toEqual(['eller', 'elden']);
+  });
+
+  test('shows no forms that somebody refused, also those that are in no text', () => {
+    const pattern = teach('ev', ['evler', 'evde', 'evden']);
+    const refused: Decision[] = [{ word: 'elde', verdict: 'no' }, { word: 'Günden', verdict: 'no' }];
+    const found = findCandidates(pattern, lexicon, { decisions: new Map(refused.map((decision) => [decision.word, decision])) });
+    const formsOf = (word: string) => found.find((c) => c.word === word)!.forms;
+    expect([formsOf('el'), formsOf('gün')]).toEqual([['eller', null, 'elden'], ['günler', 'günde', null]]);
   });
 
   test('a form of a better candidate ranks lower as a word of its own', () => {

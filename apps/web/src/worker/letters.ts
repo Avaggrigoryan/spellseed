@@ -13,13 +13,14 @@ export interface ForeignScript {
   words: number;
   count: number;
   examples: string[];
-  /** How many of the words nobody has decided about. */
-  open: number;
+  /** Those of the words that nobody has decided about, the most frequent first. */
+  open: string[];
 }
 
 /** A character that needs an answer. */
 export interface OddLetter extends CharacterInfo {
-  open: number;
+  /** Nothing for a digit: it ends a word, so there is no word with it to decide about. */
+  open: string[];
 }
 
 /** Something found in the texts, with words that show it. */
@@ -72,12 +73,10 @@ const EXAMPLES = 3;
 /** Accents, vowel points and reading marks that can stand on many letters. Vowel signs of Indian scripts are not among them. */
 const MARKS = /[\u0300-\u036f\u0483-\u0487\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06dc\u06df-\u06e4\u06e7\u06e8\u06ea-\u06ed\u08d3-\u08e1\u08e3-\u08ff]/u;
 
-type LastingFacts = Omit<LetterFacts, 'odd' | 'foreign' | 'hyphen'> & {
-  odd: CharacterInfo[];
-  foreign: ForeignScript[];
-  /** Ids of the words with each of the characters that need an answer. */
-  wordsWith: Map<string, number[]>;
-};
+/** With the ids of all its words instead of those that are open. */
+type Lasting<T> = Omit<T, 'open'> & { ids: number[] };
+
+type LastingFacts = Omit<LetterFacts, 'odd' | 'foreign' | 'hyphen'> & { odd: Lasting<OddLetter>[]; foreign: Lasting<ForeignScript>[] };
 
 let last: { lexicon: Lexicon; language: Project['language']; facts: LastingFacts } | undefined;
 
@@ -86,19 +85,20 @@ export function letterFacts(project: Project, view: View): LetterFacts {
   const { language } = project;
   // Answers about words change only what is still open. The rest takes seconds in a large project.
   if (last?.lexicon !== lexicon || last.language !== language) last = { lexicon, language, facts: lastingFacts(project, lexicon) };
-  const { wordsWith, odd, foreign, ...rest } = last.facts;
-  const openWith = (letters: readonly string[]) =>
-    [...new Set(letters.flatMap((letter) => wordsWith.get(letter) ?? []))].filter((id) => isOpen(states[id]!)).length;
+  const { odd, foreign, ...rest } = last.facts;
+  const withOpen = <T extends { ids: number[] }>({ ids, ...info }: T) => ({
+    ...info,
+    open: ids.filter((id) => isOpen(states[id]!)).map((id) => lexicon.entries[id]!.word),
+  });
   return {
     ...rest,
-    // A digit ends a word, so there is no word with it to decide about.
-    odd: odd.map((info) => ({ ...info, open: info.issue === 'digit' ? info.words : openWith([info.char]) })).filter(({ open }) => open > 0),
-    foreign: foreign.map((group) => ({ ...group, open: openWith(group.letters) })).filter(({ open }) => open > 0),
+    odd: odd.map(withOpen).filter(({ issue, open }) => issue === 'digit' || open.length > 0),
+    foreign: foreign.map(withOpen).filter(({ open }) => open.length > 0),
     hyphen: hyphenEffect(project, view),
   };
 }
 
-export const isOpen = (state: WordState) => state !== 'yes' && state !== 'no';
+const isOpen = (state: WordState) => state !== 'yes' && state !== 'no';
 
 function lastingFacts(project: Project, lexicon: Lexicon): LastingFacts {
   const { language } = project;
@@ -116,14 +116,13 @@ function lastingFacts(project: Project, lexicon: Lexicon): LastingFacts {
   // Digits and signs between letters are a matter of the settings, unless they stand for a letter.
   const isOdd = (info: CharacterInfo) => info.issue === 'rare' || info.issue === 'look-alike' || (info.issue === 'digit' && info.meant !== undefined);
   const odd = characters.filter(isOdd).slice(0, MOST_ODD);
-  const foreign = letters.filter(isForeign);
+  const idsWith = wordsWith(lexicon, odd.map(({ char }) => char));
   const surroundings = new Surroundings(lexicon);
   return {
     mainScript: main,
     rareFrom: lexicon.entries.length < WORDS_TO_CALL_RARE ? WORDS_TO_CALL_RARE : null,
-    odd,
-    foreign: foreignScripts(lexicon, foreign),
-    wordsWith: wordsWith(lexicon, [...odd, ...foreign].map(({ char }) => char)),
+    odd: odd.map((info) => ({ ...info, ids: idsWith.get(info.char)! })),
+    foreign: foreignScripts(lexicon, letters.filter(isForeign)),
     alphabet: letters.slice(0, MOST_LETTERS).sort(byAlphabet),
     moreLetters: Math.max(0, letters.length - MOST_LETTERS),
     ownOrder: Intl.Collator.supportedLocalesOf(language.tag).length > 0,
@@ -139,6 +138,7 @@ function lastingFacts(project: Project, lexicon: Lexicon): LastingFacts {
   };
 }
 
+/** The ids of the words with each of these letters. */
 function wordsWith(lexicon: Lexicon, letters: readonly string[]): Map<string, number[]> {
   const found = new Map<string, number[]>(letters.map((letter) => [letter, []]));
   if (letters.length > 0) {
@@ -157,19 +157,23 @@ function mainScript(letters: readonly CharacterInfo[]): string | undefined {
   return leadingScript(counts);
 }
 
-function foreignScripts(lexicon: Lexicon, letters: readonly CharacterInfo[]): ForeignScript[] {
-  const byScript = new Map<string, ForeignScript>();
-  for (const { char, script } of letters) {
-    if (!byScript.has(script)) byScript.set(script, { script, letters: [], words: 0, count: 0, examples: [], open: 0 });
-    byScript.get(script)!.letters.push(char);
+function foreignScripts(lexicon: Lexicon, foreign: readonly CharacterInfo[]): Lasting<ForeignScript>[] {
+  const byScript = new Map<string, string[]>();
+  for (const { char, script } of foreign) {
+    if (!byScript.has(script)) byScript.set(script, []);
+    byScript.get(script)!.push(char);
   }
-  for (const group of byScript.values()) {
-    const entries = entriesWith(lexicon, group.letters);
-    group.words = entries.length;
-    group.count = entries.reduce((sum, { count }) => sum + count, 0);
-    group.examples = entries.slice(0, 5).map(({ word }) => word);
-  }
-  return [...byScript.values()].sort((a, b) => b.count - a.count || (a.script < b.script ? -1 : 1));
+  return Array.from(byScript, ([script, letters]) => {
+    const entries = entriesWith(lexicon, letters);
+    return {
+      script,
+      letters,
+      words: entries.length,
+      count: entries.reduce((sum, { count }) => sum + count, 0),
+      examples: entries.slice(0, 5).map(({ word }) => word),
+      ids: entries.map(({ id }) => id),
+    };
+  }).sort((a, b) => b.count - a.count || (a.script < b.script ? -1 : 1));
 }
 
 /** The words that contain one of these characters, the most frequent first. */

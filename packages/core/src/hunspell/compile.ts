@@ -1,6 +1,8 @@
 import { createChecker } from '@spellseed/checker';
 import { irregularForms } from '../patterns/ops.ts';
+import { passingSpellings, refusedBy } from '../review/spelling.ts';
 import { includedWords } from '../review/states.ts';
+import { smallLetters } from '../text/lexicon.ts';
 import { SMALL_PALOCHKA } from '../text/scripts.ts';
 import { wordCleaner } from '../text/words.ts';
 import type { CompiledDictionary, EdgeEdit, LanguageSettings, Lexicon, Pattern, Project, WordState } from '../types.ts';
@@ -17,8 +19,8 @@ const LONGEST_WORD = 299;
 
 /**
  * Writes the project as a Hunspell dictionary that accepts exactly the included words, the confirmed members of
- * patterns with their forms, and the irregular forms the user typed in. On top of that come only the capitals,
- * numbers and hyphenated words that Hunspell allows everywhere.
+ * patterns with their forms, and the irregular forms the user typed in, but nothing that was refused. On top of that
+ * come only the capitals, numbers and hyphenated words that Hunspell allows everywhere.
  */
 export function compileDictionary(project: Project, lexicon: Lexicon, states: readonly WordState[]): CompiledDictionary {
   // Opening a saved project puts its patterns in the order of their ids, and must not change the dictionary.
@@ -63,6 +65,7 @@ const REFUSALS = {
 class DictionaryWriter {
   readonly #project: Project;
   readonly #clean: (word: string) => string;
+  readonly #isRefused: (word: string) => boolean;
   /** Lines of the word list: the word and its pattern flags. */
   readonly #lines = new Map<string, number[]>();
   /** Every accepted word, and whether it must never be suggested. */
@@ -82,6 +85,7 @@ class DictionaryWriter {
     this.#project = project;
     this.#unwanted = unwanted;
     this.#clean = wordCleaner(project.language, false);
+    this.#isRefused = refusedBy(project);
     this.#ignore = ignorableMarks(project.language, included);
     this.#breaks = breakingSigns(project.language, this.#clean);
   }
@@ -94,7 +98,7 @@ class DictionaryWriter {
   addPattern(pattern: Pattern): void {
     const { decisions } = this.#project;
     const isQuiet = (word: string) => decisions.get(word)?.noSuggest === true;
-    for (const form of irregularForms(pattern)) this.addWord(form, isQuiet(form));
+    for (const form of irregularForms(pattern)) if (!this.#isRefused(this.#clean(form))) this.addWord(form, isQuiet(form));
 
     const members = pattern.members.filter((member) => member.verdict === 'yes');
     if (members.length > 0) this.#patterns++;
@@ -103,10 +107,15 @@ class DictionaryWriter {
     for (const member of members) {
       const word = this.#clean(member.word);
       const quiet = isQuiet(member.word);
-      if (!this.#accept(word, quiet)) continue;
-      this.#list(word);
+      // A "no" to a word says nothing about its forms.
+      const isIn = !this.#isRefused(word);
+      if (isIn) {
+        if (!this.#accept(word, quiet)) continue;
+        this.#list(word);
+      }
 
-      const forms = confirmedForms(member.word, member.except, pattern.ops, this.#clean);
+      const forms = confirmedForms(member.word, member.except, pattern.ops, this.#clean)
+        .map((form) => (form === null || this.#isRefused(form) ? null : form));
       const byRule = new Set([word]);
       forms.forEach((form, op) => {
         if (form !== null && this.#accept(form, quiet || isQuiet(form)) && rules.covers[op]) byRule.add(form);
@@ -116,6 +125,7 @@ class DictionaryWriter {
       // for a word with exceptions or when letters merge with their neighbours; where a second pattern has prefixes
       // that would combine with the suffixes of this one; and for "NATO", whose rules Hunspell also applies to "Nato".
       const flagged =
+        isIn &&
         byRule.size > 1 &&
         !hasQuietForm &&
         this.#hasPlainCapitals(word) &&
@@ -136,17 +146,34 @@ class DictionaryWriter {
     const accepts = this.#accepted.size;
     const warnings = this.#warnings();
     const aff = this.#affixFile();
-    const forms = this.#capitalForms();
+    const { casing } = this.#project.language;
+    const capitalsOf = capitalHelper(this.#project.language);
+    const forms = this.#capitalForms(capitalsOf);
     const refused = this.#refusedInPieces();
     if (forms.size > 0 || refused.length > 0) {
       // Hunspell judges the lines so far; what it gets wrong for readers is then said outright.
       const hunspell = createChecker(aff, this.#wordFile());
-      for (const word of refused) if (hunspell.check(word)) this.#list(word, [FORBIDDEN]);
-      for (const [form, quiet] of forms) {
-        // Nobody wants İSTANBUL for a slip in "istanbul"; Hunspell writes suggestions in capitals by itself.
-        const isQuiet = quiet || form === upperCase(form, this.#project.language.casing);
-        if (!hunspell.check(form)) this.#list(form, isQuiet ? [NO_SUGGEST, CAPITALS] : [CAPITALS]);
+      const forbidden = new Set<string>();
+      for (const word of refused) {
+        // "ev-göl" does not pass where only the name "Ev" is known, but EV-GÖL does. One line forbids both.
+        const capitals = upperCase(word, casing);
+        if (![word, titleCase(word, casing), capitals].some((spelling) => hunspell.check(spelling))) continue;
+        this.#list(word, [FORBIDDEN]);
+        forbidden.add(capitals);
       }
+      for (const [form, quiet] of forms) {
+        const capitals = upperCase(form, casing);
+        // Nobody wants İSTANBUL for a slip in "istanbul"; Hunspell writes suggestions in capitals by itself.
+        const isQuiet = quiet || form === capitals;
+        if (!hunspell.check(form) || forbidden.has(capitals)) this.#list(form, isQuiet ? [NO_SUGGEST, CAPITALS] : [CAPITALS]);
+      }
+    }
+    // By now both halves of ǂGao-ǂgao have a line, and Hunspell does not see that this is ǂgao-ǂgao with a capital.
+    const isWanted = (form: string) => forms.has(form) || passingSpellings(form, casing).some((spelling) => this.#accepted.has(spelling));
+    const unseen = refused.flatMap((word) => [word, ...capitalsOf(word)]).filter((form) => !isWanted(form));
+    if (unseen.length > 0) {
+      const hunspell = createChecker(aff, this.#wordFile());
+      for (const form of unseen) if (hunspell.check(form)) this.#list(form, [FORBIDDEN]);
     }
     return { aff, dic: this.#wordFile(), stats: { entries: this.#lines.size, accepts, patterns: this.#patterns }, warnings };
   }
@@ -197,18 +224,20 @@ class DictionaryWriter {
   }
 
   /** Spellings with capitals that Hunspell may not find by itself, and whether they must never be suggested. */
-  #capitalForms(): Map<string, boolean> {
-    const formsOf = capitalHelper(this.#project.language);
+  #capitalForms(capitalsOf: (word: string) => string[]): Map<string, boolean> {
     const found = new Map<string, boolean>();
     for (const [word, quiet] of this.#accepted) {
-      for (const form of formsOf(word)) if (!this.#accepted.has(form)) found.set(form, quiet);
+      for (const form of capitalsOf(word)) if (!this.#accepted.has(form)) found.set(form, quiet);
     }
     return found;
   }
 
   /** Words like "foo-bar" that the user refused, and that Hunspell may accept because foo and bar are fine. */
   #refusedInPieces(): string[] {
-    return [...new Set(this.#unwanted.filter((word) => this.#breaks.some((sign) => word.includes(sign))).map((word) => this.#clean(word)))]
+    const { casing } = this.#project.language;
+    const words = this.#unwanted.filter((word) => this.#breaks.some((sign) => word.includes(sign)))
+      .flatMap((word) => [word, smallLetters(word, casing)]);
+    return [...new Set(words.map((word) => this.#clean(word)))]
       .filter((word) => !this.#accepted.has(word) && this.#refusal(word) === undefined);
   }
 
@@ -288,14 +317,9 @@ class DictionaryWriter {
   }
 
   #warnings(): string[] {
-    const { decisions, language } = this.#project;
-    const contradicted = [...decisions.values()]
-      .filter(({ verdict, word }) => verdict === 'no' && this.#accepted.has(this.#clean(word)))
-      .map(({ word }) => word);
-    const lost = [...language.ignoreChars].filter((char) => !this.#ignore.includes(char));
+    const lost = [...this.#project.language.ignoreChars].filter((char) => !this.#ignore.includes(char));
     return [
       ...[...this.#refused].map(([reason, words]) => warning(REFUSALS[reason], words)),
-      ...(contradicted.length > 0 ? [warning('Refused, but still accepted as a form of another word', contradicted)] : []),
       ...(lost.length > 0 ? [warning('Hunspell cannot skip these marks in this language, so words typed with them get underlined', lost)] : []),
     ];
   }

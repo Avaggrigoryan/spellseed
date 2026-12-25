@@ -6,7 +6,7 @@ import { PlaceHead, Progress } from '../../../ui/index.ts';
 import { APOSTROPHE_SIGNS } from '../../../worker/signs.ts';
 import { hasWords, NeedsText } from '../NeedsText.tsx';
 import { Alphabet } from './Alphabet.tsx';
-import { Counting } from './counting.ts';
+import { Counting, isRespelled } from './counting.ts';
 import { MixedWords } from './MachineView.tsx';
 import { Settings } from './Settings.tsx';
 import { Unusual } from './Unusual.tsx';
@@ -18,9 +18,9 @@ const isReady = computed(() => project.value !== null && hasWords(project.value)
 export function Letters({ project: current }: { project: Project }) {
   const live = useLive(
     () => (isReady.value ? project.value : null),
-    () => worker.call('letterFacts'),
+    async (about) => ({ about, facts: await worker.call('letterFacts') }),
   );
-  const facts = live.value.value;
+  const { about, facts } = live.value.value ?? {};
   return (
     <div class="stack letters">
       <PlaceHead title={t('letters.title')}>{t('letters.intro')}</PlaceHead>
@@ -29,7 +29,7 @@ export function Letters({ project: current }: { project: Project }) {
       {!facts && live.busy.value && <Progress label={t('letters.working')} />}
       {facts && (
         <Counting.Provider value={live.busy}>
-          <Unusual project={current} facts={facts} />
+          <Unusual project={current} facts={facts} isOutdated={isRespelled(about!, current)} />
           <MixedWords facts={facts} language={current.language} />
           <Alphabet project={current} facts={facts} />
           <Settings project={current} facts={facts} apostrophes={[...APOSTROPHE_SIGNS]} />

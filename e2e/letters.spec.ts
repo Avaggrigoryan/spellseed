@@ -53,7 +53,7 @@ test('letters of another alphabet are one question', async ({ page }) => {
   await expect(unusual).toContainText('Nothing here needs an answer');
 });
 
-test('words are not kept out of another project that is opened meanwhile', async ({ page }) => {
+test('words are kept out at once, and out of the project they are in', async ({ page }) => {
   await holdable(page);
   await openExample(page);
   const other = page.url();
@@ -63,6 +63,7 @@ test('words are not kept out of another project that is opened meanwhile', async
   await unusual.getByRole('button', { name: 'Keep these words out' }).click();
   const title = page.locator('.workspace-title');
   await whileBusy(page, () => unusual.getByRole('button', { name: 'Keep 1 word out' }).click(), async () => {
+    await expect(unusual).toContainText('Nothing here needs an answer');
     await page.goto(other);
     await expect(title).toHaveText('Talori (example)');
   });
@@ -71,7 +72,76 @@ test('words are not kept out of another project that is opened meanwhile', async
   await expect(page.getByRole('menuitem', { name: 'Undo' })).toBeDisabled();
   await page.keyboard.press('Escape');
   await page.goto(mine);
-  await expect(unusual).toContainText('1 word has Latin letters');
+  await expect(unusual).toContainText('Nothing here needs an answer');
+});
+
+test('letters whose words were kept out are asked about again when there are new words with them', async ({ page }) => {
+  await lettersOf(page, 'oss', OSSETIAN);
+  const unusual = section(page, 'Unusual letters');
+  const keepOut = async () => {
+    await unusual.getByRole('button', { name: 'Keep these words out' }).click();
+    await unusual.getByRole('button', { name: 'Keep 1 word out' }).click();
+    await expect(unusual).toContainText('Nothing here needs an answer');
+  };
+  await keepOut();
+  await page.getByRole('link', { name: 'Texts', exact: true }).click();
+  await page.getByRole('button', { name: 'Paste text' }).click();
+  await page.getByRole('dialog').getByLabel('The text').fill('Уый Goggle зоны.');
+  await page.getByRole('button', { name: 'Add this text' }).click();
+  await page.getByRole('link', { name: 'Letters', exact: true }).click();
+  await expect(unusual).toContainText('2 words have Latin letters');
+  await keepOut();
+  await page.keyboard.press('ControlOrMeta+z');
+  await unusual.getByRole('button', { name: 'Keep these words out' }).click();
+  await expect(unusual).toContainText('1 word with it has no answer yet.');
+  await expect(unusual).toContainText('1 more has an answer already and keeps it.');
+});
+
+test('a word that is kept out takes all its rare letters along, and leaves the others alone', async ({ page }) => {
+  // Among so many words, a letter that is only in one of them is pointed out.
+  const usual = [...'bdgkmnt'].flatMap((a) => [...'aeiou'].flatMap((b) => [...'bdgkmnt'].map((c) => `${a}${b}${c}${b}`)));
+  await holdable(page);
+  await lettersOf(page, 'yor', `${usual.join(' ')} Vancouver qan`);
+  const rows = section(page, 'Unusual letters').locator('.odd-letter');
+  const [city, other] = [rows.filter({ hasText: 'Vancouver' }), rows.filter({ hasText: 'qan' })];
+  await expect(city).toHaveCount(3);
+  await other.getByRole('button', { name: 'It was meant to be another letter' }).click();
+  await other.getByLabel('It should be').fill('k');
+  const keepOut = async () => {
+    await city.first().getByRole('button', { name: 'Keep these words out' }).click();
+    await whileBusy(page, () => city.first().getByRole('button', { name: 'Keep 1 word out' }).click(), async () => {
+      await expect(city).toHaveCount(0);
+      await expect(other.getByLabel('It should be')).toHaveValue('k');
+    });
+    await expect(rows).toHaveCount(1);
+  };
+  await keepOut();
+  // The button does it again after it was taken back.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('menuitem', { name: 'Undo' }).click();
+  await expect(city).toHaveCount(3);
+  await keepOut();
+  await expect(other.getByLabel('It should be')).toHaveValue('k');
+});
+
+test('words are kept out only as they are spelled now', async ({ page }) => {
+  await holdable(page);
+  await lettersOf(page, 'yor', "Ilé wa dára. Об'єкт náà tóbi.");
+  const unusual = section(page, 'Unusual letters');
+  await unusual.getByRole('button', { name: 'Keep these words out' }).click();
+  const keepOut = unusual.getByRole('button', { name: 'Keep 1 word out' });
+  await expect(keepOut).toBeEnabled();
+  await page.getByRole('combobox', { name: 'Write it in the dictionary as' }).selectOption('ʼ');
+  const change = page.getByRole('button', { name: 'Change 1 place' });
+  await expect(change).toBeVisible();
+  // How the word is spelled then, nobody knows before the letters are counted again.
+  await whileBusy(page, () => change.click(), () => expect(keepOut).toBeDisabled());
+  await keepOut.click();
+  await expect(unusual).toContainText('Nothing here needs an answer');
+  await page.getByRole('link', { name: 'Words', exact: true }).click();
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByLabel('Show', { exact: true }).selectOption('no');
+  await expect(page.locator('.word-row-word')).toHaveText(['обʼєкт']);
 });
 
 test('a letter that was meant to be another is replaced after a preview', async ({ page }) => {

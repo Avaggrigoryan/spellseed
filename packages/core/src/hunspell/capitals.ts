@@ -1,9 +1,6 @@
 import { createChecker } from '@spellseed/checker';
-import { APOSTROPHES } from '../text/characters.ts';
 import type { LanguageSettings } from '../types.ts';
-import { lowerCase, titleCase, upperCase } from '../util.ts';
-
-const LEADING_APOSTROPHE = new RegExp(`^[${APOSTROPHES}]+(?=\\p{L})`, 'u');
+import { capitalized, lowerCase, titleCase, upperCase } from '../util.ts';
 
 /**
  * How readers write a word at the start of a sentence and in a headline, where that is more than Hunspell can work
@@ -24,17 +21,18 @@ export function capitalHelper(language: Pick<LanguageSettings, 'casing' | 'tag'>
     let needsHelp = !isPlain || isUnknown(word);
     // Hunspell mixes up the bytes of İSTANBUL and of capitals around an apostrophe.
     if (casing === 'turkic') needsHelp ||= word.startsWith('İ') || word.includes("'");
-    // Hawaiian ʻokina begins a sentence as ʻOkina, English 'tis as 'Tis.
-    const mark = LEADING_APOSTROPHE.exec(word)?.[0] ?? '';
-    needsHelp ||= mark !== '';
+    // Hawaiian ʻokina begins a sentence as ʻOkina, English 'tis as 'Tis, Khoekhoe ǂgao as ǂGao.
+    const atStart = capitalized(word, casing);
+    const hasMark = atStart !== titleCase(word, casing);
+    needsHelp ||= hasMark;
     const isGreek = /\p{Script=Greek}/u.test(word);
     if (!needsHelp && !isGreek) return [];
 
     const opened = word.replaceAll('և', openLigature);
     const title = word.startsWith('և') ? titleCase(openLigature, casing) + word.slice(1) : titleCase(word, casing);
-    const capitals = upperCase(opened, casing).normalize('NFC');
-    const forms = [title.normalize('NFC'), capitals];
-    if (mark !== '') forms.push(mark + titleCase(word.slice(mark.length), casing).normalize('NFC'));
+    const capitals = upperCase(opened, casing);
+    const forms = [title, capitals];
+    if (hasMark) forms.push(atStart);
     if (isGreek) forms.push(withoutGreekAccents(capitals));
     return forms;
   };

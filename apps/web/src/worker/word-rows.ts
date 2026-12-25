@@ -28,7 +28,12 @@ export interface WordRow extends FoundWord {
   as?: string;
   /** For a refused word: what it should be. */
   fix?: string;
+  /** The row stands for a decision of its own: about a word that is in none of the texts, or about a name that they have in small letters. */
+  apart?: 'word' | 'name';
 }
+
+/** What has become of a word that was asked for: it still is, only its row is left, or the list was put together anew without it. */
+export type Place = 'fits' | 'stays' | 'missing';
 
 export interface WordRows {
   /** How many rows the list has. */
@@ -38,6 +43,8 @@ export interface WordRows {
   /** The place of the first of `rows` in the list. */
   from: number;
   rows: WordRow[];
+  /** The words that the question names, wherever their rows are. */
+  chosen: ReadonlyMap<string, Place>;
   /** All words by where they stand, whatever was asked. */
   standings: Record<Standing, number>;
 }
@@ -111,10 +118,18 @@ function find(project: Project, view: View, { search, standing, order }: RowQuer
   return [...inTexts, ...added].sort((a, b) => compare(wordOf(a), wordOf(b)));
 }
 
-/** The last answer, because scrolling asks the same question again and again. */
-let last: { about: unknown[]; found: Found[]; standings: WordRows['standings'] } | undefined;
+interface Answer {
+  about: unknown[];
+  found: Found[];
+  /** To look up whether a word is among them. Worked out when first needed. */
+  names?: ReadonlySet<number | string>;
+  standings: WordRows['standings'];
+}
 
-function answer(project: Project, view: View, query: RowQuery) {
+/** The last one, because scrolling asks the same question again and again. */
+let last: Answer | undefined;
+
+function answer(project: Project, view: View, query: RowQuery): Answer {
   const about = [view.knownBy, project.decisions, query.search, query.standing, query.order];
   if (!last || about.some((part, index) => part !== last!.about[index])) {
     last = { about, found: find(project, view, query), standings: countStandings(project, view) };
@@ -129,31 +144,46 @@ function countStandings(project: Project, { lexicon, states, knownBy }: View): W
   return counts;
 }
 
-/** The list as it was put together, and the last answer that brought nothing new to it. */
-let shown: { about: unknown[]; list: Found[]; has: ReadonlySet<number | string>; upTo: Found[] } | undefined;
+/** The answer that the list was put together from, and the last one that brought nothing new to it. */
+let shown: { about: unknown[]; list: Answer; upTo: Answer } | undefined;
 
 const nameOf = (item: Found) => (typeof item === 'number' ? item : item.word);
+const namesIn = (answer: Answer) => (answer.names ??= new Set(answer.found.map(nameOf)));
 
 /**
  * A list stays as it is while somebody works in it, also when an answer has put some of its words elsewhere. Otherwise
  * the next word would come under the hand, and whoever has selected words over several screens would lose the place. It
  * is put together anew for another question or visit, and when it lacks a word.
  */
-function listFor(project: Project, view: View, query: RowQuery): Found[] {
-  const { found } = answer(project, view, query);
+function listFor(project: Project, view: View, query: RowQuery): Answer {
+  const now = answer(project, view, query);
   const about = [view.lexicon, query.visit, query.search, query.standing, query.order];
   const before = shown && about.every((part, index) => part === shown!.about[index]) ? shown : undefined;
-  if (before && (before.upTo === found || found.every((item) => before.has.has(nameOf(item))))) before.upTo = found;
-  else shown = { about, list: found, has: new Set(found.map(nameOf)), upTo: found };
+  if (before && (before.upTo === now || now.found.every((item) => namesIn(before.list).has(nameOf(item))))) before.upTo = now;
+  else shown = { about, list: now, upTo: now };
   return shown!.list;
 }
 
-/** A stretch of the list. */
-export function wordRows(project: Project, view: View, query: RowQuery, from: number, count: number): WordRows {
+/** A stretch of the list, and what has become of the `chosen` words. */
+export function wordRows(
+  project: Project, view: View, query: RowQuery, from: number, count: number, chosen: readonly string[] = [],
+): WordRows {
   const list = listFor(project, view, query);
-  const { found, standings } = answer(project, view, query);
-  const rows = list.slice(from, from + count).map((item) => rowOf(project, view, item));
-  return { total: list.length, fitting: found.length, from, rows, standings };
+  const now = answer(project, view, query);
+  const { entries, byKey } = view.lexicon;
+  const placeOf = (word: string): Place => {
+    const id = byKey.get(wordKey(word, project.language.casing)) ?? -1;
+    const name = entries[id]?.word === word ? id : word;
+    return namesIn(now).has(name) ? 'fits' : namesIn(list).has(name) ? 'stays' : 'missing';
+  };
+  return {
+    total: list.found.length,
+    fitting: now.found.length,
+    from,
+    rows: list.found.slice(from, from + count).map((item) => rowOf(project, view, item)),
+    chosen: new Map(chosen.map((word) => [word, placeOf(word)])),
+    standings: now.standings,
+  };
 }
 
 function rowOf(project: Project, view: View, item: Found): WordRow {
@@ -171,6 +201,7 @@ function rowOf(project: Project, view: View, item: Found): WordRow {
     standing,
     ...(standing === 'yes' && said!.word !== word && { as: said!.word }),
     ...(standing === 'no' && said?.fix !== undefined && { fix: said.fix }),
+    ...(!isOfTexts && { apart: entry ? ('name' as const) : ('word' as const) }),
   };
 }
 

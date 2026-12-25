@@ -36,10 +36,11 @@ export function Differences({ project }: { project: Project }) {
   // As long as it is the last thing that happened: “Undo” stands beside it.
   const news = said.value?.step === last ? said.value?.what : undefined;
 
-  useEffect(() => {
+  // The page of text looks for it as soon as somebody unfolds it, which can be at any time.
+  useLayoutEffect(() => {
     pageWord.value = word ?? null;
   }, [word]);
-  useEffect(() => () => void (pageWord.value = null), []);
+  useLayoutEffect(() => () => void (pageWord.value = null), []);
 
   const take = (choices: Choices, step: ChangeLabel, what: Said) =>
     batch(() => {

@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, type Decision, type Project } from '@spellseed/core';
-import { EXAMPLE, expect, goToPlace, holdable, openExample, openProject, reloadWhenSaved, switchLanguage, test, whileBusy } from './support.ts';
+import { EXAMPLE, expect, failNext, goToPlace, holdable, openExample, openProject, reloadWhenSaved, switchLanguage, test, whileBusy } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 
@@ -15,13 +15,17 @@ function projectWith(text: string, yes: string[] = []): Project {
 
 const word = (page: Page) => page.locator('.ask-word .word');
 const news = (page: Page) => page.locator('.one-by-one > [role=status]');
-const answer = (page: Page, name: string) => page.locator('.ask-answers').getByRole('button', { name, exact: true });
+const answer = (within: Page | Locator, name: string) => within.locator('.ask-answers').getByRole('button', { name, exact: true });
 
 /** Opens the address that a link to this word has. */
 async function goToWord(page: Page, wanted: string): Promise<void> {
   await page.goto(`${page.url().split('?')[0]}?word=${wanted}`);
   await expect(word(page)).toHaveText(wanted);
 }
+
+/** The buttons that change all words that are ticked in the list. */
+const change = (page: Page) => page.locator('.word-list-change');
+const tick = (page: Page, word: string) => page.getByRole('checkbox', { name: `Select “${word}”`, exact: true });
 
 /** The word being asked about, once it is another one than before. */
 async function nextWord(page: Page, before = ''): Promise<string> {
@@ -201,6 +205,10 @@ test('a yes counts also after a yes with a capital', async ({ page }) => {
   await answer(page, 'Yes').click();
   await page.getByRole('button', { name: 'All words' }).click();
   await expect(page.locator('.word-row-word')).toHaveText(['ama', 'wá']);
+  // The name alone would leave this one underlined.
+  await goToPlace(page, 'try');
+  await page.getByRole('textbox', { name: /^Your text in/ }).fill('ama wá');
+  await expect(page.locator('.try-result > :not([data-hidden])')).toHaveText('All 2 words are in the list');
 });
 
 test('a word on the page opens here, and the page follows the answer', async ({ page }) => {
@@ -289,7 +297,7 @@ test('finds words and changes many at once', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
   // The rows stay while somebody works in the list. Whoever comes back finds it put together anew.
-  await expect(page.locator('.word-list-count')).toContainText('0 words');
+  await expect(page.locator('.word-list-count')).toContainText(/\b0 words/);
   await expect(rows).toHaveCount(total - 1);
   await expect(page.locator('[data-standing=no]')).toHaveCount(0);
   await goToPlace(page, 'texts');
@@ -297,16 +305,219 @@ test('finds words and changes many at once', async ({ page }) => {
   await expect(page.getByText('No word fits this search.')).toBeVisible();
 });
 
-test('two presses on a slow computer change many words in one step', async ({ page }) => {
+test('the buttons for many words go with the first press, and what they do is one step', async ({ page }) => {
   await holdable(page);
   await openProject(page, projectWith('ilé ọmọ ìwé'));
   await page.getByRole('button', { name: 'All words' }).click();
   await page.getByRole('button', { name: 'Select all 3' }).click();
-  const accept = () => page.getByRole('button', { name: 'Accept 3 words' }).click();
-  await whileBusy(page, accept, accept);
+  // Which words these are, only the worker knows. Nobody can press twice meanwhile.
+  await whileBusy(page, () => change(page).getByRole('button', { name: 'Accept 3 words' }).click(), () => expect(change(page)).toHaveCount(0));
   await expect(page.locator('[data-standing=yes]')).toHaveCount(3);
   await page.keyboard.press('ControlOrMeta+z');
   await expect(page.locator('[data-standing=open]')).toHaveCount(3);
+});
+
+test('when many words cannot be changed, that is said, and they are still selected', async ({ page }) => {
+  await openProject(page, projectWith('ilé ọmọ ìwé'));
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByRole('button', { name: 'Select all 3' }).click();
+  await tick(page, 'ọmọ').uncheck();
+  await failNext(page, 'wordsFound');
+  await change(page).getByRole('button', { name: 'Keep out 2 words' }).click();
+  await expect(page.locator('.toast')).toContainText('Something went wrong in the program: out of memory');
+  await expect(tick(page, 'ọmọ')).not.toBeChecked();
+  await change(page).getByRole('button', { name: 'Keep out 2 words' }).click();
+  await expect(page.locator('[data-standing=no]')).toHaveCount(2);
+  await expect(page.locator('[data-standing=open]')).toHaveCount(1);
+});
+
+test('other words are shown without those that were selected before', async ({ page }) => {
+  await openProject(page, projectWith('ilé ilé ilé ilé wá wá wá ọmọ ìwé bàtà'));
+  await page.getByRole('button', { name: 'All words' }).click();
+  const shown = page.getByLabel('Show', { exact: true });
+  for (const select of [() => tick(page, 'bàtà').check(), () => page.getByRole('button', { name: 'Select all 5' }).click()]) {
+    await select();
+    await expect(change(page)).toBeVisible();
+    // This button is not one of the list, and asks for other words all the same.
+    await page.locator('.rule').getByRole('button', { name: 'Show these 2 words' }).click();
+    await expect(page.locator('.word-row-word')).toHaveText(['ilé', 'wá']);
+    await expect(change(page)).toHaveCount(0);
+    await expect(page.locator('.word-row-select input:checked')).toHaveCount(0);
+    await shown.selectOption('all');
+    await expect(page.locator('.word-row-word')).toHaveCount(5);
+  }
+});
+
+test('a word ticked in the old list, while the new one is on its way, is not selected in that', async ({ page }) => {
+  await holdable(page);
+  await openProject(page, projectWith('ilé ilé ilé ilé wá wá wá ọmọ ìwé bàtà'));
+  await page.getByRole('button', { name: 'All words' }).click();
+  await expect(page.locator('.word-row-word')).toHaveCount(5);
+  await whileBusy(page, () => page.getByLabel('Show', { exact: true }).selectOption('auto'), () => tick(page, 'bàtà').check());
+  await expect(page.locator('.word-row-word')).toHaveText(['ilé', 'wá']);
+  await expect(change(page)).toHaveCount(0);
+  await expect(page.locator('.word-list-count')).toContainText(/^2 words/);
+});
+
+test('a ticked word that is missing in a list put together anew is not changed with the others', async ({ page }) => {
+  await openProject(page, projectWith('ilé ọmọ ìwé bàtà ní', ['ní']));
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByLabel('Show', { exact: true }).selectOption('open');
+  await expect(page.locator('.word-row-word')).toHaveCount(4);
+  for (const each of ['ọmọ', 'ìwé']) await tick(page, each).check();
+  await page.getByRole('button', { name: 'ọmọ', exact: true }).click();
+  await answer(page.getByRole('dialog'), 'No').click();
+  await expect(page.locator('.word-row-standing').filter({ hasText: 'Kept out' })).toHaveCount(1);
+  await expect(tick(page, 'ọmọ')).toBeChecked();
+  await expect(change(page)).toContainText('Accept 2 words');
+  await page.getByLabel('Order', { exact: true }).selectOption('alphabet');
+  await expect(page.locator('.word-row-word')).toHaveCount(3);
+  await expect(tick(page, 'ìwé')).toBeChecked();
+  await change(page).getByRole('button', { name: 'Accept 1 word' }).click();
+  for (const [standing, words] of [['yes', ['ìwé', 'ní']], ['no', ['ọmọ']]] as const) {
+    await page.getByLabel('Show', { exact: true }).selectOption(standing);
+    await expect(page.locator('.word-row-word')).toHaveText([...words]);
+  }
+});
+
+test('a ticked word that the rule took out of the list is not changed with the others', async ({ page }) => {
+  const project = projectWith('ilé ilé ilé ọmọ ìwé ní', ['ní']);
+  await openProject(page, { ...project, review: { ...project.review, autoAccept: false } });
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByLabel('Show', { exact: true }).selectOption('open');
+  await expect(page.locator('.word-row-word')).toHaveCount(3);
+  for (const each of ['ilé', 'ọmọ']) await tick(page, each).check();
+  await page.getByRole('checkbox', { name: 'Accept frequent words without asking' }).check();
+  await expect(page.locator('.word-row-standing').filter({ hasText: 'Accepted, not checked' })).toHaveCount(1);
+  await expect(change(page)).toContainText('Accept 2 words');
+  await page.getByLabel('Order', { exact: true }).selectOption('alphabet');
+  await expect(page.locator('.word-row-word')).toHaveCount(2);
+  await change(page).getByRole('button', { name: 'Accept 1 word' }).click();
+  for (const [standing, words] of [['yes', ['ní', 'ọmọ']], ['auto', ['ilé']]] as const) {
+    await page.getByLabel('Show', { exact: true }).selectOption(standing);
+    await expect(page.locator('.word-row-word')).toHaveText([...words]);
+  }
+});
+
+test('the row of a name stays one, whatever is answered in it', async ({ page }) => {
+  const project = projectWith('lagos lagos lagos Lagos', ['Lagos']);
+  await openProject(page, { ...project, review: { ...project.review, autoAccept: false } });
+  await page.getByRole('button', { name: 'All words' }).click();
+  const row = page.getByRole('button', { name: 'Lagos', exact: true });
+  const standings = page.locator('.word-row-standing');
+  await expect(page.locator('.word-row-word')).toHaveText(['lagos', 'Lagos']);
+  await expect(standings).toHaveText(['Not decided', 'Accepted']);
+  const dialog = page.getByRole('dialog');
+  // A no to the name is one to the word in small letters. A yes to the name says nothing about that word.
+  for (const [given, both] of [['No', ['Kept out', 'Kept out']], ['Yes', ['Not decided', 'Accepted']]] as const) {
+    await row.click();
+    await expect(dialog.locator('.ask-word .word')).toHaveText('Lagos');
+    await answer(dialog, given).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(standings).toHaveText([...both]);
+  }
+});
+
+test('a word that cannot be opened from the list says why', async ({ page }) => {
+  await openProject(page, projectWith('ilé ọmọ ìwé'));
+  await page.getByRole('button', { name: 'All words' }).click();
+  await failNext(page, 'wordCard');
+  await page.locator('.word-row-word').first().click();
+  await expect(page.getByRole('dialog')).toContainText('The words could not be prepared: out of memory');
+});
+
+test('a double click is one answer', async ({ page }) => {
+  await openExample(page);
+  const first = await nextWord(page);
+  await answer(page, 'Yes').dblclick();
+  const second = await nextWord(page, first);
+  await expect(page.locator('.ask-last')).toContainText(first);
+  // What is pressed again after a moment counts, although browsers go on counting when somebody presses quickly.
+  await page.waitForTimeout(500);
+  await answer(page, 'Yes').hover();
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await nextWord(page, second);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(word(page)).toHaveText(second);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(word(page)).toHaveText(first);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Undo' })).toBeDisabled();
+});
+
+test('a key that is held down is one answer', async ({ page }) => {
+  const hold = async () => {
+    for (let time = 0; time < 5; time++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+  };
+  /** One step back and nothing else is left to undo. */
+  const expectOneStep = async (asked: string) => {
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(word(page)).toHaveText(asked);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Undo' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+  };
+  await openExample(page);
+  const first = await nextWord(page);
+  await answer(page, 'Yes').focus();
+  await hold();
+  await nextWord(page, first);
+  await expectOneStep(first);
+
+  await page.getByRole('button', { name: 'Write what it should be' }).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('textbox', { name: 'It should be' }).fill('talori');
+  await hold();
+  await nextWord(page, first);
+  await expect(page.getByRole('textbox', { name: 'It should be' })).toHaveCount(0);
+  await expectOneStep(first);
+
+  // Where Enter makes a new line it makes as many as somebody wants.
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByRole('button', { name: 'Add words' }).click();
+  const field = page.getByRole('dialog').getByRole('textbox');
+  await field.focus();
+  await hold();
+  await expect(field).toHaveValue('\n'.repeat(5));
+});
+
+test('what somebody has begun to write stays when they choose the same word on the page', async ({ page }) => {
+  await openExample(page);
+  const asked = await nextWord(page);
+  await page.getByRole('button', { name: 'Write what it should be' }).click();
+  const field = page.getByRole('textbox', { name: 'It should be' });
+  await field.fill('talori');
+  await page.locator('.page-sheet a[data-here]').first().click();
+  await expect(page).toHaveURL(/word=/);
+  // The worker answers in turn: once this is here, so is what it knows about the word.
+  const passage = page.locator('.page-sheet-text');
+  const before = await passage.innerText();
+  await page.getByRole('button', { name: 'Show another passage' }).click();
+  await expect.poll(() => passage.innerText()).not.toBe(before);
+  await expect(field).toHaveValue('talori');
+  await field.press('Enter');
+  await expect(news(page)).toContainText(`“${asked}” stays out, and “talori” is suggested in its place.`);
+  // Another word is another question.
+  await page.getByRole('button', { name: 'Write what it should be' }).click();
+  await field.fill('talori');
+  await page.locator('.page-sheet a.page-word[href]:not([data-here])').last().click();
+  await expect(page.locator('.page-sheet [data-here]').last()).toBeVisible();
+  await expect(field).toHaveCount(0);
+});
+
+test('many words that get one answer keep what was said about single ones', async ({ page }) => {
+  const project = projectWith('ilé ọmọ iwe');
+  project.decisions = new Map([['iwe', { word: 'iwe', verdict: 'no', fix: 'ìwé', by: 'Adé', at: '2026-01-02' }]]);
+  await openProject(page, project);
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByRole('button', { name: 'Select all 3' }).click();
+  await change(page).getByRole('button', { name: 'Keep out 3 words' }).click();
+  await expect(page.locator('[data-standing=no]')).toHaveCount(3);
+  await expect(page.getByText('Kept out, should be “ìwé”')).toBeVisible();
+  await page.getByRole('button', { name: 'iwe', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText(/Decided by Adé on /);
 });
 
 test('adds words by hand', async ({ page }) => {
