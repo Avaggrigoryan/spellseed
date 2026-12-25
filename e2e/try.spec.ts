@@ -158,7 +158,8 @@ test.describe('writing', () => {
     await expect(underlined(page)).toHaveText(['Ọmọo'], { timeout: 1200 });
   });
 
-  test('leaves an input method alone while it puts a word together', async ({ page, context }) => {
+  test('leaves an input method alone while it puts a word together', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test play an input method.');
     await openProject(page, yoruba(), 'try');
     await box(page).click();
     await page.keyboard.type('Ilé ');

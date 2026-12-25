@@ -37,6 +37,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await dialog.getByRole('combobox').fill('khmer');
       await expect(dialog.getByRole('option').first()).toBeVisible();
       await check(page, 'list open');
+      // The check opens a page of its own for a moment, and in some browsers a list closes when the focus goes elsewhere.
+      await dialog.getByRole('combobox').fill('khmer');
       await dialog.getByRole('option').first().click();
       await dialog.getByLabel('What do its speakers call it?').fill('');
       await dialog.getByRole('button', { name: 'Create it anyway' }).click();

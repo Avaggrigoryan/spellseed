@@ -4,7 +4,7 @@
 
     npm run dev          the app at http://localhost:5173, reloading while you type
     npm run build:web    the finished app in apps/web/dist
-    npm run e2e          builds it and tests it in Chromium (port 4317)
+    npm run e2e          builds it and tests it in Chromium (port 4317), or with E2E_BROWSER=firefox or webkit in that
     npx vitest run apps/web
 
 Open `#/kit` first. It shows every component in every state. Its language menu has two settings for contributors:

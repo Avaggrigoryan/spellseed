@@ -7,18 +7,24 @@ import base from '../../playwright.config.ts';
  * SITE=netlify. Build it first.
  *
  *     npm run build:site && npm run e2e:site
+ *
+ * With an address, it looks at the website that is there already:
+ *
+ *     SITE=https://somebody.github.io/spellseed/ npm run e2e:site
  */
 const HOST = process.env.SITE ?? 'vercel';
+const LIVE = /^https?:/.test(HOST) ? HOST.replace(/\/*$/, '/') : null;
 const PORT = Number(process.env.E2E_PORT ?? 4317);
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({
   ...base,
   testDir: ROOT,
-  testMatch: ['e2e/front.spec.ts', 'e2e/project.spec.ts', 'e2e/offline.spec.ts', 'e2e/try.spec.ts', 'scripts/site/headers.spec.ts'],
+  testMatch: LIVE ? 'scripts/site/live.spec.ts'
+    : ['e2e/front.spec.ts', 'e2e/project.spec.ts', 'e2e/offline.spec.ts', 'e2e/try.spec.ts', 'scripts/site/headers.spec.ts'],
   outputDir: `${ROOT}/node_modules/.cache/playwright-site-${PORT}`,
-  use: { ...base.use, baseURL: `http://127.0.0.1:${PORT}/` },
-  webServer: {
+  use: { ...base.use, baseURL: LIVE ?? `http://127.0.0.1:${PORT}/` },
+  webServer: LIVE ? undefined : {
     command: `node scripts/site/serve.mjs ${HOST} ${PORT}`,
     cwd: ROOT,
     url: `http://127.0.0.1:${PORT}/`,

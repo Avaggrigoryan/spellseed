@@ -52,6 +52,23 @@ test('answers with single keys, and takes answers back', async ({ page }) => {
   await expect(page.getByText(`Done again: keeping out “${second}”`)).toBeVisible();
 });
 
+test('goes back to the right word when steps are taken back faster than the screen can follow', async ({ page }) => {
+  await openExample(page);
+  const words = [await nextWord(page)];
+  for (const key of ['y', 'n', 'l']) {
+    await page.keyboard.press(key);
+    words.push(await nextWord(page, words.at(-1)));
+  }
+  // As when somebody holds the keys down on a slow computer.
+  await page.evaluate(() => {
+    for (let times = 0; times < 2; times++) {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true, cancelable: true }));
+    }
+  });
+  await expect(page.getByText(`Undone: keeping out “${words[1]}”`)).toBeVisible();
+  await expect(word(page)).toHaveText(words[1]!);
+});
+
 test('shows the next word before the recount is finished', async ({ page }) => {
   await openExample(page);
   await nextWord(page);
@@ -365,10 +382,18 @@ for (const [name, language, text, tag] of [
 test('the answers fit into their buttons at 400% zoom', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openExample(page);
-  for (const tag of ['en', 'fr', 'es', 'pt', 'ar']) {
+  for (const tag of ['en', 'es', 'fr', 'pt', 'ru', 'hy', 'ar']) {
     await switchLanguage(page, tag);
-    const sticksOut = await page.locator('.ask-answers button').evaluateAll((buttons) => buttons.filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth).map(({ textContent }) => textContent));
-    expect(sticksOut, tag).toEqual([]);
+    // Measured, because browsers do not agree on the scrollWidth of a button.
+    const tooWide = await page.locator('.ask-answers button').evaluateAll((buttons) =>
+      (buttons as HTMLElement[]).filter((button) => {
+        const content = document.createRange();
+        content.selectNodeContents(button);
+        const { paddingLeft, paddingRight, borderLeftWidth, borderRightWidth } = getComputedStyle(button);
+        const around = [paddingLeft, paddingRight, borderLeftWidth, borderRightWidth].reduce((sum, width) => sum + parseFloat(width), 0);
+        return content.getBoundingClientRect().width > button.getBoundingClientRect().width - around + 0.5;
+      }).map(({ innerText }) => innerText));
+    expect(tooWide, tag).toEqual([]);
   }
 });
 

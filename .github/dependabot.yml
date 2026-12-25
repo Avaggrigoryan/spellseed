@@ -12,6 +12,10 @@ updates:
       tools:
         dependency-type: development
         update-types: [minor, patch]
+    ignore:
+      # They describe the oldest Node.js that Spellseed runs with, so that nothing newer gets used by mistake.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /

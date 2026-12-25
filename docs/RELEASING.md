@@ -95,6 +95,7 @@ A version on npm can never be replaced.
 | `npm run build:programs -- linux-x64` | Bun, in the version of `.bun-version` |
 | `node scripts/try-program.mjs release/<file>` | works with the program for your system and with the npm package |
 | `npm run e2e` | Chromium: `npx playwright install chromium` |
+| `E2E_BROWSER=firefox npm run e2e` | Firefox: `npx playwright install firefox`. The same with `webkit`, which Safari is made from |
 | `npm run e2e:smoke` | the same. The part that also runs on Windows |
 | `npm run build:site && npm run e2e:site` | the same. See [DEPLOY.md](DEPLOY.md) |
 

@@ -116,6 +116,11 @@
     .ask-answers kbd {
       display: none;
     }
+    /* "Después" is as long as it gets. */
+    .ask-answers .button {
+      padding-inline: var(--space-1);
+      font-size: var(--text-body);
+    }
   }
 
   .ask-last {

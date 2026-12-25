@@ -46,15 +46,16 @@ export function OneByOne({ project }: { project: Project }) {
     });
   });
 
-  useSignalEffect(() => {
-    const now = store.project.value;
+  // Subscribed, because that hears of each change at once. A signal effect waits for the next picture on the screen, and
+  // two steps taken back before it would look like one, which leads to the wrong word.
+  useEffect(() => store.project.subscribe((now) => {
     const before = known.current;
     if (!now) return;
     known.current = now;
     if (now === ours.current || now.decisions === before.decisions) return;
-    untracked(() => review.follow(before, now));
+    review.follow(before, now);
     last.value = null;
-  });
+  }), []);
 
   useEffect(() => {
     if (!asked) return;

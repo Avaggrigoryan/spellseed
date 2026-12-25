@@ -23,7 +23,8 @@ open them again at the new one. So decide on the address before you tell people 
 2. **Settings > Secrets and variables > Actions > Variables > New repository variable**: name `PAGES`, value `on`.
 3. **Actions > Website > Run workflow**. The address stands in the finished run.
 
-From then on, every push to `main` updates the website, when the short browser tests pass. To stop that, delete the
+From then on, every push to `main` updates the website, when the short browser tests pass. Afterwards a browser opens the
+new website, makes a dictionary there, and follows the links to the source code. To stop that, delete the
 variable. Then the website only changes when you run the workflow yourself. In copies of the repository it never runs by
 itself.
 
