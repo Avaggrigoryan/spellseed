@@ -179,6 +179,8 @@ The same tests run in Chromium, Firefox and WebKit, which Safari is made from. S
   worker, and the test never sees the request.
 - Copy and paste with the keys, as `clipboard.spec.ts` does. Only Chromium lets a test read and write the clipboard itself.
 - Only Chromium can play an input method.
+- Give undo only one step to take back in a text field. For WebKit on a Mac, all that a test does there is one step. The
+  system tells steps apart by real clicks and keys, and those of Playwright go past it.
 
 If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first, or use
 another port, which also gets a build of its own: `E2E_PORT=4400 npm run e2e`.

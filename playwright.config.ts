@@ -25,7 +25,11 @@ export default defineConfig<Options>({
     baseURL: `http://localhost:${PORT}${FOLDER}`,
     built: BUILT,
     ...devices[DEVICE],
-    launchOptions: { executablePath: PROGRAM },
+    launchOptions: {
+      executablePath: PROGRAM,
+      // Chromium on Linux gives up on file names with accents where the system is set to no language at all, as in many containers.
+      env: { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string>,
+    },
     locale: 'en-US',
     trace: 'off',
   },

@@ -50,6 +50,10 @@ test.describe('writing', () => {
   test('a click brings words from the list, and the browser can take the change back', async ({ page }) => {
     await openProject(page, yoruba(), 'try');
     await box(page).fill('Ilé wa daraa ní ojà.\nỌjà náà daraa.');
+    // Whoever comes back finds the text, in a new box without steps to take back. In WebKit on a Mac, undo would take back
+    // fill() as well: there the system tells steps apart by real clicks and keys, and those of Playwright go past it.
+    await goToPlace(page, 'home');
+    await goToPlace(page, 'try');
     await clickOn(page, 'ojà');
     await expect(popover(page)).toContainText('This word is not in the list.');
     await expect(box(page)).toBeFocused();

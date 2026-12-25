@@ -6,9 +6,6 @@ import { createEngine } from '@spellseed/engine';
 import { strFromU8, unzipSync } from 'fflate';
 import { expect, goToPlace, openExample, openProject, reloadWhenSaved, switchLanguage, test } from './support.ts';
 
-// Chromium on Linux gives up on file names with accents where the system is set to no language at all, as in many containers.
-test.use({ launchOptions: { env: { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string> } });
-
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 const WORDS = ['ilé', 'wa', 'dára', 'ọjà', 'ẹ̀tọ́'];
 
