@@ -10,7 +10,7 @@ export interface Options {
   built: string;
 }
 
-/** E2E_SLOW=500: every answer of the worker takes half a second longer, as on a slow computer. */
+/** E2E_SLOW=500: every answer of the worker takes half a second longer, and drawing the page a tenth, as on a slow computer. */
 const DELAY = Number(process.env.E2E_SLOW ?? 0);
 
 /** Every test fails when the page reports an error: an exception, a refused resource, a broken rule of the content policy. */
@@ -22,6 +22,18 @@ export const test = base.extend<{ problems: string[] } & Options>({
         const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
         Worker.prototype.postMessage = function (...args: unknown[]) {
           setTimeout(() => post.apply(this, args), delay);
+        };
+        const { requestAnimationFrame: request } = window;
+        const waiting = new Map<number, number>();
+        let last = 0;
+        window.requestAnimationFrame = (callback) => {
+          const id = ++last;
+          waiting.set(id, window.setTimeout(() => request((now) => waiting.delete(id) && callback(now)), delay / 5));
+          return id;
+        };
+        window.cancelAnimationFrame = (id) => {
+          clearTimeout(waiting.get(id));
+          waiting.delete(id);
         };
       }, DELAY);
     }

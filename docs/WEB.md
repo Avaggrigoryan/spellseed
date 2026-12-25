@@ -111,8 +111,10 @@ a component that renders `<PageHead />` and `<Main>`. `Main` takes the focus whe
 with one `h1`.
 
 When a button goes away with what it did, `ui/keep-focus.ts` takes the keyboard to the nearest thing that is left: a
-line marked `data-focus-stop`, or the heading of that part. If you know a better place, set the focus there yourself.
-Otherwise there is nothing to do, but a test in `keyboard.spec.ts` is worth it.
+line marked `data-focus-stop`, or the heading of that part. If you know a better place, set the focus there yourself, in an
+effect or with `focusSoon()`. In a list where every row has several buttons, that is the same button of the next row,
+because people press Enter again without looking. Otherwise there is nothing to do, but a test in `keyboard.spec.ts` is
+worth it.
 
 ## Add a text
 
@@ -189,8 +191,9 @@ The same tests run in Chromium, Firefox and WebKit, which Safari is made from. S
 - Give undo only one step to take back in a text field. For WebKit on a Mac, all that a test does there is one step. The
   system tells steps apart by real clicks and keys, and those of Playwright go past it.
 
-`E2E_SLOW=500 npm run e2e` makes every answer of the worker half a second late. What fails only then would fail for somebody
-with an old computer, or now and then on GitHub. Look for the reason, and do not just wait longer.
+`E2E_SLOW=500 npm run e2e` makes every answer of the worker half a second late, and every `requestAnimationFrame()` a tenth
+of a second. What fails only then would fail for somebody with an old computer, or now and then on GitHub. Look for the
+reason, and do not just wait longer.
 
 If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first, or use
 another port, which also gets a build of its own: `E2E_PORT=4400 npm run e2e`.

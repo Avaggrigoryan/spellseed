@@ -56,7 +56,8 @@ test('adds and removes words, says what became of each, and takes every step bac
 
   await unknown.getByRole('button', { name: 'Leave out zzyx' }).click();
   await expect(unknown.getByText('zzyx')).toHaveCount(0);
-  await expect(unknown.locator('button:focus')).toHaveCount(1);
+  // On to the next word, and to the button that does the same.
+  await expect(unknown.getByRole('button', { name: 'Leave out á' })).toBeFocused();
   await page.getByRole('button', { name: 'Show again' }).click();
   await expect(unknown.getByText('zzyx')).toHaveCount(1);
   // Whoever has already gone on is not called back.
@@ -70,6 +71,7 @@ test('adds and removes words, says what became of each, and takes every step bac
   await page.getByRole('button', { name: 'Show again' }).click();
 
   await unknown.getByRole('button', { name: 'Add náà' }).click();
+  await expect(unknown.getByRole('button', { name: 'Add sí' })).toBeFocused();
   await expect(underlined(page).filter({ hasText: 'náà' })).toHaveCount(0);
   await expect(main(page).getByRole('heading', { name: '1 word changed' })).toBeVisible();
 

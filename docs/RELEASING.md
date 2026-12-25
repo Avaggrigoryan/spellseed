@@ -100,7 +100,7 @@ A version on npm can never be replaced.
 | `npm run e2e` | Chromium: `npx playwright install chromium` |
 | `E2E_BROWSER=firefox npm run e2e` | Firefox: `npx playwright install firefox`. The same with `webkit`, which Safari is made from |
 | `E2E_PROGRAM=/path/to/chrome npm run e2e` | an old Chrome or Chromium, down to version 109. GitHub does this with 109 |
-| `E2E_SLOW=500 npm run e2e` | Chromium. Every calculation takes half a second longer, as on a slow computer. GitHub does this with version 109 |
+| `E2E_SLOW=500 npm run e2e` | Chromium. Every calculation takes half a second longer, and drawing the page a tenth, as on a slow computer. GitHub does this with version 109 |
 | `npm run e2e:smoke` | Chromium. The part that also runs on Windows |
 | `npm run build:site && npm run e2e:site` | Chromium. See [DEPLOY.md](DEPLOY.md) |
 

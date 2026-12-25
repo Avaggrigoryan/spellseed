@@ -176,8 +176,8 @@ jobs:
           docker create --name old mcr.microsoft.com/playwright:v1.29.2-focal@sha256:2c0c1bc5c6ca552bebd01bcf9e108eb3cc503582dba6cf25420ce4e0fb4620d7
           docker cp old:/ms-playwright/chromium-1041/chrome-linux "$RUNNER_TEMP/chromium-109"
           "$RUNNER_TEMP/chromium-109/chrome" --version
-      # Windows 7 and 8 run on old computers. So every calculation takes half a second longer here. The tests mostly wait
-      # for that, and more of them fit in at once.
+      # Windows 7 and 8 run on old computers. So every calculation takes half a second longer here, and drawing the page a
+      # tenth. The tests mostly wait for that, and more of them fit in at once.
       - run: npm run e2e -- --workers 4
         env:
           E2E_PROGRAM: ${{ runner.temp }}/chromium-109/chrome

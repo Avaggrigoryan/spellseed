@@ -224,13 +224,13 @@ function Unknown({ report: { unknown, unknownCount }, language }: { report: Audi
   const isCut = unknownCount > unknown.length;
   const count = unknownCount - (unknown.length - words.length);
 
-  /** The row is about to go, so its neighbour gets the focus. */
-  const answer = (index: number, act: () => void, message: string) => {
+  /** The row is about to go, so its neighbour gets the focus: the same button, for whoever presses Enter again means the same again. */
+  const answer = (index: number, button: 'button:first-child' | 'button:last-child', act: () => void, message: string) => {
     act();
     announce(message);
     focusSoon(() => {
       const rows = list.current?.querySelectorAll<HTMLElement>('li');
-      return rows?.[Math.min(index, rows.length - 1)]?.querySelector('button') ?? title.current;
+      return rows?.[Math.min(index, rows.length - 1)]?.querySelector<HTMLElement>(button) ?? title.current;
     });
   };
 
@@ -249,13 +249,16 @@ function Unknown({ report: { unknown, unknownCount }, language }: { report: Audi
               <UserText language={language}>{word}</UserText> <span class="soft small">{t('repair.times', { count: times })}</span>
             </span>
             <span class="row">
-              <Button label={t('repair.addLabel', { word })} onClick={() => answer(index, () => addWord(word), t('repair.wordAdded', { word }))}>
+              <Button
+                label={t('repair.addLabel', { word })}
+                onClick={() => answer(index, 'button:first-child', () => addWord(word), t('repair.wordAdded', { word }))}
+              >
                 {t('repair.add')}
               </Button>
               <Button
                 kind="quiet"
                 label={t('repair.leaveLabel', { word })}
-                onClick={() => answer(index, () => (leftOut.value = new Set([...left, word])), t('repair.wordLeft', { word }))}
+                onClick={() => answer(index, 'button:last-child', () => (leftOut.value = new Set([...left, word])), t('repair.wordLeft', { word }))}
               >
                 {t('repair.leave')}
               </Button>
