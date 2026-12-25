@@ -145,26 +145,38 @@ describe('help with the first word', () => {
 describe('checking words', () => {
   const row = (word: string): FormRow => ({ word, count: 1, forms: [{ text: `${word}no`, standing: 'seen' }, { text: `${word}ka`, standing: 'refused' }] });
   const answer = (rows: string[], next: string[]) => ({ rows: rows.map(row), next: next.map(row), candidates: 9, bulk: null });
+  const receive = (checking: Checking, rows: string[], next: string[], now = pattern) => checking.receive(answer(rows, next), now, checking.now.value);
   const batch = (letter: string) => Array.from({ length: AT_ONCE }, (_, index) => letter + index);
   const [first, second] = [batch('a'), batch('b')];
   const { pattern } = taught();
 
   it('shows the next words at once, and never those that were answered', () => {
     const checking = new Checking();
-    checking.receive(answer(first, second), pattern);
+    receive(checking, first, second);
     expect(checking.now.value).toEqual(first);
+    const before = checking.now.value;
     const answered = withMembers(pattern, checking.rows.value.map((each) => toMember(each, checking.markOf(each))));
     expect(answered.members.slice(1)).toEqual(first.map((word) => yes(word, [1])));
     checking.next(answered);
-    expect(checking.rows.value.map(({ word }) => word)).toEqual(second);
-    // An answer to the question from before.
-    checking.receive(answer(first, second), answered);
+    const shown = () => checking.rows.value.map(({ word }) => word);
+    expect(shown()).toEqual(second);
+    // An answer to the question from before knows only some of them.
+    checking.receive(answer(['c0', ...second.slice(1)], []), answered, before);
+    expect(shown()).toEqual(second);
+    receive(checking, second, batch('c'), answered);
+    expect(shown()).toEqual(second);
+  });
+
+  it('goes on when the words on the screen were accepted with the rest', () => {
+    const checking = new Checking();
+    receive(checking, first, second);
+    receive(checking, second, [], withMembers(pattern, first.map((word) => yes(word))));
     expect(checking.now.value).toEqual(second);
   });
 
   it('keeps marks, also through undo', () => {
     const checking = new Checking();
-    checking.receive(answer(['a', 'b'], []), pattern);
+    receive(checking, ['a', 'b'], []);
     checking.mark(row('a'), { out: true, off: new Set() });
     const answered = withMembers(pattern, checking.rows.value.map((each) => toMember(each, checking.markOf(each))));
     expect(answered.members[1]).toEqual({ word: 'a', verdict: 'no', except: [] });
@@ -184,14 +196,25 @@ describe('checking words', () => {
 
   it('passes words by until they are wanted again', () => {
     const checking = new Checking();
-    checking.receive(answer(first, second), pattern);
+    receive(checking, first, second);
     checking.pass(pattern);
     expect(checking.now.value).toEqual(second);
     checking.pass(pattern);
     expect([checking.now.value, checking.passed.value]).toEqual([[], [...first, ...second]]);
     checking.passedBack();
-    checking.receive(answer(first, second), pattern);
+    receive(checking, first, second);
     expect(checking.now.value).toEqual(first);
+  });
+
+  it('leaves an empty list as it is, for another one would be asked about again, without end', () => {
+    const checking = new Checking();
+    receive(checking, ['a'], []);
+    checking.pass(pattern);
+    const nothing = checking.now.value;
+    expect(nothing).toEqual([]);
+    receive(checking, ['a'], []);
+    receive(checking, [], []);
+    expect(checking.now.value).toBe(nothing);
   });
 
   it('takes an answer back', () => {

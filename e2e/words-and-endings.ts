@@ -93,8 +93,6 @@ async function endings(page: Page, look: (state: string) => Promise<void>): Prom
   await page.locator('[data-at="0/0"]').click();
   await page.locator('[data-at="1/1"]').click();
   for (const looked of [8, 16]) {
-    // Under load the next eight words come in two parts.
-    await expect(page.locator('[data-at="7/0"]')).toBeVisible();
     await accept.click();
     await expect(answers).toContainText(String(looked));
   }

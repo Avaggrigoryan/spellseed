@@ -34,7 +34,10 @@ test.describe('writing', () => {
     await openProject(page, yoruba(), 'try');
     await expect(result(page)).toHaveText('Write something in Yorùbá, or paste it');
     await box(page).click();
-    await page.keyboard.type('Ilé wa dáraa');
+    // The first answer takes longest: the dictionary has to be written for it.
+    await page.keyboard.type('Ilé wa ');
+    await expect(result(page)).toHaveText('All 2 words are in the list');
+    await page.keyboard.type('dáraa');
     await expect(page.locator('.try-copy .is-held')).toHaveText('dáraa');
     await expect(underlined(page)).toHaveCount(0);
     await expect(result(page)).toHaveText('All 2 words are in the list');
@@ -44,7 +47,7 @@ test.describe('writing', () => {
     // Or when the person stops to think.
     await page.keyboard.type('ojà');
     await expect(underlined(page)).toHaveCount(1);
-    await expect(underlined(page)).toHaveText(['dáraa', 'ojà'], { timeout: 4000 });
+    await expect(underlined(page)).toHaveText(['dáraa', 'ojà']);
   });
 
   test('a click brings words from the list, and the browser can take the change back', async ({ page }) => {
@@ -129,16 +132,18 @@ test.describe('writing', () => {
     await page.addInitScript(() => {
       const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
       Worker.prototype.postMessage = function (...args: unknown[]) {
-        if ('isSlow' in window) setTimeout(() => post.apply(this, args), 3000);
+        if ('isSlow' in window) setTimeout(() => post.apply(this, args), 60_000);
         else post.apply(this, args);
       };
     });
     await openProject(page, yoruba(), 'try');
     await box(page).fill('Tóbi ni ilé náà. TÓBI!');
     await clickOn(page, 'Tóbi');
+    const add = popover(page).getByRole('button', { name: 'Add “tóbi” to the word list', exact: true });
+    await expect(add).toBeVisible();
     await page.evaluate(() => Object.assign(window, { isSlow: true }));
-    await popover(page).getByRole('button', { name: 'Add “tóbi” to the word list', exact: true }).click();
-    await expect(underlined(page)).toHaveText(['ni'], { timeout: 1000 });
+    await add.click();
+    await expect(underlined(page)).toHaveText(['ni']);
   });
 
   test('a name can be added with its capital only', async ({ page }) => {

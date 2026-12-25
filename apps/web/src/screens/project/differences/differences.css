@@ -4,6 +4,10 @@
     flex-direction: column;
     gap: var(--space-5);
   }
+  /* Nobody waits for this one: it shows how much is settled. */
+  .differences .progress {
+    animation: none;
+  }
   .difference-setting {
     font-size: var(--text-title);
     font-weight: 700;

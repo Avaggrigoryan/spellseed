@@ -20,6 +20,9 @@ export default defineConfig<Options>({
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   workers: 2,
+  // Twice as long as usual, for slow computers. Only a test that fails takes that long.
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}${FOLDER}`,

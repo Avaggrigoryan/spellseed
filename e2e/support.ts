@@ -10,9 +10,23 @@ export interface Options {
   built: string;
 }
 
+/** E2E_SLOW=500: every answer of the worker takes half a second longer, as on a slow computer. */
+const DELAY = Number(process.env.E2E_SLOW ?? 0);
+
 /** Every test fails when the page reports an error: an exception, a refused resource, a broken rule of the content policy. */
 export const test = base.extend<{ problems: string[] } & Options>({
   built: ['apps/web/dist', { option: true }],
+  context: async ({ context }, use) => {
+    if (DELAY > 0) {
+      await context.addInitScript((delay) => {
+        const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
+        Worker.prototype.postMessage = function (...args: unknown[]) {
+          setTimeout(() => post.apply(this, args), delay);
+        };
+      }, DELAY);
+    }
+    await use(context);
+  },
   problems: [
     async ({ page }, use) => {
       const problems: string[] = [];
@@ -89,8 +103,25 @@ export async function openScreen(page: Page, name: keyof typeof SCREENS): Promis
   await expect(page.locator(SCREENS[name])).toBeVisible();
 }
 
+/**
+ * Waits until nothing on the page says any more that something is coming. Whatever looks at a whole page once begins with this.
+ * Otherwise it may see only "Loading…" or a bar, and pass.
+ */
+export async function isComplete(page: Page): Promise<void> {
+  await expect(page.locator('.boot, .screen-wait')).toHaveCount(0);
+  // The bars of these two screens are there to stay.
+  await expect(page.locator('.progress:not(.kit *, .differences *)').filter({ visible: true })).toHaveCount(0);
+}
+
+/** Folds out everything on the page. */
+export async function openDetails(page: Page): Promise<void> {
+  await isComplete(page);
+  await page.evaluate(() => document.querySelectorAll('details').forEach((details) => (details.open = true)));
+}
+
 /** Nothing sticks out at the side: neither of the page, nor of an open dialog, for which the page does not get any wider. */
 export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  await isComplete(page);
   const tooWide = await page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll('dialog[open]')]
       .filter((element) => element.scrollWidth > element.clientWidth)

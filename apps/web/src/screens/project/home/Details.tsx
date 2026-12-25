@@ -87,7 +87,7 @@ function Licence({ licence }: { licence: string }) {
 function LicenceLabel({ name }: { name: (typeof LICENCES)[number] }) {
   return (
     <>
-      <strong>{name}</strong> {t(`home.licence_${name}`)}
+      <strong translate={false}>{name}</strong> {t(`home.licence_${name}`)}
     </>
   );
 }

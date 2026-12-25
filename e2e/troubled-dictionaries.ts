@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { writeZip } from '@spellseed/core';
-import { expect } from './support.ts';
+import { expect, openDetails } from './support.ts';
 
 /** Small dictionaries that together have every kind of mistake the program knows. */
 
@@ -58,7 +58,6 @@ export async function openDictionary(page: Page, files: Upload | Upload[]): Prom
 
 /** Shows a troubled dictionary in all its states and calls `visit` in each. Uses no texts of the interface, so it works in every language. */
 export async function everyRepair(page: Page, visit: (state: string) => Promise<void>): Promise<void> {
-  const openPlaces = () => page.evaluate(() => document.querySelectorAll('details').forEach((details) => (details.open = true)));
   await chooseDictionary(page, loose('yo', YORUBA)[0]!);
   await expect(page.locator('.notice-problem')).toBeVisible();
   await visit('half a dictionary');
@@ -67,11 +66,11 @@ export async function everyRepair(page: Page, visit: (state: string) => Promise<
   await visit('which one');
   await page.locator('.repair-choice .button').first().click();
   await expect(page.locator('.repair-effect')).toBeVisible();
-  await openPlaces();
+  await openDetails(page);
   await visit('Uyghur');
   await page.locator('.repair-head .button-quiet').last().click();
   await openDictionary(page, archive('yo.xpi', { 'manifest.json': '{"dictionaries":{"yo":"yo.dic"}}', 'yo.aff': YORUBA.aff, 'yo.dic': YORUBA.dic, 'META-INF/mozilla.rsa': 'x' }));
-  await openPlaces();
+  await openDetails(page);
   await page.locator('.try-box').fill(`${YORUBA_TEXT} zzyx zzyx`);
   await expect(page.locator('.repair-known')).toBeVisible();
   await visit('Yoruba');

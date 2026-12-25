@@ -1,5 +1,5 @@
 import { openDisagreeing } from './disagreeing.ts';
-import { EXAMPLE, expect, expectNoSidewaysScroll, goToPlace, openExample, openScreen, test } from './support.ts';
+import { EXAMPLE, expect, expectNoSidewaysScroll, goToPlace, openDetails, openExample, openScreen, test } from './support.ts';
 import { everyState } from './words-and-endings.ts';
 import { everyRepair } from './troubled-dictionaries.ts';
 import { openLetterDetails, openTroubledLetters, openTroubledTexts } from './troubled-texts.ts';
@@ -130,7 +130,7 @@ for (const width of [320, 390, 820, 1440]) {
     await openExample(page);
     for (const place of ['texts', 'letters', 'words', 'endings', 'try', 'home']) {
       await goToPlace(page, place);
-      await page.evaluate(() => document.querySelectorAll('details').forEach((details) => (details.open = true)));
+      await openDetails(page);
       await expectNoSidewaysScroll(page);
     }
     await goToPlace(page, 'try');

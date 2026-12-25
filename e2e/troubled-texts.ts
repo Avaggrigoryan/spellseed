@@ -29,7 +29,8 @@ export async function openTroubledTexts(page: Page): Promise<void> {
     file('old.txt', Buffer.from([0x50, 0xf8, 0xed, 0x6c, 0x69, 0x9a, 0x20, 0x9e, 0x6c, 0x75, 0x0a])),
     file('older.txt', Buffer.from([0x9e, 0x6c, 0x75, 0x20, 0x50, 0xf8, 0xed, 0x6c, 0x69, 0x9a, 0x0a])),
   ]);
-  await expect(page.locator('.encoding-sample').first()).toBeVisible();
+  // One file is read after the other.
+  await expect(page.locator('.encoding-sample').first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('looks like a list of words')).toBeVisible();
   await expect(page.getByText('is lost and shows as')).toBeVisible();
   const mix = page.locator('.text-row').filter({ hasText: 'mix' });

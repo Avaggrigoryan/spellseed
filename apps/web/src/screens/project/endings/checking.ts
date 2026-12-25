@@ -1,4 +1,4 @@
-import { computed, signal } from '@preact/signals';
+import { batch, computed, signal } from '@preact/signals';
 import type { Pattern } from '@spellseed/core';
 import type { FormRow, PatternRows } from '../../../worker/endings.ts';
 import { untouched, type RowMark } from './patterns.ts';
@@ -23,10 +23,13 @@ export class Checking {
     return this.now.value.map((word) => byWord.get(word)).filter((row) => row !== undefined);
   });
 
-  receive(answer: PatternRows, pattern: Pattern): void {
+  /** `about` is the list that was in `now` when this was asked for. */
+  receive(answer: PatternRows, pattern: Pattern, about: string[]): void {
+    // Other words are on the screen by now, and this may lack some of them. The answer about them is on its way.
+    if (about !== this.now.value) return;
     this.#answer.value = answer;
     const answered = new Set(pattern.members.map(({ word }) => word));
-    // It may have been put together before the last answers.
+    // Somebody may have accepted the rest, and these words with it.
     if (!this.now.value.some((word) => !answered.has(word))) this.next(pattern);
   }
 
@@ -34,17 +37,23 @@ export class Checking {
   next({ members }: Pattern): void {
     const gone = new Set([...members.map(({ word }) => word), ...this.passed.value, ...this.now.value]);
     const { rows = [], next = [] } = this.#answer.value ?? {};
-    this.now.value = [...rows, ...next].map(({ word }) => word).filter((word) => !gone.has(word)).slice(0, AT_ONCE);
+    const words = [...rows, ...next].map(({ word }) => word).filter((word) => !gone.has(word)).slice(0, AT_ONCE);
+    // Every other list is asked about anew. With one empty list after the other that would never end.
+    if (words.length > 0 || this.now.value.length > 0) this.now.value = words;
   }
 
   pass(pattern: Pattern): void {
-    this.passed.value = [...this.passed.value, ...this.now.value];
-    this.next(pattern);
+    batch(() => {
+      this.passed.value = [...this.passed.value, ...this.now.value];
+      this.next(pattern);
+    });
   }
 
   passedBack(): void {
-    this.passed.value = [];
-    this.now.value = [];
+    batch(() => {
+      this.passed.value = [];
+      this.now.value = [];
+    });
   }
 
   markOf = (row: FormRow): RowMark => this.#marks.value.get(row.word) ?? untouched(row);

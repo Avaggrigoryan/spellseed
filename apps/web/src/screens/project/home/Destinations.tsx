@@ -25,7 +25,7 @@ export function Destinations({ project, facts, report }: Props) {
       <p class="reading">{t('home.whereAbout')}</p>
       {isDraft(report) && <p class="reading">{t('home.draftFiles')}</p>}
       <div>
-        <Part title="LibreOffice">
+        <Part title={<span translate={false}>LibreOffice</span>}>
           <p class="reading">{t('home.oxtAbout')}</p>
           <Download
             kind="oxt"

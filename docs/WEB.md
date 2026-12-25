@@ -82,6 +82,9 @@ and call it, typed from the table:
       );
       rows.value.value; rows.busy.value; rows.error.value
 
+  A new list is a new question, even with the same words in it. So when an answer changes a signal that the question
+  reads, change it only when there is something new. Otherwise the place asks without end. `rest.spec.ts` watches for that.
+
 `overview` in `state/index.ts` is such a value for the whole app: word counts, states and the known share.
 
 "Repair a dictionary" works without a project. `screens/repair/state.ts` holds the opened files, which never change, and
@@ -170,6 +173,8 @@ accessibility (`accessibility.spec.ts`) and untranslated texts (`language.spec.t
 
 The same tests run in Chromium, Firefox and WebKit, which Safari is made from. So:
 
+- Whatever looks at a whole page once, at its width or its texts, begins with `isComplete()`. Without it, it may see only
+  "Loading…", and pass.
 - Write shortcuts with `ControlOrMeta`. `nextStop()` is the key that goes to the next button. On a Mac that is not Tab alone.
 - To load the page again after a change, use `reloadWhenSaved()`. A person would be asked whether to leave while the change
   is being stored. A test just leaves.
@@ -181,6 +186,9 @@ The same tests run in Chromium, Firefox and WebKit, which Safari is made from. S
 - Only Chromium can play an input method.
 - Give undo only one step to take back in a text field. For WebKit on a Mac, all that a test does there is one step. The
   system tells steps apart by real clicks and keys, and those of Playwright go past it.
+
+`E2E_SLOW=500 npm run e2e` makes every answer of the worker half a second late. What fails only then would fail for somebody
+with an old computer, or now and then on GitHub. Look for the reason, and do not just wait longer.
 
 If `npm run e2e` finds something on port 4317, it tests that instead of building. Stop old preview servers first, or use
 another port, which also gets a build of its own: `E2E_PORT=4400 npm run e2e`.
@@ -204,6 +212,7 @@ Chrome for Windows 7 and 8. Firefox sets its limit with `Intl.Segmenter`.
 
 - `npm run typecheck` refuses functions of JavaScript that came later. For CSS and everything else in a browser, look the
   version up on [MDN](https://developer.mozilla.org) first.
-- GitHub runs all tests in Chromium 109, too. `E2E_PROGRAM=/path/to/chrome npm run e2e` does the same on your computer.
+- GitHub runs all tests in Chromium 109, too, with `E2E_SLOW=500`. `E2E_PROGRAM=/path/to/chrome npm run e2e` does the same
+  on your computer.
 - In Firefox 125, and in a WebKit for Linux from shortly before Safari 16.4, the tests ran once, in December 2026. A few of
   them could not be judged, because the test tools of that time cannot do what they need.

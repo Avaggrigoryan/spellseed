@@ -89,10 +89,8 @@
     flex-direction: column;
     gap: var(--space-2);
   }
-  /* Most files are written before anybody could read this. */
   .download-wait {
     max-inline-size: 24rem;
-    animation: appear 1ms 400ms backwards;
   }
   .download-saved:empty {
     display: none;

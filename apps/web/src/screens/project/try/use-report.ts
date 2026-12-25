@@ -28,7 +28,8 @@ export interface Measurement {
  */
 export function useReport(project: Project, { always = false } = {}): Measurement {
   const { id } = store.summary.value!;
-  const progress = useSignal<number | null>(null);
+  // Without a report, one is made as soon as the screen is there.
+  const progress = useSignal<number | null>(project.report ? null : 0);
   const failure = useSignal<string | null>(null);
   const hasNoText = useSignal(false);
   const running = useRef<AbortController | null>(null);

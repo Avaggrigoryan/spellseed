@@ -1,4 +1,4 @@
-import { useSignal, useSignalEffect } from '@preact/signals';
+import { batch, useSignal } from '@preact/signals';
 import { ENOUGH_CHECKED, ENOUGH_RIGHT, type Pattern, type Project } from '@spellseed/core';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { formatPercent, t, tx } from '../../../i18n/index.ts';
@@ -50,15 +50,15 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
   const known = useRef(pattern);
   const answer = useLive(
     () => store.project.value && { id, now: checking.now.value, passed: checking.passed.value, count: AT_ONCE },
-    (question) => worker.call('patternRows', question),
+    async (question) => {
+      const found = await worker.call('patternRows', question);
+      const now = store.project.peek()?.patterns.find((other) => other.id === id);
+      // First the words, then the rest of the answer. Until then the page would say that none is left.
+      if (now) checking.receive(found, now, question.now);
+      return found;
+    },
   );
-  const current = () => store.project.peek()?.patterns.find((other) => other.id === id);
 
-  useSignalEffect(() => {
-    const found = answer.value.value;
-    const now = current();
-    if (found && now) queueMicrotask(() => checking.receive(found, now));
-  });
   useEffect(() => {
     if (known.current === pattern) return;
     checking.follow(known.current, pattern);
@@ -78,9 +78,12 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
   const accept = () => {
     const next = withMembers(pattern, rows.map((row) => toMember(row, checking.markOf(row))));
     known.current = next;
-    changePattern(id, next, { key: 'endings.stepCheck', values: { count: rows.length } });
-    checked.value = rows.length;
-    checking.next(next);
+    // Together. Otherwise the worker is first asked about the new answers with the words from before.
+    batch(() => {
+      changePattern(id, next, { key: 'endings.stepCheck', values: { count: rows.length } });
+      checked.value = rows.length;
+      checking.next(next);
+    });
     toFirstRow();
   };
 

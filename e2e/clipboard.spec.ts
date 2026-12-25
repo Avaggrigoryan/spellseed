@@ -25,10 +25,20 @@ test('pasted text is looked through at once', async ({ page }) => {
   await copy(page, 'Ilé wa.\r\nỌmọo');
   const box = page.getByRole('textbox', { name: /^Your text in/ });
   await box.click();
+  await page.evaluate(() => {
+    const words = document.querySelector('.try-copy')!;
+    const observer = new MutationObserver(() => {
+      if (!words.querySelector('.is-held')) return;
+      observer.disconnect();
+      words.classList.add('has-waited');
+    });
+    observer.observe(words, { subtree: true, childList: true, attributes: true });
+  });
   await page.keyboard.press('ControlOrMeta+v');
   await expect(box).toHaveValue('Ilé wa.\nỌmọo');
-  // Nobody is going to finish the last word: it was finished when it was copied.
-  await expect(page.locator('.try-copy .squiggle:not(.is-held):not([data-known])')).toHaveText(['Ọmọo'], { timeout: 1200 });
+  // Nobody is going to finish the last word: it was finished when it was copied. So it does not wait for that.
+  await expect(page.locator('.try-copy .squiggle:not(.is-held):not([data-known])')).toHaveText(['Ọmọo']);
+  await expect(page.locator('.try-copy')).not.toHaveClass(/has-waited/);
 });
 
 test('a new text can be pasted anywhere on the page', async ({ page }) => {

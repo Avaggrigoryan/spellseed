@@ -56,10 +56,14 @@ test('a browser that lets pages store nothing: everything works, with a warning'
   await expect(note(page)).toContainText('This browser does not let pages store anything');
   await page.getByRole('link', { name: 'Spellseed, all projects' }).click();
   await expect(page.getByText('Projects are gone when you close the page.')).toBeVisible();
-  // The browser asks before it closes the page.
+  // The browser asks before it leaves the page. It does so before closing it, too, but then WebKit waits only 50 ms for the
+  // page to answer. While other tests run, that can be too short.
   const asked = page.waitForEvent('dialog');
-  void page.close({ runBeforeUnload: true });
-  expect((await asked).type()).toBe('beforeunload');
+  const left = page.reload();
+  const dialog = await asked;
+  expect(dialog.type()).toBe('beforeunload');
+  await dialog.accept();
+  await left;
 });
 
 test('a second window takes over, and the first one says so', async ({ page, context }) => {
