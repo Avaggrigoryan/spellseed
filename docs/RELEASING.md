@@ -50,6 +50,9 @@ change a release. Make a new one with the next number.
 | Try ... | unpacks each program on its own system, Intel and ARM, and goes the whole way: example, endings, measuring, dictionary, app |
 | Draft of the release | compares the checksums, signs from which commit the files were made, and makes the draft |
 
+**When GitHub has no Mac free**, it gives up after 15 minutes: "The job was not acquired by Runner". The whole run then
+counts as failed, and there is no draft. Nothing is wrong with the program. Open the run and press **Re-run failed jobs**.
+
 Anybody can check a file afterwards: `gh attestation verify <file> --repo <owner>/<repository>`.
 
 They can also build it again. The same commit, the same Bun and the same `VITE_SOURCE_URL` gave the same bytes in two
