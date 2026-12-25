@@ -152,7 +152,7 @@ test('loses nothing on the way: another page, another language, another dictiona
   await expect(page.getByRole('button', { name: 'Save “yo.dic”' })).toBeVisible();
   await expect(box(page)).toHaveValue(YORUBA_TEXT);
   await switchLanguage(page, 'fr');
-  await expect(box(page)).toHaveValue(YORUBA_TEXT);
+  await expect(page.getByRole('textbox', { name: 'Un texte pour essayer le dictionnaire' })).toHaveValue(YORUBA_TEXT);
   await switchLanguage(page, 'en');
   await page.getByRole('button', { name: 'Open another dictionary' }).click();
   await expect(page.getByRole('dialog')).toContainText('lost');
