@@ -4,8 +4,8 @@ import type { PatternFacts } from '../../../worker/endings.ts';
 
 type Counts = Pick<PatternFacts, 'words' | 'unseen' | 'forms' | 'inTexts' | 'explains'>;
 
-/** With these, everything is said that can be said. */
-const MOST: Counts = { words: 100, unseen: 100, forms: 1000, inTexts: 900, explains: 100 };
+/** With these, everything is said that can be said, and the numbers are as long as in a large project. */
+const MOST: Counts = { words: 1000, unseen: 1000, forms: 10_000, inTexts: 5000, explains: 1000 };
 
 /** What a pattern does for the dictionary, counted and not guessed. */
 export function Facts({ pattern, facts }: { pattern: Pattern; facts: PatternFacts | undefined }) {

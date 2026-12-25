@@ -7,7 +7,7 @@ import { store, useLive, worker } from '../../../state/index.ts';
 import { Button, Checkbox, PlaceHead, toast, UserText } from '../../../ui/index.ts';
 import type { PatternFacts } from '../../../worker/endings.ts';
 import { hasWords, NeedsText } from '../NeedsText.tsx';
-import { undo } from '../steps.ts';
+import { offerUndo } from '../steps.ts';
 import { changePattern } from './change.ts';
 import { forgetChecking } from './checking.ts';
 import { Facts } from './Facts.tsx';
@@ -81,7 +81,7 @@ export function Endings({ project }: { project: Project }) {
             onClick={() => {
               changePattern(pattern.id, null, { key: 'endings.stepDelete', values: { name: pattern.name } });
               showList();
-              toast(t('endings.deleted', { name: pattern.name }), { label: t('common.undo'), run: undo });
+              toast(t('endings.deleted', { name: pattern.name }), offerUndo());
             }}
           >
             {t('endings.delete')}

@@ -44,12 +44,14 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
     const start = language.direction === 'rtl' ? line.right - popover.offsetWidth : line.left;
     popover.style.left = `${Math.max(0, Math.min(start - page.left, page.width - popover.offsetWidth))}px`;
     popover.style.top = `${line.bottom - page.top + 6}px`;
-    if (found.value || takesFocus) popover.scrollIntoView({ block: 'nearest' });
+    // Before the answer it is as high as it usually becomes. So the page moves at once, and not under the hand later on.
+    popover.scrollIntoView({ block: 'nearest' });
   }, [found.value]);
 
+  // Not only at first: a word that was clicked shows this as well, and F7 leads into it from there.
   useLayoutEffect(() => {
     if (takesFocus) element.current!.focus();
-  }, []);
+  }, [takesFocus]);
 
   useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -72,6 +74,7 @@ export function WordPopover({ place, language, takesFocus, onReplace, onAdd, onC
   return (
     <div
       class="try-popover"
+      data-waiting={(!found.value && !failure.value) || undefined}
       role="dialog"
       aria-labelledby={`${id}-word`}
       aria-describedby={`${id}-about`}

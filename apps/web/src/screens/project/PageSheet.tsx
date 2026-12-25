@@ -12,6 +12,9 @@ import './page-sheet.css';
 /** Long enough to see the squiggle let go before the page is turned. */
 const TURN_AFTER = 1100;
 
+/** These lines are as long as they get. */
+const LONGEST = [{ pages: 1, underlined: 100, words: 140 }, { pages: 1, underlined: 0, words: 140 }];
+
 /** False for what is folded away. Safari has checkVisibility only since 17.4. */
 const isShown = (element: HTMLElement): boolean => element.checkVisibility?.() ?? element.getClientRects().length > 0;
 
@@ -32,6 +35,7 @@ export function PageSheet() {
   const { language, sources } = store.project.value!;
   const hasText = sources.some(({ text }) => text !== undefined);
   const current = page.value.value;
+  const hasPage = current ? current.pages > 0 : hasText;
   const wanted = pageWord.value;
   const isThere = Boolean(wanted && current?.pieces.some((piece) => isWord(piece, wanted, language)));
 
@@ -61,14 +65,24 @@ export function PageSheet() {
   return (
     <aside class="page-sheet" aria-label={t('page.title')} data-open={open.value || undefined}>
       <div class="page-sheet-head">
-        <p class="page-sheet-count">
-          <PageCount page={current} error={page.error.value} />
+        <p class="page-sheet-line turns">
+          <span class="page-sheet-count"><PageCount page={current} error={page.error.value} /></span>
+          {/* On a small screen the line stands above everything else, and changes with every answer. */}
+          {hasPage && LONGEST.map((longest, twin) => (
+            <span key={twin} data-hidden><PageCount page={longest} error={null} /></span>
+          ))}
         </p>
         {current && current.refused > 0 && <p class="soft small">{t('page.refused', { count: current.refused })}</p>}
         <KnownShare />
       </div>
-      {current && current.pages > 0 && (
-        <button type="button" class="button-quiet page-sheet-fold" aria-expanded={open.value} onClick={() => (open.value = !open.value)}>
+      {hasPage && (
+        <button
+          type="button"
+          class="button-quiet page-sheet-fold"
+          data-hidden={!current || undefined}
+          aria-expanded={open.value}
+          onClick={() => (open.value = !open.value)}
+        >
           {open.value ? t('page.hide') : t('page.show')}
         </button>
       )}
@@ -110,7 +124,7 @@ function KnownShare() {
   return <p class="soft small page-sheet-share">{t('page.coverage', { share: formatPercent(numbers.known, 1) })}</p>;
 }
 
-function PageCount({ page, error }: { page: Page | undefined; error: Error | null }) {
+function PageCount({ page, error }: { page: Pick<Page, 'pages' | 'underlined' | 'words'> | undefined; error: Error | null }) {
   if (error) return <>{t('page.failed', { reason: error.message })}</>;
   if (!page || page.pages === 0) return <>{t('page.title')}</>;
   const { underlined, words } = page;

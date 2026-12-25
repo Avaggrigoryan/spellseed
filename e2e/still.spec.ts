@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
-import { createProject, defaultLanguage, newSource } from '@spellseed/core';
+import { createProject, defaultLanguage, newSource, type Source } from '@spellseed/core';
 import { openDisagreeing } from './disagreeing.ts';
 import { EXAMPLE, expect, goToPlace, makeProject, openExample, openProject, test } from './support.ts';
 import { chooseDictionary, loose, YORUBA } from './troubled-dictionaries.ts';
+import { openTroubledLetters } from './troubled-texts.ts';
 
 /*
  * On a slow computer the answers of the worker come late. What they bring must not push away a button that somebody is about
@@ -72,18 +73,29 @@ const watch = (page: Page) =>
       return (args[0] as { name?: string }).name;
     };
 
-    /** Everything to press or to write in, and where it stands on the page. */
+    /** Everything to press or to write in: where it stands on the page and in the window, and whether a press there hits it. */
     const places = () => {
-      const found = new Map<Element, { name: string; left: number; top: number }>();
+      const found = new Map<Element, { name: string; onPage: [number, number]; inWindow: [number, number]; isHit: boolean }>();
       for (const element of document.querySelectorAll<HTMLElement>('button, a[href], input, textarea, select, summary')) {
-        const { left, top, height } = element.getBoundingClientRect();
+        const { left, top, width, height } = element.getBoundingClientRect();
         if (height === 0 || element.closest(mayMove) || getComputedStyle(element).visibility === 'hidden') continue;
         const name = (element.getAttribute('aria-label') ?? (element.textContent || (element as HTMLInputElement).labels?.[0]?.textContent) ?? '').trim();
         // In a dialog that is scrolled, the page itself is not.
         const scrolled = element.closest('dialog') ?? document.documentElement;
-        found.set(element, { name, left: left + scrolled.scrollLeft, top: top + scrolled.scrollTop });
+        const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+        found.set(element, {
+          name,
+          onPage: [left + scrolled.scrollLeft, top + scrolled.scrollTop],
+          inWindow: [left, top],
+          isHit: hit !== null && (element.contains(hit) || hit.contains(element)),
+        });
       }
       return found;
+    };
+    /** How far something has moved on the page, or in the window when it was in sight there. Null when it has not. */
+    const wayOf = (before: [number, number], now: [number, number]) => {
+      const way = now.map((place, index) => Math.round(place - before[index]!));
+      return way.some((distance) => Math.abs(distance) > 2) ? way.join(', ') : null;
     };
     /** Waits until nothing has changed for three pictures. */
     const rest = async () => {
@@ -108,12 +120,14 @@ const watch = (page: Page) =>
         while (waiting.length > 0 || !document.querySelector(until) || document.querySelector('.boot, .screen-wait')) {
           const asked = waiting.length > 0 ? await letOneIn() : 'nothing asked';
           const now = await rest();
-          for (const [element, { name, left, top }] of now) {
+          for (const [element, { name, onPage, inWindow, isHit }] of now) {
             const place = before.get(element);
             // Another name: it has become something else, such as the answer to another question.
             if (place?.name !== name) continue;
-            const [x, y] = [Math.round(left - place.left), Math.round(top - place.top)];
-            if (Math.abs(x) > 2 || Math.abs(y) > 2) moves.push(`${asked}: “${name}” by ${x}, ${y}`);
+            const [way, seen] = [wayOf(place.onPage, onPage), place.isHit && wayOf(place.inWindow, inWindow)];
+            if (way) moves.push(`${asked}: “${name}” by ${way}`);
+            else if (seen) moves.push(`${asked}: “${name}” by ${seen} in the window`);
+            else if (place.isHit && !isHit) moves.push(`${asked}: “${name}” is covered`);
           }
           before = now;
         }
@@ -140,7 +154,11 @@ const expectStillAfterLoading = (page: Page, what: string) => expectStill(page, 
 for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone', 390, 844]] as const) {
   test.describe(`what comes late moves nothing on ${screen}:`, () => {
     test.use({ viewport: { width, height } });
-    test.beforeEach(({ page }) => watch(page));
+    test.beforeEach(async ({ page }) => {
+      // One answer after the other, with a look at everything after each.
+      test.slow();
+      await watch(page);
+    });
 
     test('the places of a project', async ({ page }) => {
       await page.goto('./');
@@ -156,9 +174,12 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expectStill(page, 'all words', () => page.getByRole('button', { name: 'All words' }).click(), '.word-row-word');
       await expectStill(page, 'one by one', () => page.getByRole('button', { name: 'One by one' }).click(), '.ask-word');
       const answers = page.locator('.ask-answers');
-      await expectStill(page, 'put off', () => answers.getByRole('button', { name: 'Later' }).click(), '.words-effect button');
+      await expectStill(page, 'put off', () => answers.getByRole('button', { name: 'Later' }).click(), '.words-effect p:not([data-hidden]) button');
       await expectStill(page, 'refused', () => answers.getByRole('button', { name: 'No' }).click());
       await expectStill(page, 'those put off', () => page.getByRole('button', { name: 'Look at it now' }).click(), '.ask-word');
+      await page.goto(`${page.url()}?word=with`);
+      await expect(page.locator('.ask-word')).toHaveText('with');
+      await expectStill(page, 'one with odd letters', () => answers.getByRole('button', { name: 'No' }).click(), '.ask-similar');
 
       await goToPlace(page, 'endings');
       await page.getByRole('button', { name: 'tala', exact: true }).click();
@@ -166,8 +187,40 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       const find = page.getByRole('button', { name: 'Find words that behave alike' });
       await expectStill(page, 'words that behave alike', () => find.click(), '.form-grid');
       await expectStill(page, 'the next ones', () => page.locator('.alike .button-primary').click(), '.form-grid');
+      await expectStill(page, 'those after them', () => page.locator('.alike .button-primary').click(), '.rest .button');
       await expectStill(page, 'switched off', () => page.getByRole('checkbox', { name: 'Use it in the dictionary' }).uncheck());
       await expectStillAfterLoading(page, 'what was taught');
+      await page.getByRole('button', { name: 'tala', exact: true }).click();
+      await expectStill(page, 'what is to be changed', () => page.getByRole('button', { name: 'Change name or forms' }).click(), '.teach');
+    });
+
+    test('words that come back after the last one', async ({ page }) => {
+      const language = { ...defaultLanguage('yo'), name: 'Yorùbá' };
+      const text = 'Ilé wa dára. Ọjà náà tóbi. '.repeat(4);
+      await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [newSource({ title: 'Text', text }, language)] });
+      await expect(page.locator('.finished')).toBeVisible();
+      const number = page.getByRole('spinbutton');
+      const setRule = async (from: string) => {
+        await number.fill(from);
+        await number.press('Enter');
+      };
+      await expectStill(page, 'a stricter rule', () => setRule('5'), '.finished > .turns > :last-child:not([data-hidden])');
+      await expectStill(page, 'the one from before', () => setRule('3'), '.finished > .turns > :first-child:not([data-hidden])');
+      await expectStill(page, 'no rule', () => page.getByRole('checkbox', { name: 'Accept frequent words without asking' }).uncheck());
+      await expectStill(page, 'and on', () => page.getByRole('button', { name: 'Go on' }).click(), '.ask-word');
+    });
+
+    test('letters, and what a change would do', async ({ page }) => {
+      await openTroubledLetters(page);
+      await page.locator('.alphabet button').first().click();
+      const letter = page.locator('.letter-detail');
+      await letter.getByRole('button', { name: 'It was meant to be another letter' }).click();
+      await letter.getByRole('textbox').fill('о');
+      await expectStill(page, 'another letter', () => letter.getByRole('button', { name: 'Show what changes' }).click(), '.effect-examples');
+      const apostrophe = page.getByRole('combobox', { name: 'Write it in the dictionary as' });
+      for (const sign of ['ʼ', '’']) {
+        await expectStill(page, `the apostrophe as ${sign}`, () => apostrophe.selectOption(sign), '.letter-setting .effect');
+      }
     });
 
     test('a text, while it is checked', async ({ page }) => {
@@ -184,6 +237,9 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
     test('copies that disagree', async ({ page }) => {
       await openDisagreeing(page);
       await expectStillAfterLoading(page, 'differences');
+      const sides = page.locator('.side .button');
+      await expectStill(page, 'the next one', () => sides.first().click(), '.in-texts:not([data-hidden])');
+      await expectStill(page, 'and the one after it', () => sides.last().click(), '.in-texts:not([data-hidden])');
     });
 
     test('a project without text, and a good dictionary', async ({ page }) => {
@@ -191,8 +247,11 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expectStillAfterLoading(page, 'texts');
       const language = { ...defaultLanguage('yo'), name: 'Yorùbá' };
       const text = 'Ilé wa dára. Ọjà náà tóbi. Ọmọ náà ń ṣeré. '.repeat(700);
-      await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [newSource({ title: 'Text', text }, language)] }, 'home');
+      const [first, { text: _, ...missing }] = [text, `${text} Àwọn ọmọ.`].map((text, index) => newSource({ title: `Text ${index}`, text }, language)) as [Source, Source];
+      await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [first] }, 'home');
       await expectStillAfterLoading(page, 'home');
+      await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [first, missing] }, 'texts');
+      await expectStillAfterLoading(page, 'texts, one of which is missing');
     });
 
     test('a dictionary to repair', async ({ page }) => {
@@ -208,37 +267,68 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
   });
 }
 
-test.describe('the front page does not come up before', () => {
-  /** Notes something at the moment when the front page comes up. */
-  const noteAtFirst = (page: Page, look: () => number) =>
+test.describe('nothing comes up before', () => {
+  test.beforeEach(({ page }) =>
+    page.addInitScript(() => {
+      // The app waits half a second at most, which is right for people, and too short for a computer that runs many tests at once.
+      const { setTimeout } = window;
+      window.setTimeout = ((work: () => void, after = 0) => setTimeout(work, after === 500 ? 60_000 : after)) as typeof window.setTimeout;
+    }),
+  );
+
+  /** Notes something at the moment when a part of the app comes up. */
+  const noteAtFirst = (page: Page, part: string, look: () => number) =>
     page.addInitScript(`new MutationObserver((_, observer) => {
-      if (!document.querySelector('.opening')) return;
+      if (!document.querySelector('${part}')) return;
       observer.disconnect();
       document.documentElement.dataset.atFirst = (${look})();
     }).observe(document, { childList: true, subtree: true });`);
+  const loadedFonts = () => [...document.fonts].filter(({ status }) => status === 'loaded').length;
 
   test('the list of projects', async ({ page }) => {
     await openExample(page);
-    await noteAtFirst(page, () => document.querySelectorAll('.project').length);
+    const project = page.url();
+    await noteAtFirst(page, '.opening', () => document.querySelectorAll('.project').length);
     await page.goto('./');
+    await expect(page.locator('html')).toHaveAttribute('data-at-first', '1');
+    // Also when the app was not opened there.
+    await page.goto(project);
+    await expect(page.locator('.ask-word')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.ask-word')).toBeVisible();
+    await page.getByRole('link', { name: 'Spellseed, all projects' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-at-first', '1');
   });
 
-  test.describe('', () => {
+  test.describe('its letters:', () => {
     // It would fetch the fonts itself, where a test cannot see it.
     test.use({ serviceWorkers: 'block' });
-    test('its letters, and needs no others', async ({ page }) => {
-      const fonts = new Set<string>();
+    const fonts = new Set<string>();
+    test.beforeEach(async ({ page }) => {
+      fonts.clear();
       await page.route('**/*.woff2', async (route) => {
         fonts.add(route.request().url().split('/').at(-1)!);
         await new Promise((done) => setTimeout(done, 150));
         await route.continue();
       });
-      await noteAtFirst(page, () => [...document.fonts].filter(({ status }) => status === 'loaded').length);
+    });
+
+    test('the front page, which needs only the first ones', async ({ page }) => {
+      await noteAtFirst(page, '.opening', loadedFonts);
       await page.goto('./');
       await expect(page.locator('html')).toHaveAttribute('data-at-first', '2');
       await page.evaluate(() => document.fonts.ready);
       expect([...fonts].toSorted()).toEqual(['FirstLetters-Bold.woff2', 'FirstLetters-Regular.woff2']);
+    });
+
+    test('a project in a language that needs others', async ({ page }) => {
+      const language = { ...defaultLanguage('ee'), name: 'Eʋegbe' };
+      const text = 'Ɖevi la ƒo nu kple ŋutsu ɖeka.';
+      await noteAtFirst(page, '.workspace', loadedFonts);
+      await openProject(page, { ...createProject(language, { title: 'Agbalẽ' }), sources: [newSource({ title: 'Text', text }, language)] });
+      await expect(page.locator('html')).toHaveAttribute('data-at-first', '4');
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-at-first', '4');
     });
   });
 });

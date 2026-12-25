@@ -99,7 +99,7 @@ describe('going through the words', () => {
   function begin(words = ['a', 'b', 'c', 'd']) {
     let project = projectWith();
     const review = new Review(() => project);
-    review.receive(words.map(card));
+    review.receive(words.map(card), true);
     const answer = (decision: Decision) => {
       const before = project;
       project = apply(project, deciding(project, [decision]));
@@ -128,13 +128,13 @@ describe('going through the words', () => {
     answer(yes('a'));
     answer(yes('b'));
     expect(shown()).toBeUndefined();
-    review.receive(['a', 'b', 'c'].map(card));
+    review.receive(['a', 'b', 'c'].map(card), true);
     expect(shown()).toBe('c');
   });
 
   it('leaves the word on the screen alone when new cards arrive', () => {
     const { review, shown } = begin();
-    review.receive(['x', 'y'].map(card));
+    review.receive(['x', 'y'].map(card), true);
     expect(shown()).toBe('a');
     review.next();
     expect(shown()).toBe('x');
@@ -168,8 +168,45 @@ describe('going through the words', () => {
     answer(later('a'));
     expect(shown()).toBe('b');
     review.start('later');
-    review.receive([card('a')]);
+    review.receive([card('a')], true);
     expect(shown()).toBe('a');
+  });
+
+  it('is done when the latest cards hold nothing new, and goes on only when somebody wants that', () => {
+    const { review, answer, takeBack, shown } = begin(['a', 'b']);
+    answer(yes('a'));
+    const before = answer(yes('b'));
+    // These were put together before the last answers.
+    review.receive(['a', 'b'].map(card), false);
+    expect([shown(), review.isDone.value]).toEqual([undefined, false]);
+    review.receive([], true);
+    expect(review.isDone.value).toBe(true);
+    // Another rule brings words back while somebody is still busy with the rule.
+    review.receive(['c', 'd'].map(card), true);
+    expect([shown(), review.isDone.value]).toEqual([undefined, true]);
+    // Undo leads to its word nevertheless, and from there it goes on.
+    takeBack(before);
+    expect([shown(), review.isDone.value]).toEqual(['b', false]);
+    answer(yes('b'));
+    expect([shown(), review.isDone.value]).toEqual(['c', false]);
+    // Without a word, and with others perhaps on their way.
+    answer(yes('c'));
+    answer(yes('d'));
+    expect([shown(), review.isDone.value]).toEqual([undefined, false]);
+  });
+
+  it('goes on after the end with the words that have come back', () => {
+    const { review, shown } = begin([]);
+    expect(review.isDone.value).toBe(true);
+    review.next();
+    expect(review.isDone.value).toBe(true);
+    review.receive(['c'].map(card), true);
+    expect(shown()).toBeUndefined();
+    review.next();
+    expect([shown(), review.isDone.value]).toEqual(['c', false]);
+    review.receive([], true);
+    review.start('open');
+    expect(review.isDone.value).toBe(false);
   });
 
   it('shows a word somebody asked for, and goes on with the one it interrupted', () => {

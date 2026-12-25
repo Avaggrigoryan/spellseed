@@ -4,11 +4,11 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import { direction, formatPercent, t, tx } from '../../../i18n/index.ts';
 import { go, href, route } from '../../../router.ts';
-import { store, useLive, worker } from '../../../state/index.ts';
+import { store, useLive, worker, type ChangeLabel } from '../../../state/index.ts';
 import { pageWord } from '../../../state/page-word.ts';
 import { announce, Button, Notice, Progress, Squiggle, UserText } from '../../../ui/index.ts';
 import type { NextCards, Similar } from '../../../worker/word-cards.ts';
-import { undo } from '../steps.ts';
+import { undo, undoStep } from '../steps.ts';
 import { decisionOn } from './answers.ts';
 import { Ask } from './Ask.tsx';
 import { Finished } from './Finished.tsx';
@@ -31,7 +31,8 @@ export function OneByOne({ project }: { project: Project }) {
     () => (waitsForAsked.value || !store.project.value ? null : { which: review.which.value, skip: review.passed.value, count: AHEAD }),
     ({ which, skip, count }) => worker.call('nextWords', { which, skip, count }),
   );
-  const last = useSignal<Answer | null>(null);
+  /** The last answer, and the step it was, unless it only said again what was said before. */
+  const last = useSignal<{ answer: Answer; step: ChangeLabel | null } | null>(null);
   const writing = useSignal(false);
   const similar = useSignal<Similar | null>(null);
   /** The project after our own answer. Any other new decisions come from undo and the like. */
@@ -41,8 +42,9 @@ export function OneByOne({ project }: { project: Project }) {
 
   useSignalEffect(() => {
     const answer = next.value.value;
+    const areLatest = !next.busy.value;
     untracked(() => {
-      if (answer?.which === review.which.value) review.receive(answer.cards);
+      if (answer?.which === review.which.value) review.receive(answer.cards, areLatest);
     });
   });
 
@@ -58,17 +60,21 @@ export function OneByOne({ project }: { project: Project }) {
   }), []);
 
   useEffect(() => {
-    if (!asked) return;
     let wanted = true;
-    void worker.call('wordCard', { word: asked }).then((card) => {
+    const goOn = () => {
+      if (wanted) waitsForAsked.value = false;
+    };
+    // It may also go out of the address before its card has come, with the browser's back button for example.
+    if (!asked) return goOn();
+    worker.call('wordCard', { word: asked }).then((card) => {
       if (!wanted) return;
       batch(() => {
         review.show(card);
         writing.value = false;
         last.value = null;
-        waitsForAsked.value = false;
+        goOn();
       });
-    });
+    }, goOn);
     return () => (wanted = false);
   }, [asked]);
 
@@ -96,15 +102,14 @@ export function OneByOne({ project }: { project: Project }) {
     move(() => {
       if (isNew) record(given);
       ours.current = store.project.value!;
-      last.value = given;
+      last.value = { answer: given, step: isNew ? store.canUndo.value : null };
       review.next();
     });
-    if (given.verdict !== 'later' && card?.reasons.some(({ kind }) => kind === 'odd-letters' || kind === 'repeated-letter')) {
-      void worker.call('similarWords', { word }).then((found) => {
-        if (!found) return;
-        similar.value = found;
-        announce(t('words.similar', { count: found.words.length, letters: found.letters }));
-      });
+    const others = given.verdict !== 'later' && card?.similar && withoutAnswer(store.project.value!, card.similar);
+    // A single one comes up by itself soon enough.
+    if (others && others.words.length > 1) {
+      similar.value = others;
+      announce(t('words.similar', { count: others.words.length, letters: others.letters }));
     }
   };
 
@@ -145,19 +150,19 @@ export function OneByOne({ project }: { project: Project }) {
   if (next.error.value) {
     return <Notice kind="problem"><p>{t('words.failed', { reason: next.error.value.message })}</p></Notice>;
   }
-  if (!counts || (!card && review.hasReceived(null))) return <Progress label={t('words.reading')} />;
+  if (!counts) return <Progress label={t('words.reading')} />;
 
-  const effect = <Effect counts={counts} which={review.which.value} onStart={(which) => review.start(which)} />;
-  // What the answers are good for can wait below the question: on a small screen the word itself has to be in view.
-  const isBelow = card !== undefined && review.which.value === 'open';
+  const which = review.which.value;
+  const effect = <Effect counts={counts} which={which} onStart={(other) => review.start(other)} />;
+  const others = similar.value && withoutAnswer(project, similar.value);
 
   return (
     <div class="one-by-one">
       <p class="visually-hidden" role="status">
-        {last.value && <Said project={project} answer={last.value} />}{' '}
+        {last.value && <Said project={project} answer={last.value.answer} />}{' '}
         {card && tx('words.nowAsked', { word: <Theirs project={project}>{card.word}</Theirs>, count: card.count })}
       </p>
-      {!isBelow && effect}
+      {which === 'later' && effect}
       {card ? (
         <>
           <section class="ask-frame" ref={ask} aria-labelledby="ask-title">
@@ -173,14 +178,17 @@ export function OneByOne({ project }: { project: Project }) {
           </section>
           {last.value && (
             <p class="ask-last">
-              <Said key={last.value.word} project={project} answer={last.value} release />
-              <Button kind="quiet" icon="undo" onClick={undo}>{t('common.undo')}</Button>
+              <Said key={last.value.answer.word} project={project} answer={last.value.answer} release />
+              {last.value.step && (
+                <Button kind="quiet" icon="undo" onClick={() => undoStep(last.value!.step!)}>{t('common.undo')}</Button>
+              )}
             </p>
           )}
-          {similar.value && (
-            <SimilarWords project={project} similar={similar.value} onAnswer={answerSimilar} onClose={() => (similar.value = null)} />
+          {others && others.words.length > 0 && (
+            <SimilarWords project={project} similar={others} onAnswer={answerSimilar} onClose={() => (similar.value = null)} />
           )}
-          {isBelow && effect}
+          {/* What the answers are good for can wait below the question: on a small screen the word itself has to be in view. */}
+          {which === 'open' && effect}
           <WordFacts project={project} card={card} />
           <div class="row word-moves">
             <Button kind="quiet" disabled={!review.canGoBack.value} onClick={back}>{t('words.previous')}</Button>
@@ -188,16 +196,18 @@ export function OneByOne({ project }: { project: Project }) {
           </div>
           <KeyList />
         </>
-      ) : next.busy.value || !review.hasReceived(counts.cards) ? (
-        <Progress label={t('words.reading')} />
-      ) : (
+      ) : review.isDone.value ? (
         <Finished
-          which={review.which.value}
+          which={which}
           passed={review.passed.value.length}
+          left={counts.left}
           open={counts.open}
           later={counts.later}
-          onStart={(which) => review.start(which)}
+          onGoOn={() => review.next()}
+          onStart={(other) => review.start(other)}
         />
+      ) : (
+        <Progress label={t('words.reading')} />
       )}
     </div>
   );
@@ -228,6 +238,14 @@ function Said({ project, answer, release = false }: { project: Project; answer: 
   return <span>{tx('words.saidYes', { word: release ? <Squiggle known={isIn.value}>{theirs(word)}</Squiggle> : theirs(word) })}</span>;
 }
 
+const withoutAnswer = (project: Project, { letters, words }: Similar): Similar => ({
+  letters,
+  words: words.filter(({ word }) => (decisionOn(project, word)?.verdict ?? 'later') === 'later'),
+});
+
+/** So many words are put off by few people. With them the line is as long as it gets. */
+const MANY = 1000;
+
 /** What the next answers are good for, in shares of the user's own text. */
 function Effect({ counts, which, onStart }: { counts: NextCards; which: Which; onStart: (which: Which) => void }) {
   const { answers, share } = counts.next;
@@ -255,10 +273,14 @@ function Effect({ counts, which, onStart }: { counts: NextCards; which: Which; o
         {t('words.waiting', { count: counts.open })} {isLittle && tx('words.tryEndings', { link: endings })}
       </p>
       {/* Its room is always there. What is below would move otherwise, just after somebody has put off the first word. */}
-      <p data-hidden={counts.later === 0 || undefined}>
-        {t('words.putOff', { count: counts.later })}{' '}
-        <Button kind="quiet" onClick={() => onStart('later')}>{t('words.lookAtLater', { count: counts.later })}</Button>
-      </p>
+      <div class="turns">
+        {[counts.later, MANY].map((count, twin) => (
+          <p key={twin} data-hidden={twin === 1 || count === 0 || undefined}>
+            {t('words.putOff', { count })}{' '}
+            <Button kind="quiet" onClick={() => onStart('later')}>{t('words.lookAtLater', { count })}</Button>
+          </p>
+        ))}
+      </div>
     </div>
   );
 }

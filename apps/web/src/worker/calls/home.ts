@@ -20,7 +20,7 @@ const PACKAGES: Record<PackageKind, (input: PackageInput, page: HtmlCheckerOptio
 /** What the screen says about the dictionary as it would be written now. */
 export interface HomeFacts {
   stats: DictionaryStats;
-  /** Whether there is enough running text to say how good it is. */
+  /** Whether somebody can say how good it is: there is enough running text, or a report that came with the project. */
   measurable: boolean;
   /** Plain English, from the dictionary writer: words that cannot go in, and the like. */
   warnings: string[];
@@ -56,7 +56,7 @@ export const homeCalls = {
     const { addonId } = project.info;
     return {
       stats: compiled.stats,
-      measurable: lexicon.tokens.length >= ENOUGH_TEXT,
+      measurable: project.report ? project.report.grade !== 'not-enough-text' : lexicon.tokens.length >= ENOUGH_TEXT,
       warnings: compiled.warnings,
       title: dictionaryTitle({ ...project, info: { ...project.info, title: '' } }),
       name: dictionaryName(project),

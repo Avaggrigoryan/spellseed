@@ -104,9 +104,10 @@
     }
   }
 
-  /* What stands below the sentences comes with them. What somebody is using stays, with the focus. */
-  .in-texts-wait ~ :not(:focus-within) {
-    display: none;
+  /* What stands below the sentences comes with them: among it is the button that takes over everything. What somebody is
+     using stays, with the focus. */
+  .in-texts[data-hidden] ~ :not(:focus-within) {
+    visibility: hidden;
   }
   .difference-rest {
     display: flex;

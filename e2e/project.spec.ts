@@ -1,4 +1,4 @@
-import { expect, expectNoSidewaysScroll, makeProject, openExample, test } from './support.ts';
+import { expect, expectNoSidewaysScroll, goToPlace, makeProject, openExample, test } from './support.ts';
 import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const places = ['Texts', 'Letters', 'Words', 'Endings', 'Try it', 'Take it home'];
@@ -105,6 +105,16 @@ test('the page shows real text, and another passage on request', async ({ page }
   await sheet.getByRole('button', { name: 'Show another passage' }).click();
   await expect(sheet.locator('.page-sheet-text')).not.toHaveText(before!);
   await expect(sheet.getByText('of all your running text is known')).toBeVisible();
+});
+
+test('another place starts at its top', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await openExample(page);
+  await goToPlace(page, 'try');
+  // What to do next stands at the very end.
+  await page.getByRole('main').getByRole('link', { name: 'Go to the words' }).click();
+  await expect(page.locator('.ask-word')).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
 test('folds the page away on a phone, and keeps the current place in view', async ({ page }) => {

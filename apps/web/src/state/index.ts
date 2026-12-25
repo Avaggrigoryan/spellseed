@@ -1,3 +1,4 @@
+import { loadLettersOf } from '../typeface.ts';
 import { WorkerClient } from '../worker/client.ts';
 import { browserClaims } from './claims.ts';
 import { live } from './live.ts';
@@ -19,6 +20,7 @@ export const store = new ProjectStore({
   storage: await browserStorage(),
   worker,
   claims: browserClaims(),
+  prepare: loadLettersOf,
   now: () => Date.now(),
   newId: () => Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, '0')).join(''),
 });

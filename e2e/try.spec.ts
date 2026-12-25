@@ -68,6 +68,13 @@ test.describe('writing', () => {
     await expect(box(page)).toHaveValue('Ilé wa daraa ní ojà.\nỌjà náà daraa.');
     // The word is selected now. Clicking it works all the same, and clicking elsewhere closes what is open.
     await clickOn(page, 'ojà');
+    await expect(box(page)).toBeFocused();
+    // From here the keyboard leads into it, too.
+    await page.keyboard.press('F7');
+    await expect(popover(page)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(popover(page)).toHaveCount(0);
+    await clickOn(page, 'ojà');
     await page.getByRole('heading', { level: 1 }).click();
     await expect(popover(page)).toHaveCount(0);
   });

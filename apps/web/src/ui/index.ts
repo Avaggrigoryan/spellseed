@@ -21,6 +21,6 @@ export { ScreenMessage } from './ScreenMessage.tsx';
 export { Sheet } from './Sheet.tsx';
 export { Squiggle } from './Squiggle.tsx';
 export { Tabs } from './Tabs.tsx';
-export { announce, toast, Toasts } from './Toasts.tsx';
+export { announce, toast, Toasts, type ToastAction } from './Toasts.tsx';
 export { UserText } from './UserText.tsx';
 export { WordPage } from './WordPage.tsx';

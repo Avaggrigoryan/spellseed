@@ -22,9 +22,11 @@ export function PasteDialog({ language, text: start, onClose }: { language: Lang
       error.value = t('texts.pasteEmpty');
       return;
     }
+    // The one of this project. Another one may be open when the text has been read.
+    const here = intake();
     const source = await worker.call('pastedText', { title: title.value.trim() || firstLine(text.value), text: text.value });
     onClose();
-    await intake().add([{ source, damaged: 0, looksLikeList: false }]);
+    await here.add([{ source, damaged: 0, looksLikeList: false }]);
   };
 
   return (

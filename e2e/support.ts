@@ -70,6 +70,36 @@ export async function openExample(page: Page, address = './'): Promise<void> {
   await expect(page.getByRole('complementary', { name: 'The page' }).locator('.squiggle').first()).toBeAttached();
 }
 
+/** From now on the worker hears nothing until `release`, as when it is busy. Needs `holdable` before the page is opened. */
+declare const hold: () => void;
+declare const release: () => void;
+
+export const holdable = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
+    let waiting: (() => void)[] | null = null;
+    Worker.prototype.postMessage = function (...args: unknown[]) {
+      if (waiting) waiting.push(() => post.apply(this, args));
+      else post.apply(this, args);
+    };
+    Object.assign(window, {
+      hold: () => (waiting = []),
+      release: () => {
+        const messages = waiting!;
+        waiting = null;
+        for (const send of messages) send();
+      },
+    });
+  });
+
+/** Does something while the worker is busy with something else, and something more before it answers. */
+export async function whileBusy(page: Page, act: () => Promise<unknown>, more: () => Promise<unknown>): Promise<void> {
+  await page.evaluate(() => hold());
+  await act();
+  await more();
+  await page.evaluate(() => release());
+}
+
 /** Opens a project from a file, as somebody does who got one, and goes to one of its places. */
 export async function openProject(page: Page, project: Project, place = 'words', address = './'): Promise<void> {
   await page.goto(address);

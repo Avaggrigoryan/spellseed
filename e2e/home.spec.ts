@@ -112,13 +112,31 @@ test.describe('the title page', () => {
     await expect(description).toHaveValue('Fún ilé-ìwé');
 
     const title = page.getByLabel('Title', { exact: true });
-    await title.fill('Ìwé Atúmọ̀');
+    const inProject = page.locator('.workspace-title');
+    await title.fill('Ìwé ');
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { value: true });
       document.dispatchEvent(new Event('visibilitychange'));
+      // Browsers send this to the field as well, although it keeps the focus.
+      document.activeElement!.dispatchEvent(new FocusEvent('blur'));
     });
-    await expect(page.locator('.workspace-title')).toHaveText('Ìwé Atúmọ̀');
+    await expect(inProject).toHaveText('Ìwé');
     await expect(title).toBeFocused();
+    // It is still as it was left, and one can go on in the middle of the line.
+    await expect(title).toHaveValue('Ìwé ');
+    await page.keyboard.press('End');
+    await page.keyboard.insertText('Atúmọ̀');
+    await title.press('Tab');
+    await expect(inProject).toHaveText('Ìwé Atúmọ̀');
+    // Coming and going without writing makes no further step.
+    await title.focus();
+    await title.evaluate((field) => field.dispatchEvent(new FocusEvent('blur')));
+    await title.press('Tab');
+    for (const before of ['Ìwé', 'Ìwé mi']) {
+      await page.getByRole('main').focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(inProject).toHaveText(before);
+    }
   });
 
   test('explains what it means to have no licence, and takes any other', async ({ page }, info) => {
@@ -291,6 +309,17 @@ test('works in Arabic from right to left', async ({ page }) => {
   await expect(page.locator('.cover-name')).toHaveText('Yorùbá');
   const [name, cover] = [(await page.locator('.cover-name .squiggle').boundingBox())!, (await page.locator('.cover').boundingBox())!];
   expect(name.x + name.width).toBeGreaterThan(cover.width / 2);
+});
+
+test('says how good a dictionary is that came without its texts', async ({ page }, info) => {
+  await openExample(page);
+  await goToPlace(page, 'home');
+  const standing = page.locator('.cover-note > :not([data-hidden])');
+  await expect(standing).toContainText('It is still a draft');
+  const { path } = await save(page, info, 'Save the project without texts');
+  await openProject(page, unpackProject(await readFile(path)), 'home');
+  await expect(standing).toContainText('It is still a draft');
+  await save(page, info, 'Download the report card');
 });
 
 test('offers no report card before there is enough text for one', async ({ page }) => {

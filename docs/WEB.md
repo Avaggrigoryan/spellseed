@@ -22,6 +22,7 @@ without brackets is one that translators cannot reach.
         router.ts               addresses: #/new, #/project/<id>/words, ...
         offline.ts              registers the service worker, offers new versions
         service-worker.ts       keeps the whole app on the device
+        typeface.ts             has the letters there before the text
         styles/                 tokens.css (colours, sizes, durations), base.css
         ui/                     components, imported from ui/index.ts
         i18n/                   t() and tx(); en/*.json is the source, one file per place
@@ -46,6 +47,10 @@ keeps what did not change, so `===` tells whether something is new.
 - Saving to IndexedDB, undo, and the worker's copy follow by themselves. Do not keep a second copy in a component.
 - `project.report` is dropped as soon as something changes that a measurement depends on. Store it with
   `store.edit({ set: { report } }, label)` after measuring.
+- A button that takes one step back calls `undoStep(label)` from `screens/project/steps.ts`; a message offers it with
+  `offerUndo()`. When other steps have come after that one, it says so and takes nothing back.
+- A step may need something from the worker first. Wait for it with `forStep(...)`, which gives null when another project is
+  open by then.
 - A project is open in one window at a time. Opening it in another takes it over.
 - When the browser refuses to store a project, it stays in `store.unsaved`, also after it was closed, until it could be
   stored. `store.wouldLose` is what makes the browser ask before the page is closed.
@@ -127,7 +132,9 @@ about to press it. In Safari above all, where the page does not make up for what
 - keeps its room from the start, as in `home/Cover.tsx` and `endings/Facts.tsx`: `class="turns"` puts several things in one
   place, as large as the largest, and `data-hidden` keeps the room of something that is not to be seen,
 - or lets everything below come up together with it, as in `words.css`. What somebody is using has to stay even then,
-  because it would lose the focus: `~ :not(:focus-within)`,
+  because it would lose the focus: `~ :not(:focus-within)`. Hide what was there before with `visibility`, as in
+  `letters.css`: with `display` the page would get shorter, and scroll. Safari gives no focus to a button that is clicked, so
+  whatever was pressed must not be among what waits,
 - or comes up below everything else.
 
 `still.spec.ts` lets in one answer after the other and looks after each whether something has moved. What is there at the
@@ -187,7 +194,9 @@ Lists of more than a few hundred rows go into `<LongList>`.
 package; a test compares.
 
 `public/fonts/FirstLetters-*.woff2` are a part of Andika. After changing Andika, or when a new translation of the interface
-needs other letters from the first moment, make them again with `scripts/build-first-letters.py`. It says how.
+needs other letters from the first moment, make them again with `scripts/build-first-letters.py`. It says how, and it stops
+when `styles/tokens.css` does not name all letters of Andika: nobody would ever see the others. The page waits for the first
+letters, and a project for the others that its texts need, but never longer than half a second (`typeface.ts`).
 
 Unit tests run in Node, without a page: state, worker, texts, addresses, language search, service worker. Give the store a
 `memoryStorage()` and the worker client a fake worker, as `test/store.test.ts` and `test/worker.test.ts` do.
@@ -210,6 +219,8 @@ The same tests run in Chromium, Firefox and WebKit, which Safari is made from. S
 - To hold back or refuse a file with `page.route()`, set `serviceWorkers: 'block'`. Otherwise it comes from the service
   worker, and the test never sees the request.
 - Copy and paste with the keys, as `clipboard.spec.ts` does. Only Chromium lets a test read and write the clipboard itself.
+- To see what happens when the worker is busy, use `holdable()` and `whileBusy()`: another project may be open before it
+  answers.
 - Only Chromium can play an input method.
 - Give undo only one step to take back in a text field. For WebKit on a Mac, all that a test does there is one step. The
   system tells steps apart by real clicks and keys, and those of Playwright go past it.

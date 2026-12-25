@@ -120,9 +120,10 @@
   .alike > [role='status']:empty {
     display: none;
   }
-  /* Among it is "Delete", which must not stand where the words are going to be. What somebody is using stays, with the focus. */
-  .alike:has(> .progress) ~ :not(:focus-within) {
-    display: none;
+  /* Among it is "Delete", which must not stand where the words are going to be. What somebody is using stays, with the focus.
+     It keeps its room: a page that gets shorter is moved by the browser when somebody has scrolled down to its end. */
+  :is(.alike, .rest):has(> .progress) ~ :not(:focus-within) {
+    visibility: hidden;
   }
   @media (hover: none) and (pointer: coarse) {
     .with-keyboard {

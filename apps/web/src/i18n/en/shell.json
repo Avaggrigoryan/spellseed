@@ -46,6 +46,7 @@
   "redone": "Done again: {what}",
   "nothingToUndo": "Nothing to undo",
   "nothingToRedo": "Nothing to redo",
+  "undoLater": "Other steps came after this one. Use Undo in the menu until this one is taken back, too.",
   "differences": { "one": "On {count} point two people have answered differently. It waits until somebody settles it.", "other": "On {count} points two people have answered differently. They wait until somebody settles them." },
   "differencesOpen": "Look at the differences",
   "goToTexts": "Put in a text"

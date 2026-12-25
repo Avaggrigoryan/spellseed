@@ -2,7 +2,7 @@
   .page-sheet {
     min-inline-size: 0;
   }
-  .page-sheet-count {
+  .page-sheet-line {
     font-size: var(--text-large);
     font-weight: 700;
     line-height: 1.35;
@@ -93,7 +93,8 @@
     .page-sheet-body {
       padding-inline: var(--space-6) var(--gutter);
     }
-    .page-sheet-fold {
+    .page-sheet-fold,
+    .page-sheet-line > [data-hidden] {
       display: none;
     }
   }
@@ -108,14 +109,22 @@
       padding: var(--space-2) var(--gutter);
       border-block-end: 1px solid var(--margin-line);
     }
-    /* Two lines, also when one would do. Otherwise everything below would move while somebody answers. */
-    .page-sheet-count {
-      display: grid;
-      align-content: center;
-      min-block-size: calc(var(--text-body) * 1.35 * 2);
+    .page-sheet-line {
+      align-items: center;
       font-size: var(--text-body);
     }
-    .page-sheet:not([data-open]) .page-sheet-count ~ * {
+    .page-sheet-head,
+    .page-sheet > .progress {
+      grid-area: 1 / 1;
+    }
+    .page-sheet-fold {
+      grid-area: 1 / 2;
+    }
+    /* While the texts are read, there is nothing to count. */
+    .page-sheet:has(> .progress) .page-sheet-line {
+      visibility: hidden;
+    }
+    .page-sheet:not([data-open]) .page-sheet-line ~ * {
       display: none;
     }
     .page-sheet-body {

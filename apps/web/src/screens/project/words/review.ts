@@ -17,7 +17,7 @@ export class Review {
   /** Place of the word on the screen among the seen ones; just behind them when there is none. */
   readonly #at = signal(0);
   readonly #ahead = signal<WordCard[]>([]);
-  readonly #received = signal<readonly WordCard[] | null>(null);
+  readonly #isDone = signal(false);
   readonly #project: () => Project;
 
   constructor(project: () => Project) {
@@ -25,6 +25,11 @@ export class Review {
   }
 
   readonly current = computed<WordCard | null>(() => this.#seen.value[this.#at.value] ?? null);
+  /**
+   * True once no word was left. Words that come back after that, because somebody changed the rule for example, wait for
+   * `next`. Shown by themselves, they would push away what that person is using.
+   */
+  readonly isDone = computed(() => this.#isDone.value && !this.current.value);
   readonly canGoBack = computed(() => this.#at.value > 0);
   /** Words passed by without an answer. The worker should not offer them again. */
   readonly passed = computed(() => this.#seen.value.filter(({ word }) => this.#waits(word)).map(({ word }) => word));
@@ -35,22 +40,18 @@ export class Review {
       this.#seen.value = [];
       this.#at.value = 0;
       this.#ahead.value = [];
+      this.#isDone.value = false;
     });
   }
 
-  /** Takes in the next cards. They may have been put together before the last answers. */
-  receive(cards: readonly WordCard[]): void {
+  /** Takes in the next cards. Without `areLatest` they were put together before the last answers, and others are on their way. */
+  receive(cards: readonly WordCard[], areLatest: boolean): void {
     batch(() => {
-      this.#received.value = cards;
       const seen = new Set(this.#seen.value.map(({ word }) => word));
       this.#ahead.value = cards.filter(({ word }) => !seen.has(word));
-      if (!this.current.value) this.next();
+      if (!this.current.value && !this.#isDone.value) this.next();
+      if (areLatest && !this.current.value) this.#isDone.value = true;
     });
-  }
-
-  /** Whether these are the cards it goes on with. Until then, no word on the screen does not mean that none is left. `null`: no cards so far. */
-  hasReceived(cards: readonly WordCard[] | null): boolean {
-    return this.#received.value === cards;
   }
 
   next(): void {
@@ -60,7 +61,9 @@ export class Review {
       const cards = this.#ahead.value.filter(({ word }) => this.#waits(word));
       const card = cards.shift();
       this.#ahead.value = cards;
-      if (card) this.#seen.value = [...this.#seen.value, card];
+      if (!card) return;
+      this.#seen.value = [...this.#seen.value, card];
+      this.#isDone.value = false;
     });
   }
 

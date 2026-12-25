@@ -65,7 +65,7 @@ export function Texts({ project }: { project: Project }) {
       <IntakeNews news={news} language={language} onList={(file) => (listing.value = file)} />
       {sources.length > 0 && (now || !overview.busy.value ? (
         <>
-          {now && <HowMuch now={now} texts={sources.length} facts={facts.value.value} />}
+          {now && <HowMuch now={now} sources={sources} facts={facts.value.value} />}
           <TextList project={project} facts={facts} fresh={news.fresh.value} />
         </>
       ) : (
@@ -113,8 +113,9 @@ function useFilesFromAnywhere(onFiles: (files: File[]) => void, onText: (text: s
         if (isBusyElsewhere(event.target)) return;
         // Otherwise the browser would paste it, too, into the field of the dialog that opens for it.
         event.preventDefault();
-        const files = [...(event.clipboardData?.files ?? [])];
         const text = event.clipboardData?.getData('text/plain') ?? '';
+        // Cells of a spreadsheet come with a picture of themselves.
+        const files = [...(event.clipboardData?.files ?? [])].filter(({ type }) => text.trim() === '' || !type.startsWith('image/'));
         if (files.length > 0) onFiles(files);
         else if (text.trim() !== '') onText(text);
       },

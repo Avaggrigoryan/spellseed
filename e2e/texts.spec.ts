@@ -188,6 +188,21 @@ test('details, and a text that stays private', async ({ page }) => {
   await expect(texts(page)).toHaveCount(2);
 });
 
+test('a button for undo takes back its own step and no other', async ({ page }) => {
+  await makeProject(page, 'yor', 'Yorùbá');
+  await choose(page, [file('òfin.txt', ARTICLE), file('ìwé.txt', MORE)]);
+  for (const title of ['òfin', 'ìwé']) await page.getByRole('button', { name: `Remove “${title}”` }).click();
+  await expect(texts(page)).toHaveCount(0);
+  const undoOf = (title: string) => page.locator('.toast').filter({ hasText: title }).getByRole('button', { name: 'Undo' });
+  await undoOf('òfin').click();
+  await expect(page.getByText('Other steps came after this one.')).toBeVisible();
+  await expect(texts(page)).toHaveCount(0);
+  await undoFromMenu(page);
+  await expect(texts(page).getByRole('heading')).toHaveText(['ìwé']);
+  await undoFromMenu(page);
+  await expect(texts(page)).toHaveCount(2);
+});
+
 const YORUBA_LINES = Array.from({ length: 12 }, () => `${ARTICLE} ${MORE}`).join('\n');
 const ENGLISH = 'All human beings are born free and equal in dignity and rights. They are endowed with reason and conscience and should act towards one another in a spirit of brotherhood.';
 

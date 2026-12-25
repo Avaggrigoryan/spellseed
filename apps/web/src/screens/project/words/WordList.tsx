@@ -5,6 +5,7 @@ import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import { announce, Button, LongList, Notice, Progress, SelectField, TextField, toast, UserText } from '../../../ui/index.ts';
 import type { RowQuery, Standing, WordRow } from '../../../worker/word-rows.ts';
+import { forStep } from '../steps.ts';
 import { forget, recordMany } from './record.ts';
 import { WordDialog } from './WordDialog.tsx';
 
@@ -84,7 +85,8 @@ export function WordList({ project, onAdd }: { project: Project; onAdd: () => vo
     return (await worker.call('wordsFound', { query: query.value })).filter((word) => !words.has(word));
   };
   const change = async (verdict: Verdict | null) => {
-    const list = await chosen();
+    const list = await forStep(chosen());
+    if (!list) return;
     if (verdict) recordMany(verdict, list);
     else if (forget(list) === 0) toast(t('words.forgotNothing'));
     selection.value = NONE;

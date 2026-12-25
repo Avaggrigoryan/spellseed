@@ -64,7 +64,11 @@ function Finished({ project }: { project: Project }) {
   }
   return (
     <>
-      <Cover project={project} words={known.stats.accepts} standing={known.measurable ? gradeIn(measurement) : 'unmeasured'} />
+      <Cover
+        project={project}
+        words={known.stats.accepts}
+        standing={known.measurable && !measurement.failure ? gradeIn(measurement) : 'unmeasured'}
+      />
       {facts.error.value && (
         <Notice kind="problem" title={t('home.failedTitle')}>
           <p>{errorText(facts.error.value)}</p>

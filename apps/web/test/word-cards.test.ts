@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createViews } from '../src/worker/view.ts';
-import { cardFor, nextCards, sentenceAround, similarTo } from '../src/worker/word-cards.ts';
+import { cardFor, cardOf, nextCards, sentenceAround } from '../src/worker/word-cards.ts';
 import { no, projectWith, source, yes } from './helpers.ts';
 
 const view = createViews();
@@ -59,9 +59,9 @@ describe('the next cards', () => {
   const project = projectWith([source('a', 'aja aja ẹran ẹran ilẹ̀ omi iná')]);
 
   it('come in the order of the queue without those passed by', () => {
-    const { cards, open, later } = nextCards(project, view(project), 'open', ['AJA'], 2);
+    const { cards, open, later, left } = nextCards(project, view(project), 'open', ['AJA'], 2);
     expect(cards.map(({ word }) => word)).toEqual(['ẹran', 'ilẹ̀']);
-    expect([open, later]).toEqual([5, 0]);
+    expect([open, later, left]).toEqual([5, 0, 4]);
   });
 
   it('tell what share of the running text they cover', () => {
@@ -74,19 +74,19 @@ describe('the next cards', () => {
 
 it('finds the undecided words with the same odd letters', () => {
   const project = projectWith([source('a', 'qalo qami qaro wara'), source('b', 'qaro')]);
-  const withOdd = (about: typeof project) => {
+  const cardIn = (about: typeof project) => {
     const known = view(about);
     const id = known.lexicon.byKey.get('qalo')!;
-    return { ...known, suspicions: known.suspicions.with(id, { score: 1, reasons: [{ kind: 'odd-letters', letters: 'q' }] }) };
+    const suspicions = known.suspicions.with(id, { score: 1, reasons: [{ kind: 'odd-letters', letters: 'q' }] });
+    return cardOf(about, { ...known, suspicions }, id);
   };
-  expect(similarTo(project, withOdd(project), 'qalo')).toEqual({
-    letters: 'q', words: expect.toSatisfy((words) => words.length === 2) as unknown,
-  });
-  expect(similarTo(project, withOdd(project), 'Qalo')?.words).toContainEqual({ word: 'qaro', count: 2, standing: 'open' });
-  const refused = { ...project, decisions: new Map([['qami', no('qami')], ['qaro', no('qaro')]]) };
-  expect(similarTo(refused, withOdd(refused), 'qalo')).toBeNull();
-  expect(similarTo(project, withOdd(project), 'nothere')).toBeNull();
+  const { similar } = cardIn(project);
+  expect(similar?.letters).toBe('q');
+  expect(similar?.words.toSorted((one, other) => one.word.localeCompare(other.word))).toEqual([
+    { word: 'qami', count: 1, standing: 'open' },
+    { word: 'qaro', count: 2, standing: 'open' },
+  ]);
+  expect(cardIn({ ...project, decisions: new Map([['qami', no('qami')], ['qaro', no('qaro')]]) })).not.toHaveProperty('similar');
   // One word alone is not worth a question about many.
-  const alone = { ...project, decisions: new Map([['qami', no('qami')]]) };
-  expect(similarTo(alone, withOdd(alone), 'qalo')).toBeNull();
+  expect(cardIn({ ...project, decisions: new Map([['qami', no('qami')]]) })).not.toHaveProperty('similar');
 });

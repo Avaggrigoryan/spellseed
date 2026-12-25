@@ -1,4 +1,4 @@
-import { ENOUGH_TEXT } from '@spellseed/core';
+import { ENOUGH_TEXT, type Source } from '@spellseed/core';
 import { formatPercent, t } from '../../../i18n/index.ts';
 import type { Overview } from '../../../worker/overview.ts';
 import type { TextFacts } from '../../../worker/text-facts.ts';
@@ -6,11 +6,14 @@ import type { TextFacts } from '../../../worker/text-facts.ts';
 /** Keeps the room for the true one: as many digits as most of them have. */
 const SOME_SHARE = 0.234;
 
+/** Whether the worker is going to compare them. With one text there is nothing to compare it with, and one that is missing may have the word, too. */
+const areComparable = (sources: readonly Source[]) =>
+  sources.every(({ text }) => text !== undefined) && sources.filter(({ words }) => words > 0).length > 1;
+
 /** How much text there is, and what more of it would bring. Only what was counted: no promises. */
-export function HowMuch({ now, texts, facts }: { now: Overview; texts: number; facts: TextFacts | undefined }) {
+export function HowMuch({ now, sources, facts }: { now: Overview; sources: readonly Source[]; facts: TextFacts | undefined }) {
   const { textWords, distinctWords, known } = now;
-  // With one text there is nothing to compare it with.
-  const onlyInOne = facts ? facts.onlyInOneText : texts > 1 ? SOME_SHARE : null;
+  const onlyInOne = facts ? facts.onlyInOneText : areComparable(sources) ? SOME_SHARE : null;
   return (
     <section class="stack how-much" aria-labelledby="how-much">
       <h2 id="how-much" class="how-much-count">

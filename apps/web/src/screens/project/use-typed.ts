@@ -9,20 +9,32 @@ import { askBeforeClosing } from '../../ui/index.ts';
  */
 export function useTyped(value: string, commit: (value: string) => void) {
   const typed = useSignal<string | null>(null);
-  const leave = () => {
+  /** What went into the project while somebody was still writing. */
+  const kept = useRef<string | null>(null);
+
+  /** Puts it into the project. The field goes on showing it as it was typed, because the person may go on writing. */
+  const keep = () => {
     const next = typed.value;
-    typed.value = null;
-    if (next !== null && next !== value) commit(next);
+    if (next === null || next === value || next === kept.current) return;
+    // Another window may have taken over the project.
+    if (!store.project.value) return;
+    kept.current = next;
+    commit(next);
   };
-  const last = useRef(leave);
-  last.current = leave;
+  const leave = () => {
+    keep();
+    typed.value = null;
+    kept.current = null;
+  };
+
+  const now = useRef({ keep, leave });
+  now.current = { keep, leave };
   // Somebody may go to another screen, close the page or take up another app with the caret still in the field. Most
   // browsers do not count that as leaving it.
   useLayoutEffect(() => {
-    const keep = () => last.current();
-    const hide = () => document.hidden && keep();
+    const hide = () => document.hidden && now.current.keep();
     const close = (event: BeforeUnloadEvent) => {
-      keep();
+      now.current.keep();
       if (store.wouldLose.value) askBeforeClosing(event);
     };
     addEventListener('beforeunload', close);
@@ -31,8 +43,14 @@ export function useTyped(value: string, commit: (value: string) => void) {
       removeEventListener('beforeunload', close);
       document.removeEventListener('visibilitychange', hide);
       // Now, and not after the next picture on the screen: by then the project is closed.
-      keep();
+      now.current.leave();
     };
   }, []);
-  return { value: typed.value ?? value, onValue: (next: string) => void (typed.value = next), onBlur: leave };
+
+  return {
+    value: typed.value ?? value,
+    onValue: (next: string) => void (typed.value = next),
+    /** Comes also when only the window is left. Then the caret is still in the field. */
+    onBlur: (event?: Event) => (event && event.currentTarget === document.activeElement ? keep() : leave()),
+  };
 }

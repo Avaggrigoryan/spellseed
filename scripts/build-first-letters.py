@@ -6,9 +6,11 @@
 They are there together with the page, also on a slow connection. Andika itself is loaded when a text needs other letters.
 All marks are in, and every letter that can be put together from a letter and a mark that are in: this way both fonts draw a
 text exactly alike. The name is another one because the licence of Andika asks for that whenever something is changed.
-LETTERS is also in apps/web/src/styles/tokens.css.
+LETTERS is also in apps/web/src/styles/tokens.css, beside the letters that Andika itself is loaded for.
 """
 
+import re
+import sys
 from pathlib import Path
 
 from fontTools.subset import Options, Subsetter, parse_unicodes
@@ -18,10 +20,22 @@ LETTERS = (
     "U+20-7E, U+A0-17F, U+1A0-1A1, U+1AF-1B0, U+1CD-233, U+2B0-36F, U+400-489, U+4C1-4C2, U+4D0-4F9, U+1AB0-1AFF, U+1DC0-1EFF, "
     "U+2000-2015, U+2018-201E, U+2022, U+2026, U+202F, U+2039-203A, U+2190-2193, U+2212, U+FE20-FE2F"
 )
-FONTS = Path(__file__).parent.parent / "apps/web/public/fonts"
+WEB = Path(__file__).parent.parent / "apps/web"
+FONTS = WEB / "public/fonts"
+TOKENS = (WEB / "src/styles/tokens.css").read_text(encoding="utf8")
+
+
+def letters(ranges: str) -> set[int]:
+    return set(parse_unicodes(re.sub(r"\s", "", ranges)))
+
 
 for style in ("Regular", "Bold"):
-    font = TTFont(FONTS / f"Andika-{style}.woff2")
+    # The date stays the one of Andika. Otherwise the files would be others each time.
+    font = TTFont(FONTS / f"Andika-{style}.woff2", recalcTimestamp=False)
+    for loaded_for in re.findall(r"font-family: Andika;[^}]*unicode-range: ([^;]*);", TOKENS):
+        # The mark at the beginning of files is no letter.
+        if missing := set(font.getBestCmap()) - letters(loaded_for) - {0xFEFF}:
+            sys.exit("tokens.css does not have these letters of Andika: " + ", ".join(f"U+{letter:04X}" for letter in sorted(missing)))
     version = font["name"].getDebugName(5)
     options = Options(
         layout_features=["ccmp", "liga", "locl", "mark", "mkmk"],
@@ -30,7 +44,7 @@ for style in ("Regular", "Bold"):
         drop_tables=[*Options().drop_tables, "Silt"],
     )
     subsetter = Subsetter(options)
-    subsetter.populate(unicodes=parse_unicodes(LETTERS.replace(" ", "")))
+    subsetter.populate(unicodes=letters(LETTERS))
     subsetter.subset(font)
     names = {
         1: "First Letters",

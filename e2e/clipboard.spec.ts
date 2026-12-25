@@ -41,6 +41,24 @@ test('pasted text is looked through at once', async ({ page }) => {
   await expect(page.locator('.try-copy')).not.toHaveClass(/has-waited/);
 });
 
+test('cells of a spreadsheet are pasted as text, although a picture of them comes along', async ({ page }) => {
+  await makeProject(page, 'yor', 'Yorùbá');
+  const paste = (text: string) =>
+    page.evaluate((text) => {
+      const clipboardData = new DataTransfer();
+      if (text) clipboardData.setData('text/plain', text);
+      clipboardData.items.add(new File(['PNG'], 'image.png', { type: 'image/png' }));
+      document.body.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), { clipboardData }));
+    }, text);
+  await paste('Ilé\tọjà');
+  await expect(page.getByRole('dialog').getByLabel('The text')).toHaveValue('Ilé\tọjà');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // A picture alone is a file like any other, and whoever pastes it hears why it is of no use.
+  await paste('');
+  await expect(page.getByText('image.png')).toBeVisible();
+});
+
 test('a new text can be pasted anywhere on the page', async ({ page }) => {
   await makeProject(page, 'yor', 'Yorùbá');
   await copy(page, 'Gbogbo ènìyàn ni a bí ní òmìnira.');

@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { deriveOp, type Pattern, type Project } from '@spellseed/core';
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import type { Live } from '../../../state/live.ts';
@@ -37,10 +37,17 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
     () => (pattern || !store.project.value ? null : { count: STARTERS }),
     (question) => worker.call('starters', question),
   );
+  const relatives = useLive(
+    () => store.project.value && { word: base.value, count: RELATIVES },
+    (question) => worker.call('relatives', question),
+  );
+  // They stand above the fields for the forms, and would push them away while somebody writes there. With a new word nobody
+  // is that far yet.
+  const isWaiting = first.base !== '' && !relatives.value.value && !relatives.error.value;
 
   useLayoutEffect(() => {
-    if (!pattern && start) list.current!.querySelector<HTMLInputElement>('li:last-child input')!.focus();
-  }, []);
+    if (!isWaiting && !pattern && start) list.current!.querySelector<HTMLInputElement>('li:last-child input')!.focus();
+  }, [isWaiting]);
 
   const word = readWord(base.value, language);
   const read = forms.value.map((form) => readWord(form, language));
@@ -80,6 +87,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
     return index === 0 && good.length === 0 ? t('endings.noForms') : undefined;
   };
 
+  if (isWaiting) return <Progress label={t('endings.looking')} />;
   return (
     <form class="teach" onSubmit={submit}>
       <div class="teach-base">
@@ -104,7 +112,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
       </div>
       <fieldset class="field teach-forms">
         <legend>{t('endings.forms')}</legend>
-        {word && <Relatives project={project} base={base.value} typed={good} onPick={toggleForm} />}
+        {word && <Relatives project={project} base={base.value} found={relatives.value.value ?? []} typed={good} onPick={toggleForm} />}
         <p class="field-hint">{t('endings.formsHint')}</p>
         <ol ref={list}>
           {forms.value.map((form, index) => {
@@ -183,21 +191,12 @@ interface PickProps {
 }
 
 /** Words of the texts that could be forms of the one being taught. */
-function Relatives({ project: { language }, base, typed, onPick }: PickProps & { base: string; typed: string[] }) {
-  const word = useSignal(base);
-  useEffect(() => {
-    word.value = base;
-  }, [base]);
-  const found = useLive(
-    () => store.project.value && { word: word.value, count: RELATIVES },
-    (question) => worker.call('relatives', question),
-  );
-  const words = found.value.value ?? [];
-  if (words.length === 0) return null;
+function Relatives({ project: { language }, base, found, typed, onPick }: PickProps & { base: string; found: string[]; typed: string[] }) {
+  if (found.length === 0) return null;
   return (
     <div class="picks">
       <p>{tx('endings.relatives', { word: <UserText language={language} size="plain">{base}</UserText> })}</p>
-      <Picks language={language} words={words} picked={typed} onPick={onPick} />
+      <Picks language={language} words={found} picked={typed} onPick={onPick} />
     </div>
   );
 }

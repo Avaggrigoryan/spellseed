@@ -76,16 +76,18 @@ export async function openProjectFile(file: File): Promise<void> {
 }
 
 /** Brings the work of a colleague's copy into the open project, as one step that can be undone. */
-export async function mergeProjectFile(file: File): Promise<void> {
+export async function mergeProjectFile(file: File, into = store.summary.value?.id): Promise<void> {
   if (isDictionary(file)) return leadToRepair(file);
   try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
     const before = store.project.value;
-    const merged = await worker.call('merge', { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name });
+    if (store.summary.value?.id !== into) return;
+    const merged = await worker.call('merge', { bytes, name: file.name });
     if ('otherLanguage' in merged) {
       toast(t('shell.mergeOther', { file: file.name, language: merged.otherLanguage }));
     } else if (store.project.value !== before) {
       // The answer was worked out for a project that has moved on. Rare, and quick to do again.
-      await mergeProjectFile(file);
+      await mergeProjectFile(file, into);
     } else {
       store.edit(merged.change, { key: 'shell.mergeStep', values: { file: file.name, count: merged.conflicts } });
       // That place says how the merge went. A message on top of it would hide the first question.

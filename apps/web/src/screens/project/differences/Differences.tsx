@@ -5,17 +5,17 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { href } from '../../../router.ts';
 import { chooseFile, mergeProjectFile, saveAsFile } from '../../../state/files.ts';
-import { store, useLive, worker } from '../../../state/index.ts';
+import { store, useLive, worker, type ChangeLabel } from '../../../state/index.ts';
 import { pageWord } from '../../../state/page-word.ts';
 import { Button, ButtonLink, Checkbox, Empty, PlaceHead, Progress, UserText } from '../../../ui/index.ts';
 import { undo } from '../steps.ts';
 import { keysOn, setKeysOn, useKeys } from '../words/keys.ts';
 import { Sentences } from '../words/WordFacts.tsx';
 import { headingOf, optionsOf, Sides, Subject } from './Question.tsx';
-import { originsOf, settle, type Origin } from './settle.ts';
+import { originsOf, settle, type Choices, type Origin } from './settle.ts';
 import './differences.css';
 
-type Said = { word: string } | { count: number } | null;
+type Said = { word: string } | { count: number };
 
 const wordOf = (difference: Difference | undefined) =>
   difference?.kind === 'word' || difference?.kind === 'member' ? difference.word : undefined;
@@ -26,30 +26,33 @@ export function Differences({ project }: { project: Project }) {
   const open = openDifferences(project);
   /** Put off in this sitting. They stay open for the project. */
   const passed = useSignal<ReadonlySet<string>>(new Set());
-  const said = useSignal<Said>(null);
+  /** What was settled last, and the step that was. */
+  const said = useSignal<{ what: Said; step: ChangeLabel } | null>(null);
   const waiting = open.filter((difference) => !passed.value.has(differenceKey(difference)));
   const difference = waiting[0];
   const options = difference ? optionsOf(project, difference) : [];
   const word = wordOf(difference);
   const last = store.canUndo.value;
+  // As long as it is the last thing that happened: “Undo” stands beside it.
+  const news = said.value?.step === last ? said.value?.what : undefined;
 
   useEffect(() => {
     pageWord.value = word ?? null;
   }, [word]);
   useEffect(() => () => void (pageWord.value = null), []);
 
+  const take = (choices: Choices, step: ChangeLabel, what: Said) =>
+    batch(() => {
+      settle(choices, step);
+      said.value = { what, step };
+    });
   const choose = (choice: DifferenceChoice) => {
     if (!difference) return;
-    batch(() => {
-      settle([[difference, choice]], word === undefined ? { key: 'differences.stepOther' } : { key: 'differences.stepWord', values: { word } });
-      said.value = word === undefined ? { count: 1 } : { word };
-    });
+    if (word === undefined) take([[difference, choice]], { key: 'differences.stepOther' }, { count: 1 });
+    else take([[difference, choice]], { key: 'differences.stepWord', values: { word } }, { word });
   };
   const takeAll = ({ choices }: Origin) =>
-    batch(() => {
-      settle(choices, { key: 'differences.stepMany', values: { count: choices.length } });
-      said.value = { count: choices.length };
-    });
+    take(choices, { key: 'differences.stepMany', values: { count: choices.length } }, { count: choices.length });
   const pass = () => {
     if (!difference) return;
     batch(() => {
@@ -57,15 +60,10 @@ export function Differences({ project }: { project: Project }) {
       said.value = null;
     });
   };
-  const back = () => {
-    undo();
-    said.value = null;
-  };
-
   useKeys({
     ...Object.fromEntries(options.map(({ choice }, index) => [String(index + 1), () => choose(choice)])),
     l: pass,
-    u: back,
+    u: undo,
   });
 
   if (all.length === 0) {
@@ -89,7 +87,7 @@ export function Differences({ project }: { project: Project }) {
       <div class="differences">
         <Progress label={t('differences.progress', { settled: all.length - open.length, count: all.length })} share={1 - open.length / all.length} />
         <p class="visually-hidden" role="status">
-          {said.value && <SaidText project={project} said={said.value} />}{' '}
+          {news && <SaidText project={project} said={news} />}{' '}
           {difference && tx('differences.nowAsked', { what: word === undefined ? headingOf(difference) : <Theirs project={project}>{word}</Theirs> })}
         </p>
         {difference ? (
@@ -104,10 +102,10 @@ export function Differences({ project }: { project: Project }) {
         ) : (
           <Finish left={open.length} onBack={() => (passed.value = new Set())} />
         )}
-        {said.value && (
+        {news && (
           <p class="ask-last">
-            <span><SaidText project={project} said={said.value} /></span>
-            <Button kind="quiet" icon="undo" onClick={back}>{t('common.undo')}</Button>
+            <span><SaidText project={project} said={news} /></span>
+            <Button kind="quiet" icon="undo" onClick={undo}>{t('common.undo')}</Button>
           </p>
         )}
         {word !== undefined && <InTexts project={project} word={word} />}
@@ -122,7 +120,7 @@ function Theirs({ project, children }: { project: Project; children: string }) {
   return <UserText language={project.language} size="plain">{children}</UserText>;
 }
 
-function SaidText({ project, said }: { project: Project; said: NonNullable<Said> }): ComponentChildren {
+function SaidText({ project, said }: { project: Project; said: Said }): ComponentChildren {
   if ('word' in said) return tx('differences.saidWord', { word: <Theirs project={project}>{said.word}</Theirs> });
   return said.count === 1 ? t('differences.saidOther') : t('differences.saidMany', { count: said.count });
 }
@@ -133,13 +131,18 @@ function InTexts({ project, word }: { project: Project; word: string }) {
   useEffect(() => {
     asked.value = word;
   }, [word]);
-  const card = useLive(() => store.project.value && asked.value, (wanted) => worker.call('wordCard', { word: wanted }));
-  const found = card.value.value;
-  // The button that takes over everything is below. It waits for the first sentences. Later the last ones keep the room for the next.
-  if (!found) return card.error.value ? null : <div class="in-texts-wait" hidden />;
+  const answer = useLive(
+    () => store.project.value && { word: asked.value },
+    // Together with the question: the card has the word as it stands in the texts, perhaps with a capital letter.
+    async (about) => ({ about: about.word, card: await worker.call('wordCard', about) }),
+  );
+  const { value: found } = answer.value;
+  if (answer.error.value) return null;
+  // Until the next sentences are there, the last ones keep their room.
+  const isWaiting = found?.about !== word;
   return (
-    <div data-hidden={found.word !== word || undefined}>
-      <Sentences project={project} card={found} />
+    <div class="in-texts" data-hidden={isWaiting || undefined}>
+      {found && <Sentences project={project} card={found.card} />}
     </div>
   );
 }

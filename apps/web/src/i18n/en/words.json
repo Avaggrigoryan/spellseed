@@ -11,6 +11,7 @@
   "nextAnswers": { "one": "The next answer covers about {share} of your text.", "other": "The next {count} answers cover about {share} of your text." },
   "nextAnswersFew": { "one": "The word that is left is rare: the next answer covers less than 0.1% of your text.", "other": "The words that are left are rare: the next {count} answers cover less than 0.1% of your text." },
   "waiting": { "one": "{count} word to go.", "other": "{count} words to go. Stop whenever you like." },
+  "goOn": "Go on",
   "tryEndings": "<link>Teaching endings</link> covers many of them at once.",
   "putOff": { "one": "You put off {count} word.", "other": "You put off {count} words." },
   "lookAtLater": { "one": "Look at it now", "other": "Look at them now" },

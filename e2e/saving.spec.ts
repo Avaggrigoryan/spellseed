@@ -1,16 +1,18 @@
-import { createProject, defaultLanguage, newSource, packProject, type Decision } from '@spellseed/core';
+import { createProject, defaultLanguage, newSource, packProject, type Decision, type Project } from '@spellseed/core';
 import type { Page } from '@playwright/test';
-import { expect, reloadWhenSaved, test } from './support.ts';
+import { expect, goToPlace, holdable, openProject, reloadWhenSaved, test, whileBusy } from './support.ts';
 
-/** A project file with one Yoruba sentence of 13 words, and the words somebody has said yes to. */
-function projectFile(yes: string[]) {
+/** A project with one Yoruba sentence of 13 words, and the words somebody has said yes to. */
+function projectWith(yes: string[], title = 'Ìwé'): Project {
   const language = defaultLanguage('yo');
-  const project = createProject(language, { title: 'Ìwé' });
+  const project = createProject(language, { title });
   const text = 'Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba.';
   project.sources = [newSource({ title: 'Àpilẹ̀kọ kìíní', text }, language)];
   project.decisions = new Map(yes.map((word): [string, Decision] => [word, { word, verdict: 'yes' }]));
-  return { mimeType: 'application/zip', buffer: Buffer.from(packProject(project)) };
+  return project;
 }
+
+const projectFile = (yes: string[]) => ({ mimeType: 'application/zip', buffer: Buffer.from(packProject(projectWith(yes))) });
 
 async function fromMenu(page: Page, item: string, name: string, yes: string[]) {
   await page.getByRole('button', { name: 'Menu' }).click();
@@ -41,6 +43,45 @@ test('shows, keeps and takes back what a colleague decided', async ({ page }) =>
   await expect(count).toHaveText('10 of 13 words still underlined');
   await reloadWhenSaved(page);
   await expect(count).toHaveText('10 of 13 words still underlined');
+});
+
+test('what was asked for one project does not get into another one that is opened meanwhile', async ({ page }) => {
+  await holdable(page);
+  await openProject(page, projectWith([], 'Ìwé kejì'), 'texts');
+  const other = page.url();
+  await openProject(page, projectWith(['ènìyàn']), 'texts');
+  const mine = page.url();
+  const title = page.locator('.workspace-title');
+
+  const goElsewhere = async () => {
+    await page.goto(other);
+    await expect(title).toHaveText('Ìwé kejì');
+  };
+  const expectUntouched = async (what: string) => {
+    await test.step(what, async () => {
+      await expect(page.locator('.page-sheet-count')).toHaveText('13 of 13 words still underlined');
+      await expect(page.locator('.text-row')).toHaveCount(1);
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Undo' })).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await page.goto(mine);
+      await expect(title).toHaveText('Ìwé');
+    });
+  };
+
+  await whileBusy(page, () => fromMenu(page, 'Merge a colleague’s copy', 'hers.spellseed', ['gbogbo', 'ẹ̀tọ́']), goElsewhere);
+  await expectUntouched('a merge');
+
+  await page.getByRole('button', { name: 'Paste text' }).click();
+  await page.getByRole('dialog').getByLabel('The text').fill('Ilé wa dára.');
+  await whileBusy(page, () => page.getByRole('dialog').getByRole('button', { name: 'Add this text' }).click(), goElsewhere);
+  await expectUntouched('a text');
+
+  await goToPlace(page, 'words');
+  await page.getByRole('button', { name: 'All words' }).click();
+  await page.getByRole('button', { name: 'Select all 13' }).click();
+  await whileBusy(page, () => page.getByRole('button', { name: 'Accept 13 words' }).click(), goElsewhere);
+  await expectUntouched('words from the list');
 });
 
 test('refuses to merge another language', async ({ page }) => {

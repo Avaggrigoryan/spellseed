@@ -106,6 +106,9 @@
     background: var(--paper);
     scroll-margin: var(--space-4);
   }
+  .try-popover[data-waiting] {
+    min-block-size: 18.75rem;
+  }
   .try-popover:focus-visible {
     outline-offset: 0;
   }

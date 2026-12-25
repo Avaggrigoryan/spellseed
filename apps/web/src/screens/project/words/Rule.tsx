@@ -71,8 +71,9 @@ function RuleNumber({ value, onValue }: { value: number; onValue: (value: number
       aria-label={t('words.ruleNumber')}
       value={typed.value}
       onInput={(event) => typed.onValue(event.currentTarget.value)}
-      // Comes when the field is left, and also with Enter and with its own arrows.
-      onChange={typed.onBlur}
+      onBlur={typed.onBlur}
+      // Comes with Enter and with its own arrows, too.
+      onChange={() => typed.onBlur()}
     />
   );
 }

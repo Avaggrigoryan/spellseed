@@ -37,6 +37,22 @@ describe('opening', () => {
     expect(worker.open).toHaveBeenCalledWith(store.project.value);
   });
 
+  it('shows a project only when it is prepared, unless another one is wanted by then', async () => {
+    const storage = memoryStorage();
+    const { store: writer, worker, claims } = setUp(storage);
+    const [slow, quick] = [await writer.add(projectWith()), await writer.add(projectWith([source('b', 'ilé')]))];
+    const gate = deferred();
+    const prepare = vi.fn(async (project: Project) => (project.sources.length === 0 ? gate.promise : undefined));
+    const store = new ProjectStore({ storage, worker, claims, prepare, now: () => 0, newId: () => '' });
+    const first = store.open(slow);
+    await vi.waitFor(() => expect(prepare).toHaveBeenCalled());
+    expect([store.status.value, store.project.value]).toEqual(['opening', null]);
+    await store.open(quick);
+    gate.resolve();
+    await first;
+    expect(store.summary.value!.id).toBe(quick);
+  });
+
   it('says when there is no such project', async () => {
     const { store, claims } = setUp();
     await store.open('gone');

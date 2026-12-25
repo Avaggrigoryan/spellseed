@@ -25,6 +25,8 @@ export interface WordCard {
   sentences: Sentence[];
   /** The other way to write its first letter, when the text does not settle whether the word is a name. */
   otherCase?: string;
+  /** Other words with the same odd letters. They come with the card, because they are offered at the moment of the answer. */
+  similar?: Similar;
 }
 
 /** Letters shown on either side when the sentence is long. */
@@ -55,11 +57,13 @@ function sentencesWith(entry: WordEntry, { sources }: Lexicon): Sentence[] {
   return sentences;
 }
 
-export function cardOf(project: Project, { lexicon, suspicions, states, knownBy }: View, id: number): WordCard {
+export function cardOf(project: Project, view: View, id: number): WordCard {
+  const { lexicon, suspicions, states, knownBy } = view;
   const entry = lexicon.entries[id]!;
   const { word, key, count, caseGuess, lower, sources } = entry;
   const title = titleCase(key, project.language.casing);
   const other = caseGuess ? title : word === title && lower === 0 ? key : word;
+  const similar = similarTo(view, id);
   return {
     word,
     count,
@@ -68,6 +72,7 @@ export function cardOf(project: Project, { lexicon, suspicions, states, knownBy 
     reasons: suspicions[id]!.reasons,
     sentences: sentencesWith(entry, lexicon),
     ...(other !== word && { otherCase: other }),
+    ...(similar && { similar }),
   };
 }
 
@@ -81,6 +86,8 @@ export function cardFor(project: Project, view: View, word: string): WordCard {
 export interface NextCards {
   which: 'open' | 'later';
   cards: WordCard[];
+  /** How many of these there are, without those passed by. */
+  left: number;
   /** Words nobody has decided, and words put off, without those a pattern explains. */
   open: number;
   later: number;
@@ -95,16 +102,13 @@ const SITTING = 50;
 export function nextCards(project: Project, view: View, which: 'open' | 'later', skip: readonly string[], count: number): NextCards {
   const { queue, lexicon } = view;
   const passed = new Set(skip.map((word) => lexicon.byKey.get(wordKey(word, project.language.casing))));
-  const ids: number[] = [];
-  for (const id of queue[which]) {
-    if (ids.length === count) break;
-    if (!passed.has(id)) ids.push(id);
-  }
+  const left = queue[which].filter((id) => !passed.has(id));
   const sitting = queue[which].slice(0, SITTING);
   const occurrences = sitting.reduce((sum, id) => sum + lexicon.entries[id]!.count, 0);
   return {
     which,
-    cards: ids.map((id) => cardOf(project, view, id)),
+    cards: left.slice(0, count).map((id) => cardOf(project, view, id)),
+    left: left.length,
     open: queue.open.length,
     later: queue.later.length,
     next: { answers: sitting.length, share: lexicon.totalTokens ? occurrences / lexicon.totalTokens : 0 },
@@ -117,9 +121,8 @@ export interface Similar {
 }
 
 /** Other words with the odd letters of this one, for answering them together. */
-export function similarTo(project: Project, { lexicon, suspicions, states, knownBy }: View, word: string): Similar | null {
-  const id = lexicon.byKey.get(wordKey(word, project.language.casing));
-  const similar = id === undefined ? null : similarDecisions(lexicon, suspicions, states, id);
+export function similarTo({ lexicon, suspicions, states, knownBy }: View, id: number): Similar | null {
+  const similar = similarDecisions(lexicon, suspicions, states, id);
   // A single one comes up by itself soon enough.
   if (!similar || similar.ids.length < 2) return null;
   return {

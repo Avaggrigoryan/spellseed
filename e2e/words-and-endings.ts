@@ -36,7 +36,7 @@ async function words(page: Page, look: (state: string) => Promise<void>): Promis
   await actions.last().click();
 
   await page.locator('.ask-answers button').nth(2).click();
-  await page.locator('.words-effect button').click();
+  await page.locator('.words-effect p:not([data-hidden]) button').click();
   await expect(page.locator('.words-effect button')).toHaveCount(1);
   await look('words, put off');
 

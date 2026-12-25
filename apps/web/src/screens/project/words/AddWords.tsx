@@ -5,7 +5,7 @@ import { t, tx } from '../../../i18n/index.ts';
 import { href } from '../../../router.ts';
 import { store } from '../../../state/index.ts';
 import { Button, Dialog, TextArea, toast, UserText } from '../../../ui/index.ts';
-import { undo } from '../steps.ts';
+import { offerUndo } from '../steps.ts';
 import { decisionOn } from './answers.ts';
 import { recordMany } from './record.ts';
 
@@ -22,7 +22,7 @@ export function AddWords({ project, onClose }: { project: Project; onClose: () =
     event.preventDefault();
     if (words.length === 0) return;
     recordMany('yes', words, { key: 'words.stepAdd', values: { count: words.length } });
-    toast(t('words.added', { count: words.length }), { label: t('common.undo'), run: undo });
+    toast(t('words.added', { count: words.length }), offerUndo());
     onClose();
   };
 

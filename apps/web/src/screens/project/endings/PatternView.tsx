@@ -2,10 +2,10 @@ import { batch, useSignal } from '@preact/signals';
 import { ENOUGH_CHECKED, ENOUGH_RIGHT, type Pattern, type Project } from '@spellseed/core';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { formatPercent, t, tx } from '../../../i18n/index.ts';
-import { store, useLive, worker } from '../../../state/index.ts';
+import { store, useLive, worker, type ChangeLabel } from '../../../state/index.ts';
 import { Button, focusSoon, Notice, Progress, UserText } from '../../../ui/index.ts';
 import type { PatternFacts, PatternRows } from '../../../worker/endings.ts';
-import { undo } from '../steps.ts';
+import { undoStep } from '../steps.ts';
 import { BulkList } from './BulkList.tsx';
 import { changePattern } from './change.ts';
 import { AT_ONCE, checkingOf } from './checking.ts';
@@ -46,7 +46,8 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
   const checking = checkingOf(id);
   const help = useId();
   const box = useRef<HTMLElement>(null);
-  const checked = useSignal(0);
+  /** How many were accepted last, and the step that was. */
+  const checked = useSignal<{ count: number; step: ChangeLabel } | null>(null);
   const known = useRef(pattern);
   const answer = useLive(
     () => store.project.value && { id, now: checking.now.value, passed: checking.passed.value, count: AT_ONCE },
@@ -55,18 +56,22 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
       const now = store.project.peek()?.patterns.find((other) => other.id === id);
       // First the words, then the rest of the answer. Until then the page would say that none is left.
       if (now) checking.receive(found, now, question.now);
-      return found;
+      return { ...found, about: question };
     },
   );
 
   useEffect(() => {
-    if (known.current === pattern) return;
-    checking.follow(known.current, pattern);
+    const before = known.current;
     known.current = pattern;
-    checked.value = 0;
+    // Something else about it was changed, such as whether it is in use.
+    if (before.members === pattern.members) return;
+    checking.follow(before, pattern);
+    checked.value = null;
   }, [pattern]);
 
   const found = answer.value.value;
+  // Whether that is what was asked for. Every other change of the project is asked about as well, but brings no other words.
+  const isAbout = found?.about.now === checking.now.value && found.about.passed === checking.passed.value;
   const rows = checking.rows.value;
   const out = rows.filter((row) => checking.markOf(row).out).length;
   const theirs = <UserText language={language} size="plain">{example.base}</UserText>;
@@ -80,8 +85,9 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
     known.current = next;
     // Together. Otherwise the worker is first asked about the new answers with the words from before.
     batch(() => {
-      changePattern(id, next, { key: 'endings.stepCheck', values: { count: rows.length } });
-      checked.value = rows.length;
+      const step: ChangeLabel = { key: 'endings.stepCheck', values: { count: rows.length } };
+      changePattern(id, next, step);
+      checked.value = { count: rows.length, step };
       checking.next(next);
     });
     toFirstRow();
@@ -95,10 +101,10 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
       <section class="alike" ref={box} tabIndex={-1} aria-labelledby={`${help}-title`}>
         <h2 id={`${help}-title`}>{tx('endings.alike', { word: theirs })}</h2>
         <div class="row" role="status">
-          {checked.value > 0 && (
+          {checked.value && (
             <>
-              <p>{t(rows.length > 0 ? 'endings.saved' : 'endings.savedLast', { count: checked.value })}</p>
-              <Button kind="quiet" icon="undo" onClick={undo}>{t('common.undo')}</Button>
+              <p>{t(rows.length > 0 ? 'endings.saved' : 'endings.savedLast', { count: checked.value.count })}</p>
+              <Button kind="quiet" icon="undo" onClick={() => undoStep(checked.value!.step)}>{t('common.undo')}</Button>
             </>
           )}
         </div>
@@ -133,7 +139,7 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
               {found && t('endings.alikeCount', { count: found.candidates })} {t('endings.leaveHint')}
             </p>
           </>
-        ) : !found || answer.busy.value ? (
+        ) : !isAbout ? (
           <Progress label={t('endings.looking')} />
         ) : found.candidates > 0 ? (
           <div class="row">
@@ -144,18 +150,19 @@ function Alike({ project, pattern }: Omit<Props, 'facts'>) {
           <p class="reading">{t('endings.noneLeft')}</p>
         )}
       </section>
-      {found && found.candidates > rows.length && <Rest project={project} pattern={pattern} found={found} />}
+      {found && found.candidates > rows.length && <Rest project={project} pattern={pattern} found={found} isBusy={answer.busy.value} />}
     </>
   );
 }
 
 /** The likely ones among the rest, all at once, when what was checked speaks for it. */
-function Rest({ project, pattern, found }: Omit<Props, 'facts'> & { found: PatternRows }) {
+function Rest({ project, pattern, found, isBusy }: Omit<Props, 'facts'> & { found: PatternRows; isBusy: boolean }) {
   const looking = useSignal(false);
   const looked = pattern.members.filter(({ via }) => via !== 'bulk');
   const right = looked.filter(({ verdict, except }) => verdict === 'yes' && except.length === 0).length;
-  // An advice from before the last answers may name words that have one by now.
-  const members = found.bulk?.checked === looked.length ? found.bulk.members : [];
+  // The advice may be from before the last answers. Then some of its words have one by now.
+  const answered = new Set(pattern.members.map(({ word }) => word));
+  const members = found.bulk?.members.filter(({ word }) => !answered.has(word)) ?? [];
   const count = members.length;
   return (
     <section class="rest">
@@ -165,7 +172,7 @@ function Rest({ project, pattern, found }: Omit<Props, 'facts'> & { found: Patte
       ) : right < looked.length * ENOUGH_RIGHT ? (
         <p class="reading">{t('endings.bulkNot', { checked: looked.length, right })}</p>
       ) : count === 0 ? (
-        <p class="reading">{t('endings.bulkNone')}</p>
+        isBusy ? <Progress label={t('endings.looking')} /> : <p class="reading">{t('endings.bulkNone')}</p>
       ) : (
         <>
           <p class="reading">{t('endings.bulk', { checked: looked.length, share: formatPercent(right / looked.length, 0), count })}</p>

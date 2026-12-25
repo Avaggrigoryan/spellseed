@@ -1,11 +1,12 @@
 import { signal } from '@preact/signals';
 import { openDifferences, type Project } from '@spellseed/core';
 import type { ComponentType } from 'preact';
-import { useEffect, useLayoutEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { go, href, PLACES, type Place } from '../../router.ts';
 import { chooseFile, mergeProjectFile, openProjectFile, PROJECT_FILES, saveAsFile } from '../../state/files.ts';
 import { store } from '../../state/index.ts';
+import { loadLettersOf } from '../../typeface.ts';
 import { announce, Button, ButtonLink, LanguageMenu, Main, Mark, Menu, Notice, Tabs, UserText } from '../../ui/index.ts';
 import { Differences } from './differences/Differences.tsx';
 import { Endings } from './endings/Endings.tsx';
@@ -61,6 +62,18 @@ export function Workspace({ project, place }: { project: Project; place: Place }
   const open = openDifferences(project).length;
   useUndoKeys();
 
+  const shown = useRef(place);
+  useLayoutEffect(() => {
+    // Like every new screen, another place starts at its top.
+    if (shown.current !== place) scrollTo(0, 0);
+    shown.current = place;
+  }, [place]);
+
+  useEffect(() => {
+    // Another text may bring other letters.
+    void loadLettersOf(project);
+  }, [project.sources]);
+
   useEffect(() => {
     document.title = t('shell.documentTitle', { place: placeName, project: summary.title });
     announce(placeName);
@@ -73,7 +86,8 @@ export function Workspace({ project, place }: { project: Project; place: Place }
           <Mark />
         </a>
         <div>
-          <p class="workspace-title">
+          {/* A long one is cut at its own end, whichever way the interface runs. */}
+          <p class="workspace-title" dir={language.direction}>
             <UserText language={language} size="plain">
               {summary.title}
             </UserText>

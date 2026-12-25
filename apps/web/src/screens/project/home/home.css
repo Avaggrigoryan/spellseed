@@ -24,9 +24,6 @@
     line-height: 1.35;
     letter-spacing: -0.02em;
   }
-  .cover-name:lang(ar, fa, ur, he) {
-    letter-spacing: 0;
-  }
   .cover-name .squiggle {
     --wave-size: 0.4em 0.16em;
     padding-block-end: 0;

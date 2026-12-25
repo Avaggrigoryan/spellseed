@@ -11,6 +11,7 @@
   "nextAnswers": { "one": "A próxima resposta cobre cerca de {share} do seu texto.", "many": "As próximas {count} respostas cobrem cerca de {share} do seu texto.", "other": "As próximas {count} respostas cobrem cerca de {share} do seu texto." },
   "nextAnswersFew": { "one": "A palavra que falta é rara: a próxima resposta cobre menos de 0,1% do seu texto.", "many": "As palavras que faltam são raras: as próximas {count} respostas cobrem menos de 0,1% do seu texto.", "other": "As palavras que faltam são raras: as próximas {count} respostas cobrem menos de 0,1% do seu texto." },
   "waiting": { "one": "Falta {count} palavra.", "many": "Faltam {count} de palavras. Pare quando quiser.", "other": "Faltam {count} palavras. Pare quando quiser." },
+  "goOn": "Continuar",
   "tryEndings": "<link>Ensinar terminações</link> resolve muitas delas de uma vez.",
   "putOff": { "one": "Você deixou {count} palavra para depois.", "many": "Você deixou {count} de palavras para depois.", "other": "Você deixou {count} palavras para depois." },
   "lookAtLater": { "one": "Ver agora", "many": "Ver agora", "other": "Ver agora" },

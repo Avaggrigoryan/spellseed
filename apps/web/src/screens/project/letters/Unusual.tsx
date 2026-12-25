@@ -5,6 +5,7 @@ import { t, tx } from '../../../i18n/index.ts';
 import { store, worker } from '../../../state/index.ts';
 import { announce, Button, UserText } from '../../../ui/index.ts';
 import type { ForeignScript, LetterFacts, OddLetter } from '../../../worker/letters.ts';
+import { forStep } from '../steps.ts';
 import { recordMany } from '../words/record.ts';
 import { Examples, Glyph } from './Glyph.tsx';
 import { Cells } from './MachineView.tsx';
@@ -66,7 +67,8 @@ interface RowProps {
 function Row({ project, letters, glyph, says, examples, words, open, meant, canLeaveOut = true, children }: RowProps) {
   const asking = useSignal<'meant' | 'out' | null>(null);
   const leaveOut = async () => {
-    const found = await worker.call('openWordsWith', { letters });
+    const found = await forStep(worker.call('openWordsWith', { letters }));
+    if (!found) return;
     recordMany('no', found, { key: 'letters.stepLeaveOut', values: { count: found.length, letters: letters.slice(0, 5).map(visible).join(' ') } });
     announce(t('letters.leftOut', { count: found.length }));
   };

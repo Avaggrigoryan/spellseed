@@ -103,6 +103,8 @@ export function TryText({ project }: { project: Project }) {
     try {
       const at = passage.value ? passage.value.at + 1 : 0;
       const { pieces, source } = await worker.call('page', { at });
+      // Somebody may have gone elsewhere.
+      if (!box.current) return;
       typeAll(pieces.map(([text]) => text).join(''));
       passage.value = { at, source };
     } catch (error) {

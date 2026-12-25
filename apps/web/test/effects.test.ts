@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 const SOURCE = join(import.meta.dirname, '../src');
-/** Hears keys and presses, moves the keyboard, opens a dialog, scrolls. */
-const AT_ONCE = /addEventListener|subscribe\(|showModal|\.(?:focus|select)\(|scroll(?:IntoView|To|By)\(/;
+/** Hears keys and presses, moves the keyboard, opens a dialog, scrolls. What a function given by its name does cannot be seen here. */
+const AT_ONCE = /addEventListener|subscribe\(|new MarkedText|showModal|\.(?:focus|select)\(|scroll(?:IntoView|To|By)\(|^\S+ useEffect\(\s*\w+\s*[,)]/;
 
 /** The calls of `useEffect` in a file, each up to its closing bracket. */
 function lateEffects(text: string): string[] {

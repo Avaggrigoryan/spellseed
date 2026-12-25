@@ -85,7 +85,6 @@
   "removeOne": "Remover “{title}”",
   "removed": "“{title}” foi removido. As suas respostas sobre as palavras dele ficam.",
   "removedWordsStay": "“{title}” foi removido. As palavras dele ainda são contadas: vieram com o projeto, e sem o texto ninguém sabe dizer quais são.",
-  "undoLater": "Outros passos vieram depois deste. Use Desfazer no menu até o texto voltar.",
 
   "detailsTitle": "Sobre este texto",
   "fieldTitle": "Título",

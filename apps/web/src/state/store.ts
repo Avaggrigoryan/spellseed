@@ -46,6 +46,8 @@ export interface StoreOptions {
   storage: ProjectStorage;
   worker: Pick<WorkerClient, 'open' | 'change' | 'close'>;
   claims: Claims;
+  /** Fetches what should be there before a project is shown. Must not fail. */
+  prepare?: (project: Project) => Promise<unknown>;
   now: () => number;
   newId: () => string;
 }
@@ -159,6 +161,7 @@ export class ProjectStore {
     } catch {
       isDamaged = true;
     }
+    if (stored && !isDamaged) await this.#options.prepare?.(stored.project);
     if (turn !== this.#turn) return;
     let unsaved = this.#unsaved.value.get(id);
     // Another window has gone on with what was stored. Its work must not be written over.
