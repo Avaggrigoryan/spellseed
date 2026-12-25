@@ -39,7 +39,7 @@ export function wayToDictionary(files: readonly TextFile[], language: LanguageSe
   const lexicon = timed('split them into words and count', () => buildLexicon(project));
   const suspicions = timed('look for odd words', () => suspicion(lexicon, language));
   const states = timed('apply the automatic rule', () => wordStates(project, lexicon, suspicions));
-  const compiled = timed('write the dictionary', () => { let n = 0; const all = lexicon.entries.map((e) => e.word); for (const e of lexicon.entries) n += all.lastIndexOf(e.word + 'x'); return compileDictionary(project, n ? lexicon : lexicon, states); });
+  const compiled = timed('write the dictionary', () => compileDictionary(project, lexicon, states));
   const { check } = timed('open it in the checker', () => createChecker(compiled.aff, compiled.dic));
   const report = timed('make the report card', () => measure(project, lexicon, states, { compiled })!);
   return { steps, project, lexicon, compiled, check, report };
