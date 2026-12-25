@@ -39,6 +39,17 @@ export function safeTag(project: Project): string {
   return project.language.tag.replace(/[^A-Za-z0-9-]/g, '').slice(0, 60) || 'und';
 }
 
+/** Windows keeps these names for devices, whatever comes after a dot: "con", "aux.txt". */
+export function isDeviceName(name: string): boolean {
+  return /^(?:con|prn|aux|nul|com\d|lpt\d)(?:\.|$)/i.test(name);
+}
+
+/** What the .aff and .dic files are called. "con" (Cofán) and "aux" (Aurá) are language codes too. */
+export function dictionaryName(project: Project): string {
+  const tag = safeTag(project);
+  return isDeviceName(tag) ? `${tag}-dictionary` : tag;
+}
+
 /** "lad-spelling-1.0.0-draft.oxt" */
 export function fileName({ project, report }: PackageInput, extension: string, kind = 'spelling'): string {
   return `${safeTag(project)}-${kind}-${numericVersion(project.info.version)}${isDraft(report) ? '-draft' : ''}${extension}`;

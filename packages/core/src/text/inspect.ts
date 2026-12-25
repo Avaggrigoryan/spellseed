@@ -13,6 +13,11 @@ const EXAMPLES = 5;
  */
 const CHARACTER = /[^][\u0300-\u036f\u0483-\u0487\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]*/gu;
 
+/** Cuts a word into the characters that `inspectCharacters` lists. */
+export function lettersOf(word: string): string[] {
+  return word.match(CHARACTER) ?? [];
+}
+
 /** Printers' ligatures and joined Arabic shapes: left over from PDF files, never typed. */
 const PRINTED_FORM = /[\ufb00-\ufb06\ufb13-\ufb17\ufb50-\ufdff\ufe70-\ufefc\uff21-\uff3a\uff41-\uff5a]/u;
 
@@ -58,7 +63,7 @@ function countInWords(entries: readonly WordEntry[]): Map<string, Tally> {
   for (const entry of byFrequency) {
     const isMixed = scriptCounts(entry.key).size > 1;
     const seen = new Set<string>();
-    for (const [char] of entry.key.matchAll(CHARACTER)) {
+    for (const char of lettersOf(entry.key)) {
       let tally = tallies.get(char);
       if (tally === undefined) tallies.set(char, (tally = { char, count: 0, words: 0, examples: [], mixedWords: 0 }));
       tally.count += entry.count;
@@ -115,18 +120,22 @@ function countBetweenLetters(lexicon: Lexicon, language: LanguageSettings): Map<
   return found;
 }
 
+/** With fewer different words almost every letter is in only a few, so none is called rare. */
+export const WORDS_TO_CALL_RARE = 200;
+
 /** All characters found in the words, and those that may belong there, most frequent first. */
 export function inspectCharacters(lexicon: Lexicon, language: LanguageSettings): CharacterInfo[] {
   const tallies = countInWords(lexicon.entries);
   const between = countBetweenLetters(lexicon, language);
   const palochka = usesPalochka(language.tag);
+  const confirmed = new Set(language.knownLetters);
 
   const letters = new Map<string, number>();
   for (const { char, count } of tallies.values()) {
     for (const script of scriptCounts(char).keys()) letters.set(script, (letters.get(script) ?? 0) + count);
   }
   const mainScript = leadingScript(letters);
-  const rareLimit = lexicon.entries.length < 200 ? 0 : Math.max(1, Math.floor(lexicon.entries.length / 2000));
+  const rareLimit = lexicon.entries.length < WORDS_TO_CALL_RARE ? 0 : Math.max(1, Math.floor(lexicon.entries.length / 2000));
 
   /** The apostrophe the others should become: the chosen one, or else the most frequent. */
   const variants = [...between].filter(([char]) => APOSTROPHES.includes(char));
@@ -141,7 +150,9 @@ export function inspectCharacters(lexicon: Lexicon, language: LanguageSettings):
     const script = scriptOf(base);
     const info: CharacterInfo = { char, count, script, words, examples };
     const [ownScript] = scriptCounts(base).keys();
-    if (PRINTED_FORM.test(char)) {
+    if (confirmed.has(char)) {
+      // Somebody who knows the language has answered already.
+    } else if (PRINTED_FORM.test(char)) {
       info.issue = 'look-alike';
       info.meant = char.normalize('NFKC');
     } else if (ownScript !== undefined && mainScript !== undefined && ownScript !== mainScript) {

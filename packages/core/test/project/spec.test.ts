@@ -25,14 +25,16 @@ const schemas = {
   main: ajv.compile(readJson('spellseed.schema.json')),
   pattern: ajv.compile(readJson('pattern.schema.json')),
   report: ajv.compile(readJson('report.schema.json')),
+  differences: ajv.compile(readJson('differences.schema.json')),
 };
+const schemaOf = (path: string): ValidateFunction =>
+  path === 'spellseed.json' ? schemas.main : path === 'report.json' ? schemas.report : path === 'differences.json' ? schemas.differences : schemas.pattern;
 const problems = (validate: ValidateFunction, value: unknown): string[] =>
   validate(value) ? [] : validate.errors!.map(({ instancePath, message }) => `${instancePath} ${message}`);
 
 function schemaProblems(files: ReadonlyMap<string, string>): string[] {
   return [...files].filter(([path]) => path.endsWith('.json')).flatMap(([path, text]) =>
-    problems(path === 'spellseed.json' ? schemas.main : path === 'report.json' ? schemas.report : schemas.pattern, JSON.parse(text))
-      .map((problem) => `${path}: ${problem}`));
+    problems(schemaOf(path), JSON.parse(text)).map((problem) => `${path}: ${problem}`));
 }
 
 describe.each(['talori-mini', 'talori-mini-private'])('the example %s', (name) => {
@@ -75,7 +77,10 @@ describe('the schemas', () => {
   it('accept every project the program writes', async () => {
     const line = fc.string({ unit: 'grapheme', maxLength: 12 });
     await fc.assert(fc.property(
-      fc.record({ title: line, description: line, licence: line, version: line, authors: fc.array(line) }, { noNullPrototype: true }),
+      fc.record(
+        { title: line, description: line, licence: line, version: line, authors: fc.array(line), homepage: line, addonId: line },
+        { noNullPrototype: true, requiredKeys: ['title', 'description', 'licence', 'version', 'authors'] },
+      ),
       fc.record({ strip: line, add: line }, { noNullPrototype: true }),
       fc.array(fc.nat(99)), fc.option(line, { nil: undefined }), fc.option(line),
       (info, edit, lines, permission, apostrophe) => {
@@ -106,6 +111,7 @@ describe('the schemas', () => {
     ['a pattern without example', schemas.pattern, { ...pattern, example: undefined }, " must have required property 'example'"],
     ['an edit that is not text', schemas.pattern, { ...pattern, ops: [{ suf: { add: 1 } }] }, '/ops/0/suf/add must be string'],
     ['a share above 1', schemas.report, { ...report, typosCaught: 1.5 }, '/typosCaught must be <= 1'],
+    ['differences that are no list', schemas.differences, { differences: {} }, '/differences must be array'],
     ['an unknown grade', schemas.report, { ...report, grade: 'good' }, '/grade must be equal to one of the allowed values'],
   ])('refuse %s', (_, validate, value, problem) => {
     expect(problems(validate, JSON.parse(JSON.stringify(value)))).toEqual([problem]);

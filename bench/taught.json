@@ -1,0 +1,91 @@
+{
+  "ar": [
+    {"word":"يوم","forms":["اليوم","يوما","يومين","واليوم","اليومين","يومه","يومى","يومي"]},
+    {"word":"رئيس","forms":["الرئيس","ورئيس","للرئيس","لرئيس","رئيسا","بالرئيس","رئيسي","والرئيس"]},
+    {"word":"دولة","forms":["الدول","دول","الدولة","للدولة","والدول","للدول","ودول","الدولتين"]},
+    {"word":"قال","forms":["وقال","وقالت","قالت","فقال","وقالوا","قاله","قالوا","قالاه"]},
+    {"word":"تم","forms":["يتم","سيتم","تتم","وتم","تمت","وسيتم","ستتم","ويتم"]}
+  ],
+  "hy": [
+    {"word":"տարի","forms":["տարվա","տարիների","տարիներ","տարիներին","տարին","տարում","տարիները","տարվանից"]},
+    {"word":"աշխատանք","forms":["աշխատանքի","աշխատանքը","աշխատանքների","աշխատանքները","աշխատանքով","աշխատանքներ","աշխատանքում","աշխատանքից"]},
+    {"word":"օր","forms":["օրը","օրերին","օրվա","օրերի","օրերս","օրն","օրում","օրերից"]},
+    {"word":"լինել","forms":["լինի","կլինի","լիներ","լինում","լինելու","լինելով","լինեն","կլինեն"]},
+    {"word":"ասել","forms":["ասում","ասաց","ասես","ասենք","ասելով","ասած","ասեմ","ասա"]}
+  ],
+  "eu": [
+    {"word":"talde","forms":["taldeak","taldea","taldeko","taldean","taldearen","taldearekin","taldeek","taldeen"]},
+    {"word":"behar","forms":["beharra","beharrean","beharrekoak","beharrei","beharreko","beharrak","beharrarekin","beharraren"]},
+    {"word":"urte","forms":["urteko","urtean","urteetan","urteotan","urtez","urteak","urtetik","urteotako"]},
+    {"word":"izan","forms":["izango","izatea","izaten","izandako","izateko","izanen","naiz","izanez"]},
+    {"word":"ukan","forms":["ukanen","luke","nuke","dudan","duk","zuenean","banuen","ditudanean"]}
+  ],
+  "et": [
+    {"word":"aasta","forms":["aastal","aastat","aastatel","aastate","aastast","aastas","aastaga","aastaid"]},
+    {"word":"inimene","forms":["inimesed","inimese","inimeste","inimesi","inimest","inimestele","inimesele","inimestel"]},
+    {"word":"aeg","forms":["aega","aegade","aegu","aegadel","aegadest","aegadele"]},
+    {"word":"saama","forms":["saada","saab","saanud","saa","saavad","saaks","saan","saadakse"]},
+    {"word":"tegema","forms":["tegi","tegid","tegin","tegemata","tegime","tegemas","tegigi","tegemast"]}
+  ],
+  "ka": [
+    {"word":"წელი","forms":["წელს","წლის","წლიდან","წელია","წელში","წლით"]},
+    {"word":"მეცნიერება","forms":["მეცნიერების","მეცნიერებათა","მეცნიერებას","მეცნიერებად","მეცნიერებაა","მეცნიერებების","მეცნიერებებთან","მეცნიერებებში"]},
+    {"word":"დარგი","forms":["დარგია","დარგს","დარგში","დარგებია","დარგებში","დარგებთან","დარგები","დარგების"]},
+    {"word":"სწავლობს","forms":["შეისწავლის","შეისწავლიან","სწავლობენ","შეისწავლონ","შეისწავლიდა","ესწავლებინათ","ისწავლა","სწავლობდნენ"]},
+    {"word":"ადგენს","forms":["წარმოადგენს","წარმოადგენენ","შეადგენს","წარმოადგენდა","დაადგინა","შეადგენდა","წარმოადგენდეს","ადგენენ"]}
+  ],
+  "hi": [
+    {"word":"रुपया","forms":["रुपये","रुपए","रुपयों"]},
+    {"word":"जानकारी","forms":["जानकारियां","जानकारियों","जानकारियाँ"]},
+    {"word":"रिपोर्ट","forms":["रिपोर्टो","रिपोर्टों","रिपोर्टें"]},
+    {"word":"करना","forms":["कर","करने","करते","करेंगे","करेगी","करके","करेगा","करता"]},
+    {"word":"होना","forms":["हो","होने","होगा","होगी","होती","होता","होंगे","होते"]}
+  ],
+  "hu": [
+    {"word":"év","forms":["évek","éve","évben","éven","években","évvel","évig","éveken"]},
+    {"word":"ember","forms":["emberek","embere","embert","embereit","emberrel","emberére","emberünk"]},
+    {"word":"kormány","forms":["kormánynak","kormánnyal","kormányt","kormánya","kormányok","kormányának"]},
+    {"word":"tud","forms":["tudni","tudott","tudja","tudják","tudnak","tudok","tudta","tudhatott"]},
+    {"word":"lesz","forms":["lehet","legyen","lenne","lett","lehetne","lennének"]}
+  ],
+  "is": [
+    {"word":"mál","forms":["máli","málið","málum","málinu","málsins","málin","mála","máls"]},
+    {"word":"þingmaður","forms":["þingmanni","þingmanns","þingmenn","þingmaðurinn","þingmann","þingmanna","þingmanninn","þingmanninum"]},
+    {"word":"tími","forms":["tíma","tímann","tímanum","tímum","tímans","tímarnir"]},
+    {"word":"koma","forms":["kom","komið","komast","komu","komi","komist","komin","kominn"]},
+    {"word":"gera","forms":["gert","geri","gerir","gerði","gerist","gerst","gerðu","gerast"]}
+  ],
+  "id": [
+    {"word":"tahun","forms":["tahunnya","bertahun","tahunan"]},
+    {"word":"orang","forms":["orang-orangnya","orangnya","perorangan"]},
+    {"word":"nama","forms":["namanya","penamaan","nama-nya","namaku"]},
+    {"word":"jadi","forms":["menjadi","dijadikan","menjadikan","menjadikannya"]},
+    {"word":"ada","forms":["berada","diadakan","mengadakan","adakah","diadakannya"]}
+  ],
+  "ga": [
+    {"word":"duine","forms":["daoine","dhaoine","dhuine","ndaoine","nduine"]},
+    {"word":"bliain","forms":["bliana","bhliain","mbliana","blianta","mbliain","mblianta","bhliana","mblian"]},
+    {"word":"fáil","forms":["fháil","bhfáil","fail"]},
+    {"word":"cuir","forms":["chuir","cuireadh","cuireann","cuirfidh","cuirtear","chuireann","cuirfear","chuirtear"]},
+    {"word":"déan","forms":["déanfaidh","déanfar","déanann","déantar","dhéanann","ndéantar","dhéantar","dhéanfaidh"]}
+  ],
+  "ta": [
+    {"word":"அரசு","forms":["அரசின்","அரசுக்கு","அரசிடம்","அரசை","அரசைக்","அரசினுடைய","அரசுப்","அரசும்"]},
+    {"word":"நாடு","forms":["நாடுகள்","நாடுகளின்","நாடுகளில்","நாட்டின்","அந்நாட்டின்","நாடுகளான","நாட்டில்","நாடுகளைப்"]},
+    {"word":"தலைவர்","forms":["தலைவர்கள்","தலைவருமான","தலைவரும்","தலைவராக","தலைவர்களுடன்"]}
+  ],
+  "tr": [
+    {"word":"ev","forms":["evde","eve","evi","evin","evinde","evine","evden","evler"]},
+    {"word":"anne","forms":["annem","anneme","annemle","annesi","annesinin","annemin","annesini","annenin"]},
+    {"word":"gün","forms":["günü","güne","günlerde","günde","günümüzde","gününü","günden","günkü"]},
+    {"word":"ol","forms":["olan","olduğunu","oldu","olduğu","olsun","olur","olmak","olması"]},
+    {"word":"al","forms":["alan","aldı","almak","almaya","alacak","aldım","almış","alarak"]}
+  ],
+  "cy": [
+    {"word":"bod","forms":["fod","mod","bodiau"]},
+    {"word":"cael","forms":["gael","chael","gafael"]},
+    {"word":"iaith","forms":["hiaith","ieithoedd","hieithoedd"]},
+    {"word":"gallu","forms":["gall","gallwch","all","gallwn","allwch","gallai","gallech","allaf"]},
+    {"word":"gofyn","forms":["gofynna","gofynnodd","gofynnwyd","ofynasom","ofynwyd"]}
+  ]
+}

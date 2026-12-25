@@ -176,6 +176,13 @@ describe('forecastDouble', () => {
     expect(forecastDouble(curveOf((n) => n ** -0.4))).toBeCloseTo(1 - 16_000 ** -0.4, 10);
   });
 
+  test('is not held back by a slow start', () => {
+    // With 1,000 and 2,000 words hardly anything is seen often enough to be accepted.
+    const line = (n: number) => n ** -0.4;
+    const slowStart = curveOf((n) => (n < 4000 ? line(n) * 2 : line(n)));
+    expect(forecastDouble(slowStart)).toBeCloseTo(1 - line(16_000), 10);
+  });
+
   test('promises no more than the last step brought when the curve flattens', () => {
     // The 10 % that nobody reviewed do not go away with more text.
     const flattening = (n: number) => 0.1 + n ** -0.4;

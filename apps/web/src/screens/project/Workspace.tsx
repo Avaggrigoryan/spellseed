@@ -1,16 +1,18 @@
 import { signal } from '@preact/signals';
-import type { Project } from '@spellseed/core';
+import { openDifferences, type Project } from '@spellseed/core';
 import type { ComponentType } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { go, href, PLACES, type Place } from '../../router.ts';
 import { chooseFile, mergeProjectFile, openProjectFile, saveAsFile } from '../../state/files.ts';
-import { store, type ChangeLabel } from '../../state/index.ts';
-import { announce, Button, LanguageMenu, Main, Mark, Menu, Notice, Tabs, toast, UserText } from '../../ui/index.ts';
+import { store } from '../../state/index.ts';
+import { announce, Button, ButtonLink, LanguageMenu, Main, Mark, Menu, Notice, Tabs, UserText } from '../../ui/index.ts';
+import { Differences } from './differences/Differences.tsx';
 import { Endings } from './endings/Endings.tsx';
 import { TakeHome } from './home/TakeHome.tsx';
 import { Letters } from './letters/Letters.tsx';
 import { PageSheet } from './PageSheet.tsx';
+import { redo, undo } from './steps.ts';
 import { Texts } from './texts/Texts.tsx';
 import { TryIt } from './try/TryIt.tsx';
 import { Words } from './words/Words.tsx';
@@ -23,22 +25,11 @@ const SCREENS: Record<Place, ComponentType<{ project: Project }>> = {
   endings: Endings,
   try: TryIt,
   home: TakeHome,
+  differences: Differences,
 };
 
 /** Where the page of text stays in view: the places that make its squiggles go. */
-const WITH_PAGE = new Set<Place>(['texts', 'letters', 'words', 'endings']);
-
-const say = (label: ChangeLabel) => t(label.key, label.values);
-
-function undo(): void {
-  const label = store.undo();
-  toast(label ? t('shell.undone', { what: say(label) }) : t('shell.nothingToUndo'));
-}
-
-function redo(): void {
-  const label = store.redo();
-  toast(label ? t('shell.redone', { what: say(label) }) : t('shell.nothingToRedo'));
-}
+const WITH_PAGE = new Set<Place>(['texts', 'letters', 'words', 'endings', 'differences']);
 
 /** Text fields have an undo of their own, and people expect that one while they type. */
 const isTyping = (target: EventTarget | null) =>
@@ -78,6 +69,7 @@ export function Workspace({ project, place }: { project: Project; place: Place }
   const { language } = project;
   const placeName = t(`shell.place_${place}`);
   const Screen = SCREENS[place];
+  const open = openDifferences(project).length;
   useUndoKeys();
   useUnloadGuard();
 
@@ -109,6 +101,7 @@ export function Workspace({ project, place }: { project: Project; place: Place }
             { label: t('shell.menuSave'), run: () => void saveAsFile(), apart: true },
             { label: t('shell.menuOpen'), run: () => chooseFile('.spellseed', (file) => void openProjectFile(file)) },
             { label: t('shell.menuMerge'), run: () => chooseFile('.spellseed', (file) => void mergeProjectFile(file)) },
+            ...(open > 0 ? [{ label: t('shell.menuDifferences', { count: open }), run: () => go({ name: 'project', id: summary.id, place: 'differences' }) }] : []),
             { label: t('shell.menuDetails'), run: () => go({ name: 'project', id: summary.id, place: 'home' }) },
             { label: t('shell.menuClose'), run: () => go({ name: 'front' }), apart: true },
           ]}
@@ -125,7 +118,7 @@ export function Workspace({ project, place }: { project: Project; place: Place }
       <div class="workspace-body" data-with-page={WITH_PAGE.has(place) || undefined}>
         {WITH_PAGE.has(place) && <PageSheet />}
         <Main class="workspace-main">
-          <StandingNotes />
+          <StandingNotes differences={place === 'differences' ? 0 : open} />
           <Screen project={project} />
         </Main>
       </div>
@@ -156,8 +149,8 @@ try {
 }
 
 /** What people have to know about the project as a whole. At most one at a time, the most important first. */
-function StandingNotes() {
-  const { example, texts } = store.summary.value!;
+function StandingNotes({ differences }: { differences: number }) {
+  const { id, example, texts } = store.summary.value!;
   const save = store.saveState.value;
   const saveButton = <Button onClick={() => void saveAsFile()}>{t('shell.menuSave')}</Button>;
   if (!store.lasting || save.state === 'failed') {
@@ -165,6 +158,16 @@ function StandingNotes() {
       <Notice kind="problem" title={t('shell.saveFailed')}>
         <p>{save.state === 'failed' ? t('shell.saveFailedBody', { reason: save.reason }) : t('shell.notStored')}</p>
         <div class="row">{saveButton}</div>
+      </Notice>
+    );
+  }
+  if (differences > 0) {
+    return (
+      <Notice>
+        <p>{t('shell.differences', { count: differences })}</p>
+        <div class="row">
+          <ButtonLink href={href({ name: 'project', id, place: 'differences' })}>{t('shell.differencesOpen')}</ButtonLink>
+        </div>
       </Notice>
     );
   }

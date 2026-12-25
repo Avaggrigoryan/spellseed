@@ -8,9 +8,9 @@ export type Merged =
   | { otherLanguage: string };
 
 /** Works out what a colleague's copy adds to the open project. */
-export function mergeFile(project: Project, bytes: Uint8Array): Merged {
+export function mergeFile(project: Project, bytes: Uint8Array, name: string): Merged {
   const theirs = unpackProject(bytes);
   if (theirs.language.tag !== project.language.tag) return { otherLanguage: theirs.language.name };
-  const { project: merged, conflicts } = mergeProjects(project, theirs);
+  const { project: merged, conflicts } = mergeProjects(project, theirs, undefined, { b: name });
   return { change: changeBetween(project, merged), conflicts: conflicts.length };
 }

@@ -1,0 +1,36 @@
+@layer screens {
+  .part {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: var(--space-3) var(--space-7);
+    padding-block: var(--space-5) var(--space-6);
+    border-block-start: var(--line) solid var(--ink);
+  }
+  .part-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  /* The one sentence to remember. */
+  .part-value {
+    max-inline-size: 30em;
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .more > summary {
+    display: list-item;
+    inline-size: fit-content;
+    padding-block: var(--space-2);
+    color: var(--action);
+    cursor: pointer;
+  }
+
+  @media (max-width: 60rem) {
+    .part {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

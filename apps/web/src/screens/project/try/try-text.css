@@ -1,0 +1,210 @@
+@layer screens {
+  .try {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .try-result {
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+  .try-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 20rem);
+    gap: var(--space-5) var(--space-6);
+    align-items: start;
+  }
+  .try-write {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+
+  .try-frame {
+    max-block-size: min(65dvh, 42rem);
+    overflow-y: auto;
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+  }
+  .try-frame:focus-within {
+    outline: 3px solid var(--action);
+    outline-offset: 0;
+  }
+  .try-frame .sheet {
+    --sheet-head: 0;
+  }
+
+  /* The text box and the copy behind it must break lines at the same places: every setting that moves a letter is shared. */
+  .try-page {
+    display: grid;
+  }
+  .try-box,
+  .try-copy {
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font: inherit;
+    line-height: inherit;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-align: start;
+    text-wrap: wrap;
+    tab-size: 4;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .try-box {
+    z-index: 1;
+    display: block;
+    block-size: 100%;
+    overflow: hidden;
+    resize: none;
+    appearance: none;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+  }
+  .try-box:focus-visible {
+    outline: none;
+  }
+  .try-copy {
+    min-block-size: calc(var(--sheet-line) * 7);
+    color: transparent;
+    user-select: none;
+  }
+  .try-copy > div {
+    min-block-size: var(--sheet-line);
+  }
+  /* Safari on phones gives text boxes 3 px of padding that cannot be switched off. */
+  @supports (-webkit-touch-callout: none) {
+    .try-copy {
+      padding-inline: 3px;
+    }
+  }
+  .try-copy .is-held {
+    background-image: none;
+  }
+
+  .try-popover {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    inline-size: max-content;
+    max-inline-size: min(26rem, 100%);
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+    scroll-margin: var(--space-4);
+  }
+  .try-popover:focus-visible {
+    outline-offset: 0;
+  }
+  .try-popover-head {
+    display: flex;
+    gap: var(--space-4);
+    align-items: start;
+    justify-content: space-between;
+  }
+  .try-popover-word {
+    font-size: var(--text-user);
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .try-popover-head .cross-button {
+    margin: -0.25rem -0.5rem 0 0;
+  }
+  .try-popover-wait {
+    animation: appear 1ms 300ms backwards;
+  }
+  .try-popover-add {
+    padding-block-start: var(--space-1);
+    border-block-start: 1px solid var(--margin-line);
+  }
+
+  .try-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .try-word {
+    min-inline-size: var(--target);
+    min-block-size: var(--target);
+    max-inline-size: 100%;
+    padding: 0.2em 0.7em;
+    border: var(--line) solid var(--ink);
+    border-radius: 0;
+    background: var(--paper);
+    font-size: var(--text-large);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .try-word:hover {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+
+  .try-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .try-side-title {
+    font-size: var(--text-large);
+    line-height: 1.35;
+  }
+  .try-added {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-4);
+    font-size: var(--text-large);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 60rem) {
+    .try-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .try-box {
+      forced-color-adjust: none;
+      color: CanvasText;
+    }
+    .try-copy {
+      forced-color-adjust: none;
+    }
+    .try-copy .is-held {
+      text-decoration: none;
+    }
+  }
+
+  /* On paper the copy is the text: a text box would be cut off at the end of the page. */
+  @media print {
+    .try-frame {
+      max-block-size: none;
+      overflow: visible;
+      border: 0;
+    }
+    .try-box {
+      display: none;
+    }
+    .try-copy {
+      color: inherit;
+    }
+  }
+}

@@ -77,6 +77,12 @@ describe('changeBetween', () => {
     );
   });
 
+  it('takes away what is gone', () => {
+    const start = { ...projectWith(), differences: [], colour: 'blue' };
+    const end = applyChange(start, changeBetween(start, projectWith())).project;
+    expect(asData(end)).toEqual(asData(projectWith()));
+  });
+
   it('is empty between equals', () => {
     const [a, b] = [projectWith([source('a', 'x')]), projectWith([source('a', 'x')])];
     expect(changeBetween(a, { ...b, info: a.info })).toEqual({ set: {}, decisions: [] });

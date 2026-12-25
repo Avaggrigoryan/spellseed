@@ -1,0 +1,62 @@
+import type { Page } from '@playwright/test';
+import { expect, openExample, test } from './support.ts';
+
+const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
+const underlined = (page: Page) => thePage(page).locator('a.page-word[href]');
+const count = async (page: Page) => Number(/^[\d,]+/.exec(await thePage(page).locator('.page-sheet-count').innerText())![0].replace(',', ''));
+
+test('an underlined word leads to that word', async ({ page }) => {
+  await openExample(page);
+  await page.getByRole('link', { name: 'Letters', exact: true }).click();
+  const word = underlined(page).nth(2);
+  const text = (await word.innerText()).toLowerCase();
+  await word.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Words' })).toBeVisible();
+  expect(decodeURIComponent(new URL(page.url()).hash).toLowerCase()).toContain(`/words?word=${text}`);
+});
+
+test('the words are one stop for the Tab key, and the arrows go from one to the next', async ({ page }) => {
+  await openExample(page);
+  await page.getByRole('link', { name: 'Letters', exact: true }).click();
+  const words = underlined(page);
+  await expect(words.first()).toBeVisible();
+  await expect(thePage(page).locator('a.page-word[tabindex="0"]')).toHaveCount(1);
+  await words.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(words.nth(1)).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(words.last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(words.first()).toBeFocused();
+});
+
+test('when a word becomes known its line lets go, the count follows, and undo brings both back', async ({ page }) => {
+  await openExample(page);
+  await page.getByRole('link', { name: 'Letters', exact: true }).click();
+  await expect(underlined(page).first()).toBeVisible();
+  const before = await count(page);
+  // The same element before and after: only so can the line straighten and fade.
+  const first = await underlined(page).first().elementHandle();
+  await first!.click();
+  await page.getByRole('button', { name: /^Yes/ }).first().click();
+  await expect.poll(() => count(page)).toBeLessThan(before);
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => count(page)).toBe(before);
+});
+
+test('another passage can be asked for', async ({ page }) => {
+  await openExample(page);
+  const text = thePage(page).locator('.page-sheet-text');
+  const before = await text.innerText();
+  await thePage(page).getByRole('button', { name: 'Show another passage' }).click();
+  await expect(text).not.toHaveText(before);
+});
+
+test('on a phone the page folds away again when a word is chosen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await openExample(page);
+  await page.getByRole('button', { name: 'Show the page' }).click();
+  await underlined(page).first().click();
+  await expect(page.getByRole('button', { name: 'Show the page' })).toBeVisible();
+  await expect(thePage(page).locator('.page-sheet-text')).toBeHidden();
+});

@@ -1,0 +1,234 @@
+import { useSignal } from '@preact/signals';
+import { deriveOp, type Pattern, type Project } from '@spellseed/core';
+import { useEffect, useRef } from 'preact/hooks';
+import { t, tx } from '../../../i18n/index.ts';
+import { store, useLive, worker } from '../../../state/index.ts';
+import { Button, Field, RadioGroup, TextField, UserText } from '../../../ui/index.ts';
+import { readWord } from '../words/answers.ts';
+import { OpWord } from './OpWord.tsx';
+import { newOps, type Lesson } from './patterns.ts';
+
+const RELATIVES = 14;
+const STARTERS = 8;
+
+interface Props {
+  project: Project;
+  /** The pattern to change. Without one, a new one is taught. */
+  pattern?: Pattern;
+  /** What stands in the fields at first. */
+  start?: Pick<Lesson, 'base' | 'forms'>;
+  onSave: (lesson: Lesson, toAll: boolean) => void;
+  onCancel?: (() => void) | undefined;
+}
+
+/** One word and its forms. What each form adds or takes off lights up while it is typed. */
+export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
+  const { language } = project;
+  const first = pattern?.example ?? start ?? { base: '', forms: [] };
+  const base = useSignal(first.base);
+  const forms = useSignal([...first.forms, '']);
+  const name = useSignal(pattern && pattern.name !== pattern.example.base ? pattern.name : '');
+  const toAll = useSignal(false);
+  const tried = useSignal(false);
+  const list = useRef<HTMLOListElement>(null);
+
+  useEffect(() => {
+    if (!pattern && start) list.current!.querySelector<HTMLInputElement>('li:last-child input')!.focus();
+  }, []);
+
+  const word = readWord(base.value, language);
+  const read = forms.value.map((form) => readWord(form, language));
+  const good = [...new Set(read.filter((form) => form !== null && form !== word))] as string[];
+  const isReady = word !== null && good.length > 0 && forms.value.every((form, index) => form.trim() === '' || read[index] !== null);
+  const lesson: Lesson = { base: word ?? '', forms: good, name: name.value.trim() };
+  const added = pattern && isReady ? newOps(pattern, lesson).length : 0;
+  const others = pattern ? pattern.members.filter(({ word: member, verdict }) => verdict === 'yes' && member !== word).length : 0;
+
+  const setForm = (index: number, text: string) => {
+    const next = forms.value.with(index, text);
+    // There is always an empty one to go on with.
+    if (next.at(-1)!.trim() !== '') next.push('');
+    forms.value = next;
+  };
+  /** Adds the form, or takes it out again. */
+  const toggleForm = (text: string) => {
+    const written = forms.value.filter((form) => form.trim() !== '');
+    const others = written.filter((form) => readWord(form, language) !== text);
+    forms.value = others.length < written.length ? [...others, ''] : [...written, text, ''];
+  };
+  const tidy = () => {
+    forms.value = [...forms.value.filter((form) => form.trim() !== ''), ''];
+  };
+
+  const submit = (event: SubmitEvent) => {
+    event.preventDefault();
+    tried.value = true;
+    if (isReady) onSave(lesson, toAll.value);
+    else requestAnimationFrame(() => (event.target as HTMLElement).querySelector<HTMLElement>('[aria-invalid=true]')?.focus());
+  };
+
+  const formError = (index: number): string | undefined => {
+    if (!tried.value) return undefined;
+    if (forms.value[index]!.trim() !== '' && read[index] === null) return t('endings.notAWord');
+    return index === 0 && good.length === 0 ? t('endings.noForms') : undefined;
+  };
+
+  return (
+    <form class="teach" onSubmit={submit}>
+      <div class="teach-base">
+        <TextField
+          label={t('endings.base')}
+          hint={t('endings.baseHint')}
+          error={tried.value && word === null ? t('endings.notAWord') : undefined}
+          user={{ lang: language.tag, dir: language.direction }}
+          value={base.value}
+          onValue={(value) => (base.value = value)}
+        />
+        {!pattern && base.value === '' && (
+          <Starters
+            project={project}
+            onPick={(starter) => {
+              base.value = starter;
+              list.current!.querySelector('input')!.focus();
+            }}
+          />
+        )}
+      </div>
+      <fieldset class="field teach-forms">
+        <legend>{t('endings.forms')}</legend>
+        {word && <Relatives project={project} base={base.value} typed={good} onPick={toggleForm} />}
+        <p class="field-hint">{t('endings.formsHint')}</p>
+        <ol ref={list}>
+          {forms.value.map((form, index) => {
+            const error = formError(index);
+            return (
+              <li key={index}>
+                <Field label={<span class="visually-hidden">{t('endings.formNumber', { number: index + 1 })}</span>} error={error}>
+                  {(control) => (
+                    <div class="teach-form">
+                      <input
+                        {...control}
+                        class="input input-user"
+                        lang={language.tag}
+                        dir={language.direction}
+                        spellcheck={false}
+                        autocapitalize="off"
+                        autocorrect="off"
+                        value={form}
+                        aria-describedby={[control['aria-describedby'], `${control.id}-made`].filter(Boolean).join(' ')}
+                        onInput={(event) => setForm(index, event.currentTarget.value)}
+                        onBlur={(event) => {
+                          // Not while another of the fields is about to be used: they would move under the hand.
+                          if (!list.current!.contains(event.relatedTarget as Node | null)) tidy();
+                        }}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter' || form.trim() === '') return;
+                          event.preventDefault();
+                          list.current!.querySelectorAll('input')[index + 1]?.focus();
+                        }}
+                      />
+                      <div class="teach-made" id={`${control.id}-made`}>
+                        <Made project={project} base={word} form={read[index]!} />
+                      </div>
+                    </div>
+                  )}
+                </Field>
+              </li>
+            );
+          })}
+        </ol>
+        {word && good.length > 0 && <p class="soft small">{t('endings.key')}</p>}
+      </fieldset>
+      {pattern && (
+        <TextField label={t('endings.name')} hint={t('endings.nameHint')} optional maxLength={80} value={name.value} onValue={(value) => (name.value = value)} />
+      )}
+      {added > 0 && others > 0 && (
+        <RadioGroup
+          legend={t('endings.newForms', { count: added })}
+          value={toAll.value ? 'all' : 'later'}
+          onValue={(value) => (toAll.value = value === 'all')}
+          options={[
+            { value: 'later', label: t('endings.newFormsLater') },
+            { value: 'all', label: t('endings.newFormsAll', { count: others }) },
+          ]}
+        />
+      )}
+      <div class="row">
+        <Button kind="primary" large={!pattern} type="submit">{t(pattern ? 'endings.save' : 'endings.find')}</Button>
+        {onCancel && <Button kind="quiet" onClick={onCancel}>{t('common.cancel')}</Button>}
+      </div>
+    </form>
+  );
+}
+
+/** What became of the word in this form. */
+function Made({ project: { language }, base, form }: { project: Project; base: string | null; form: string | null }) {
+  if (!base || !form) return null;
+  if (form === base) return <>{t('endings.sameWord')}</>;
+  const result = deriveOp(base, form);
+  if ('op' in result) return <OpWord language={language} op={result.op} base={base} />;
+  return <>{tx('endings.irregular', { word: <UserText language={language} size="plain">{base}</UserText> })}</>;
+}
+
+interface PickProps {
+  project: Project;
+  onPick: (word: string) => void;
+}
+
+/** Words of the texts that could be forms of the one being taught. */
+function Relatives({ project: { language }, base, typed, onPick }: PickProps & { base: string; typed: string[] }) {
+  const word = useSignal(base);
+  useEffect(() => {
+    word.value = base;
+  }, [base]);
+  const found = useLive(
+    () => store.project.value && { word: word.value, count: RELATIVES },
+    (question) => worker.call('relatives', question),
+  );
+  const words = found.value.value ?? [];
+  if (words.length === 0) return null;
+  return (
+    <div class="picks">
+      <p>{tx('endings.relatives', { word: <UserText language={language} size="plain">{base}</UserText> })}</p>
+      <Picks language={language} words={words} picked={typed} onPick={onPick} />
+    </div>
+  );
+}
+
+/** Words that occur in many forms, for those who do not know where to begin. */
+function Starters({ project: { language }, onPick }: PickProps) {
+  const found = useLive(
+    () => store.project.value && { count: STARTERS },
+    (question) => worker.call('starters', question),
+  );
+  const words = found.value.value?.map(({ word }) => word) ?? [];
+  if (words.length === 0) return null;
+  return (
+    <div class="picks">
+      <p>{t('endings.startersTitle')}</p>
+      <Picks language={language} words={words} onPick={onPick} />
+    </div>
+  );
+}
+
+interface PicksProps {
+  language: Project['language'];
+  words: string[];
+  /** Those that are taken already, when a second tap gives them back. */
+  picked?: string[];
+  onPick: (word: string) => void;
+}
+
+function Picks({ language, words, picked, onPick }: PicksProps) {
+  return (
+    <ul>
+      {words.map((word) => (
+        <li key={word}>
+          <button type="button" class="pick" aria-pressed={picked?.includes(word)} onClick={() => onPick(word)}>
+            <UserText language={language} size="plain">{word}</UserText>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}

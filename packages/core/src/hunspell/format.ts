@@ -48,6 +48,7 @@ export interface DictionaryEntry {
 
 /** REP, MAP, ICONV and the like: a line with the number of rows, then the rows. */
 export interface AffixTable {
+  /** null when the number was forgotten; then the first line is a row itself. */
   declared: number | null;
   rows: { fields: string[]; line: number }[];
   line: number;
@@ -129,8 +130,10 @@ function readAffixFile(model: HunspellModel): void {
       const id = `${name} ${first}`;
       const group = groups.get(id);
       // Two groups may share a flag, each with a header of its own.
-      if (!group || (group.rules.length >= (group.declared ?? Infinity) && isGroupHeader(fields))) {
-        if (!isGroupHeader(fields)) return void unreadable.push(line);
+      // Only a rule that swaps numbers could look like a header, and then there is something behind it.
+      const isHeader = isGroupHeader(fields) && (fields.length < 5 || group === undefined || group.rules.length >= (group.declared ?? Infinity));
+      if (!group || isHeader) {
+        if (!isHeader) return void unreadable.push(line);
         const opened: AffixGroup = { kind: name, flag: first, cross: fields[2] === 'Y', declared: wholeNumber(fields[3]), rules: [], line };
         groups.set(id, opened);
         affixes.push(opened);
@@ -147,16 +150,19 @@ function readAffixFile(model: HunspellModel): void {
       });
     } else if (TABLES.has(name)) {
       const table = tables.get(name);
-      if (table) table.rows.push({ fields: fields.slice(1), line });
-      else tables.set(name, { declared: wholeNumber(first), rows: [], line });
+      const row = { fields: fields.slice(1), line };
+      const declared = wholeNumber(first);
+      if (table) table.rows.push(row);
+      else tables.set(name, { declared, rows: declared === null && first !== '' ? [row] : [], line });
     } else if (/^[A-Z][A-Z_]+$/.test(name) && !settings.has(name)) {
       settings.set(name, first);
     }
   });
 }
 
+/** "SFX A Y 12", also when the number was forgotten. */
 function isGroupHeader(fields: string[]): boolean {
-  return /^[YN]$/.test(fields[2] ?? '') && /^\d+$/.test(fields[3] ?? '');
+  return /^[YN]$/.test(fields[2] ?? '') && /^\d+$/.test(fields[3] ?? '0');
 }
 
 function wholeNumber(text: string | undefined): number | null {
@@ -191,7 +197,7 @@ function notesStart(text: string): number {
 }
 
 /** "word/flags", where "\\/" is a slash that belongs to the word. */
-function splitFlags(text: string): [word: string, flags?: string] {
+export function splitFlags(text: string): [word: string, flags?: string] {
   let slash = text.indexOf('/', 1);
   while (slash > 0 && text[slash - 1] === '\\') slash = text.indexOf('/', slash + 1);
   if (slash < 0) return [text.replaceAll('\\/', '/')];

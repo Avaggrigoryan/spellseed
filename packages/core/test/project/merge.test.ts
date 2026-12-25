@@ -263,6 +263,14 @@ describe('details', () => {
     expect(conflicts).toEqual([{ kind: 'setting', path: 'info.title', a: 'Sözlük', b: 'Kelimeler', kept: 'Sözlük' }]);
   });
 
+  it('keeps the letters that either of the two confirmed', () => {
+    const confirmed = (...knownLetters: string[]) => ({ ...sample(), language: { ...turkish, knownLetters } });
+    const { project, conflicts } = merge(confirmed('q', 'w'), confirmed('x', 'w'));
+    expect(conflicts).toEqual([]);
+    expect([...project.language.knownLetters!].sort()).toEqual(['q', 'w', 'x']);
+    expect(merge(confirmed('q'), sample()).project.language.knownLetters).toEqual(['q']);
+  });
+
   it('drops a report that measured only one of the copies', () => {
     const other = { ...sample(), report: { ...report, textWords: 9 } };
     expect(merge(sample(), sample()).project.report).toEqual(report);

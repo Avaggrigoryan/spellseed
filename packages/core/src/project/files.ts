@@ -1,10 +1,11 @@
 import type {
-  CleanSettings, Decision, FormOp, LanguageSettings, Lexicon, Pattern, PatternMember, Project, ProjectInfo, ReviewSettings, Source,
+  CleanSettings, Decision, Difference, DifferenceSide, FormOp, LanguageSettings, Lexicon, Pattern, PatternMember, Project, ProjectInfo, ReviewSettings, Source,
 } from '../types.ts';
 import { buildLexicon } from '../text/lexicon.ts';
 import { compareWords } from '../util.ts';
 import { DEFAULT_CLEAN, DEFAULT_INFO, DEFAULT_LANGUAGE, DEFAULT_REVIEW } from './create.ts';
 import { mergeDecision, mergeMember } from './decisions.ts';
+import { differenceKey, inFixedOrder, memberAnswer } from './differences.ts';
 import { ProjectError } from './errors.ts';
 import { fileNameForId, idFromFileName, idProblem } from './ids.ts';
 import { Fields, inOrder, isObject, parseJson, writeJson } from './json.ts';
@@ -19,19 +20,23 @@ const MAIN = 'spellseed.json';
 const WORDS = 'words.tsv';
 const COUNTS = 'counts.tsv';
 const REPORT = 'report.json';
+const DIFFERENCES = 'differences.json';
 
 const ROOT_KEYS = ['format', 'version', 'language', 'info', 'clean', 'review', 'sources'] as const;
 /** Held in other files, so never written into spellseed.json. */
-const ELSEWHERE = ['decisions', 'patterns', 'sharedCounts', 'report'] as const;
+const ELSEWHERE = ['decisions', 'patterns', 'sharedCounts', 'differences', 'report'] as const;
 const LANGUAGE_KEYS = [
   'tag', 'name', 'englishName', 'direction', 'wordChars', 'edgeChars', 'ignoreChars', 'apostrophe', 'casing', 'splitAtHyphen',
+  'knownLetters',
 ] as const;
-const INFO_KEYS = ['title', 'description', 'authors', 'licence', 'homepage', 'version'] as const;
+const INFO_KEYS = ['title', 'description', 'authors', 'licence', 'homepage', 'version', 'addonId'] as const;
 const CLEAN_KEYS = ['dedupeLines', 'fixMixedScripts', 'replacements', 'excludedLines'] as const;
 const REVIEW_KEYS = ['autoAccept', 'autoMinCount', 'autoMaxSuspicion', 'includeOpen'] as const;
 const SOURCE_KEYS = ['id', 'title', 'author', 'licence', 'permission', 'shareText', 'sha256', 'words'] as const;
 const PATTERN_KEYS = ['name', 'example', 'ops', 'enabled'] as const;
 const WORD_COLUMNS = ['word', 'verdict', 'nosuggest', 'fix', 'by', 'at', 'note'] as const;
+const DIFFERENCE_KEYS = ['kind', 'pattern', 'word', 'path', 'id', 'renamed', 'sides', 'settled'] as const;
+const ANSWER_KEYS = ['verdict', 'forms', 'noSuggest', 'fix', 'by', 'at', 'note'] as const;
 const MEMBER_COLUMNS = ['word', 'verdict', 'except', 'via'] as const;
 
 export interface ProjectFilesOptions {
@@ -46,7 +51,7 @@ export interface ProjectFilesOptions {
 
 /** True for the files a project consists of, so a program can tell what it may replace or delete in a folder. */
 export function isProjectPath(path: string): boolean {
-  if (path === MAIN || path === WORDS || path === COUNTS || path === REPORT) return true;
+  if (path === MAIN || path === WORDS || path === COUNTS || path === REPORT || path === DIFFERENCES) return true;
   const inFolder = /^(?:patterns\/([^/]+)\.(?:json|tsv)|texts\/([^/]+)\.txt)$/.exec(path);
   const name = inFolder?.[1] ?? inFolder?.[2];
   return name !== undefined && idFromFileName(name) !== null;
@@ -97,6 +102,22 @@ function patternToJson(pattern: Pattern): string {
   });
 }
 
+function differencesToJson(differences: readonly Difference[]): string {
+  const answer = (value: unknown, kind: Difference['kind']): unknown => {
+    if (kind === 'setting' || !isObject(value)) return value;
+    // The word stands beside the sides already.
+    const { word: _, ...rest } = value;
+    return inOrder(rest, ANSWER_KEYS);
+  };
+  const sorted = [...differences].sort((a, b) => compareWords(differenceKey(a), differenceKey(b)));
+  return writeJson({
+    differences: sorted.map((difference) => inOrder({
+      ...difference,
+      ...('sides' in difference && { sides: difference.sides.map((side) => inOrder({ ...side, answer: answer(side.answer, difference.kind) }, ['from', 'answer'])) }),
+    }, DIFFERENCE_KEYS)),
+  });
+}
+
 /** The columns a newer version of the program added to decisions, in a fixed order. */
 function extraColumns(decisions: Iterable<Decision>): string[] {
   const known = new Set(['word', 'verdict', 'noSuggest', 'fix', 'by', 'at', 'note']);
@@ -115,7 +136,10 @@ export function projectToFiles(project: Project, options: ProjectFilesOptions = 
   );
   files.set(MAIN, writeJson({
     ...inOrder(root, ROOT_KEYS),
-    language: inOrder(project.language, LANGUAGE_KEYS),
+    language: inOrder({
+      ...project.language,
+      knownLetters: project.language.knownLetters && [...new Set(project.language.knownLetters)].sort(compareWords),
+    }, LANGUAGE_KEYS),
     info: inOrder(project.info, INFO_KEYS),
     clean: inOrder({
       ...project.clean,
@@ -151,6 +175,7 @@ export function projectToFiles(project: Project, options: ProjectFilesOptions = 
   for (const source of project.sources) {
     if (isWritten(source, options)) files.set(`texts/${fileNameForId(source.id)}.txt`, source.text!);
   }
+  if (project.differences?.length) files.set(DIFFERENCES, differencesToJson(project.differences));
   if (project.report) files.set(REPORT, reportToJson(project.report));
 
   return new Map([...files].sort(([a], [b]) => compareWords(a, b)));
@@ -173,6 +198,7 @@ function readLanguage(f: Fields): LanguageSettings {
     apostrophe: f.raw['apostrophe'] === null ? null : f.text('apostrophe', d.apostrophe),
     casing: f.oneOf('casing', ['default', 'turkic', 'none'], d.casing),
     splitAtHyphen: f.bool('splitAtHyphen', d.splitAtHyphen),
+    ...(f.raw['knownLetters'] != null && { knownLetters: f.texts('knownLetters').map((letter) => letter.normalize('NFC')) }),
   };
 }
 
@@ -186,6 +212,7 @@ function readInfo(f: Fields): ProjectInfo {
     licence: f.text('licence', d.licence),
     ...f.optionalText('homepage'),
     version: f.text('version', d.version),
+    ...f.optionalText('addonId'),
   };
 }
 
@@ -230,7 +257,7 @@ function readSource(f: Fields, files: ReadonlyMap<string, string>): Source {
   };
 }
 
-function readDecisions(text: string): Map<string, Decision> {
+function readDecisions(text: string, differences: Difference[]): Map<string, Decision> {
   const table = readTable(text, WORDS, ['word', 'verdict']);
   const at = new Map(table.columns.map((name, i) => [name, i]));
   // These two would be mistaken for something else once they are keys of an object.
@@ -258,7 +285,9 @@ function readDecisions(text: string): Map<string, Decision> {
     for (const name of extra) if (cell(name) !== '') Object.assign(decision, { [name]: cell(name) });
     // A line-by-line merge can leave a word with two lines. They count as two opinions.
     const twin = decisions.get(word);
-    decisions.set(word, twin === undefined ? decision : mergeDecision(twin, decision, undefined, false).decision!);
+    const merged = twin && mergeDecision(twin, decision, undefined, false);
+    decisions.set(word, merged?.decision ?? decision);
+    if (merged?.conflict) differences.push({ kind: 'word', word, sides: inFixedOrder([{ answer: twin! }, { answer: decision }]) });
   }
   return decisions;
 }
@@ -280,7 +309,8 @@ function readCounts(text: string): Map<string, number> {
   return counts;
 }
 
-function readMembers(text: string, path: string): PatternMember[] {
+/** `onTwins` hears of words that stand there twice with different answers. */
+function readMembers(text: string, path: string, onTwins: (a: PatternMember, b: PatternMember) => void): PatternMember[] {
   const table = readTable(text, path, ['word', 'verdict']);
   const at = new Map(table.columns.map((name, i) => [name, i]));
   const members = new Map<string, PatternMember | undefined>();
@@ -298,20 +328,22 @@ function readMembers(text: string, path: string): PatternMember[] {
     const except = cell('except') === '' ? [] : cell('except').split(',').map(Number);
     const member: PatternMember = { word, verdict, except: [...new Set(except)].sort((x, y) => x - y) };
     if (cell('via') === 'bulk') member.via = 'bulk';
-    const isTwin = members.has(word);
-    members.set(word, isTwin ? mergeMember(members.get(word), member, undefined, false).member : member);
+    const twin = members.get(word);
+    const merged = members.has(word) ? mergeMember(twin, member, undefined, false) : { member, conflict: false };
+    members.set(word, merged.member);
+    if (merged.conflict) onTwins(twin!, member);
   }
   return [...members.values()].filter((m) => m !== undefined);
 }
 
-function readPattern(id: string, json: string, table: string | undefined, path: string): Pattern {
+function readPattern(id: string, json: string, table: string | undefined, path: string, differences: Difference[]): Pattern {
   const f = new Fields(parseJson(json, `${path}.json`), `${path}.json`);
   const example = f.object('example');
   const edge = (op: Fields, key: 'pre' | 'suf'): FormOp['pre'] => {
     const e = op.object(key);
     return { ...e.unknown(['strip', 'add']), strip: e.text('strip', '').normalize('NFC'), add: e.text('add', '').normalize('NFC') };
   };
-  return {
+  const pattern: Pattern = {
     ...f.unknown([...PATTERN_KEYS, 'id', 'members']),
     id,
     name: f.text('name', id),
@@ -323,8 +355,61 @@ function readPattern(id: string, json: string, table: string | undefined, path: 
     ops: f.objects('ops').map((op) => ({
       ...op.unknown(['pre', 'suf', 'label']), pre: edge(op, 'pre'), suf: edge(op, 'suf'), ...op.optionalText('label'),
     })),
-    members: table === undefined ? [] : readMembers(table, `${path}.tsv`),
+    members: [],
     enabled: f.bool('enabled', true),
+  };
+  if (table !== undefined) {
+    pattern.members = readMembers(table, `${path}.tsv`, (a, b) => {
+      const sides = inFixedOrder([{ answer: memberAnswer(pattern, a) }, { answer: memberAnswer(pattern, b) }]);
+      differences.push({ kind: 'member', pattern: id, word: a.word, sides });
+    });
+  }
+  return pattern;
+}
+
+function readDifference(f: Fields): Difference {
+  const kind = f.text('kind');
+  const word = (): string => f.text('word').normalize('NFC');
+  const sides = <T>(read: (side: Fields) => T): [DifferenceSide<T>, DifferenceSide<T>] => {
+    const both = f.objects('sides').map((side): DifferenceSide<T> => {
+      const answer = read(side);
+      return { ...side.unknown(['from', 'answer']), ...side.optionalText('from'), ...(answer !== undefined && { answer }) };
+    });
+    return both.length === 2 ? [both[0]!, both[1]!] : f.fail('sides', 'a list of two');
+  };
+  const more = { ...f.unknown(DIFFERENCE_KEYS), ...(f.bool('settled', false) && { settled: true as const }) };
+  switch (kind) {
+    case 'word':
+      return { ...more, kind, word: word(), sides: sides((side) => readAnswer(side.object('answer'), word())) };
+    case 'member':
+      return {
+        ...more, kind, pattern: f.text('pattern'), word: word(),
+        sides: sides((side) => {
+          const answer = side.object('answer');
+          return { verdict: answer.oneOf('verdict', ['yes', 'no']), forms: answer.texts('forms').map((form) => form.normalize('NFC')) };
+        }),
+      };
+    case 'setting':
+      return { ...more, kind, path: f.text('path'), sides: sides<unknown>((side) => side.raw['answer']) };
+    case 'source':
+      return { ...more, kind, id: f.text('id'), renamed: f.text('renamed') };
+    default:
+      // A kind that a newer version added. It is carried along like any other key this one does not know.
+      return f.unknown([]) as unknown as Difference;
+  }
+}
+
+function readAnswer(f: Fields, word: string): Decision {
+  const { fix, by, at, note } = { ...f.optionalText('fix'), ...f.optionalText('by'), ...f.optionalText('at'), ...f.optionalText('note') };
+  return {
+    ...f.unknown([...ANSWER_KEYS, 'word']),
+    word,
+    verdict: f.oneOf('verdict', ['yes', 'no', 'later']),
+    ...(f.bool('noSuggest', false) && { noSuggest: true as const }),
+    ...(fix !== undefined && { fix: fix.normalize('NFC') }),
+    ...(by !== undefined && { by }),
+    ...(at !== undefined && { at }),
+    ...(note !== undefined && { note }),
   };
 }
 
@@ -356,17 +441,20 @@ export function projectFromFiles(files: ReadonlyMap<string, string>): Project {
   const sources = f.objects('sources').map((source) => readSource(source, files));
   checkIds('source', sources);
 
+  /** Two answers in one table, from a merge by lines. */
+  const twins: Difference[] = [];
   const patterns: Pattern[] = [];
   for (const [path, json] of files) {
     const name = /^patterns\/([^/]+)\.json$/.exec(path)?.[1];
     if (name === undefined) continue;
     const id = idFromFileName(name);
     if (id === null) throw new ProjectError('bad-id', 'this file name does not stand for a pattern.', path);
-    patterns.push(readPattern(id, json, files.get(`patterns/${name}.tsv`), `patterns/${name}`));
+    patterns.push(readPattern(id, json, files.get(`patterns/${name}.tsv`), `patterns/${name}`, twins));
   }
 
   const words = files.get(WORDS);
   const counts = files.get(COUNTS);
+  const differences = files.get(DIFFERENCES);
   const report = files.get(REPORT);
   const project: Project = {
     ...f.unknown([...ROOT_KEYS, ...ELSEWHERE]),
@@ -377,10 +465,13 @@ export function projectFromFiles(files: ReadonlyMap<string, string>): Project {
     clean: readClean(f.object('clean')),
     review: readReview(f.object('review')),
     sources,
-    decisions: words === undefined ? new Map() : readDecisions(words),
+    decisions: words === undefined ? new Map() : readDecisions(words, twins),
     patterns: patterns.sort((a, b) => compareWords(a.id, b.id)),
   };
   if (counts !== undefined) project.sharedCounts = readCounts(counts);
+  const known = differences === undefined ? [] : new Fields(parseJson(differences, DIFFERENCES), DIFFERENCES).objects('differences').map(readDifference);
+  const all = new Map([...known, ...twins].map((difference) => [differenceKey(difference), difference]));
+  if (all.size > 0) project.differences = [...all].sort(([a], [b]) => compareWords(a, b)).map(([, difference]) => difference);
   if (report !== undefined) project.report = reportFromJson(report, REPORT);
   return project;
 }

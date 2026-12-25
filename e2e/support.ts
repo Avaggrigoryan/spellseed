@@ -1,4 +1,5 @@
 import { test as base, expect, type Page } from '@playwright/test';
+import { packProject, type Project } from '@spellseed/core';
 
 /** Every test fails when the page reports an error: an exception, a refused resource, a broken rule of the content policy. */
 export const test = base.extend<{ problems: string[] }>({
@@ -26,6 +27,22 @@ export async function openExample(page: Page): Promise<void> {
   await page.getByRole('button', { name: EXAMPLE }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Words' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'The page' }).locator('.squiggle').first()).toBeAttached();
+}
+
+/** Opens a project from a file, as somebody does who got one, and goes to one of its places. */
+export async function openProject(page: Page, project: Project, place = 'words'): Promise<void> {
+  await page.goto('./');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Open a saved project' }).click();
+  await (await chooser).setFiles({ name: 'project.spellseed', mimeType: 'application/zip', buffer: Buffer.from(packProject(project)) });
+  await page.waitForURL(/#\/project\//);
+  await goToPlace(page, place);
+}
+
+export async function goToPlace(page: Page, place: string): Promise<void> {
+  const tab = page.locator(`.tab[href$="/${place}"]`);
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-current', 'page');
 }
 
 /** Makes a project the way a visitor does and ends up at its texts. */

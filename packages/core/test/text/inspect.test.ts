@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { LanguageSettings } from '../../src/types.ts';
-import { buildLexicon, defaultLanguage, inspectCharacters } from '../../src/text/index.ts';
+import { buildLexicon, defaultLanguage, inspectCharacters, lettersOf } from '../../src/text/index.ts';
 import { projectOf } from './helpers.ts';
 
 function inspect(text: string, language: LanguageSettings | string = 'en') {
@@ -22,6 +22,13 @@ test('accents stay on their letter, signs of a script stand alone', () => {
   expect(inspect('कि', 'hi').infos.map((info) => info.char)).toEqual(['क', 'ि']);
 });
 
+test('a word is cut into the characters that are listed', () => {
+  const word = 'kọ́ ẹ̀jẹ̀'.normalize('NFC').split(' ')[1]!;
+  expect(lettersOf(word)).toEqual(['ẹ̀', 'j', 'ẹ̀'].map((char) => char.normalize('NFC')));
+  expect(lettersOf('कि')).toEqual(['क', 'ि']);
+  expect(lettersOf('')).toEqual([]);
+});
+
 describe('what looks odd', () => {
   test('a look-alike letter inside a word, with what it was meant to be', () => {
     const { find } = inspect('мама мaма ёлка ëлка Windows', 'ru');
@@ -30,6 +37,15 @@ describe('what looks odd', () => {
     expect(find('w')).toMatchObject({ issue: 'other-script' });
     expect(find('w')).not.toHaveProperty('meant');
     expect(find('а')).not.toHaveProperty('issue');
+  });
+
+  test('nothing about a letter that somebody confirmed', () => {
+    const language = { ...defaultLanguage('ru'), knownLetters: ['w', 'ë'] };
+    const { find } = inspect('мама мaма ëлка Windows', language);
+    expect(find('w')).not.toHaveProperty('issue');
+    expect(find('ë')).not.toHaveProperty('issue');
+    expect(find('w')).toMatchObject({ count: 2, examples: ['Windows'] });
+    expect(find('d')).toMatchObject({ issue: 'other-script' });
   });
 
   test('an ordinary letter of a foreign word is not a look-alike', () => {

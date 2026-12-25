@@ -1,4 +1,5 @@
-import { EXAMPLE, expect, expectNoSidewaysScroll, test } from './support.ts';
+import { openDisagreeing } from './disagreeing.ts';
+import { EXAMPLE, expect, expectNoSidewaysScroll, goToPlace, openExample, test } from './support.ts';
 
 const sample = (page: import('@playwright/test').Page) => page.locator('.sample');
 
@@ -90,6 +91,31 @@ for (const width of [320, 390, 820, 1440]) {
       await page.goto(address);
       await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toHaveCount(1);
       await expectNoSidewaysScroll(page);
+    }
+  });
+
+  test(`a project fits at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openExample(page);
+    for (const place of ['texts', 'letters', 'words', 'endings', 'try', 'home']) {
+      await goToPlace(page, place);
+      await page.evaluate(() => document.querySelectorAll('details').forEach((details) => (details.open = true)));
+      await expectNoSidewaysScroll(page);
+    }
+    await goToPlace(page, 'try');
+    await page.getByRole('textbox', { name: /^Your text in/ }).fill('zzyx '.repeat(12));
+    await page.locator('.try-word').first().click();
+    await expect(page.locator('.try-popover')).toBeVisible();
+    await expectNoSidewaysScroll(page);
+  });
+
+  test(`differences fit at ${width} pixels`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openDisagreeing(page);
+    for (let settled = 0; settled < 6; settled++) {
+      await expect(page.getByText(`${settled} of 6 settled`)).toBeVisible();
+      await expectNoSidewaysScroll(page);
+      await page.keyboard.press('1');
     }
   });
 }

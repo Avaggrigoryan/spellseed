@@ -1,19 +1,113 @@
-import type { Project } from '@spellseed/core';
+import { useSignal } from '@preact/signals';
+import { IMPORT_EXTENSIONS, writingFit, type Project } from '@spellseed/core';
+import { useEffect } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
-import { Empty, PlaceHead, UserText } from '../../../ui/index.ts';
+import { Button, Empty, FileDrop, Notice, PlaceHead, UserText } from '../../../ui/index.ts';
+import { AddFiles } from './AddFiles.tsx';
+import { useTextFacts } from './facts.ts';
+import { HowMuch } from './HowMuch.tsx';
+import { intake } from './intake.ts';
+import { IntakeNews } from './IntakeNews.tsx';
+import { PasteDialog } from './PasteDialog.tsx';
+import { TextList } from './TextList.tsx';
+import { WordListDialog, type ListFile } from './WordListDialog.tsx';
+import './texts.css';
+
+const ACCEPT = IMPORT_EXTENSIONS.join(',');
 
 export function Texts({ project }: { project: Project }) {
   const { language, sources } = project;
-  return (
+  /** What is in the paste window, null while it is closed. */
+  const pasting = useSignal<string | null>(null);
+  const listing = useSignal<ListFile | 'choose' | null>(null);
+  const news = intake();
+  const facts = useTextFacts();
+  const over = useFilesFromAnywhere((files) => void news.take(files), (text) => (pasting.value = text));
+
+  const otherWays = (
     <>
+      <Button onClick={() => (pasting.value = '')}>{t('texts.paste')}</Button>
+      <Button kind="quiet" onClick={() => (listing.value = 'choose')}>
+        {t('texts.useList')}
+      </Button>
+    </>
+  );
+  return (
+    <div class="stack texts" data-over={over.value || undefined}>
       <PlaceHead title={t('texts.title')}>
         {tx('texts.intro', { language: <UserText language={language} size="plain">{language.name}</UserText> })}
       </PlaceHead>
-      {sources.length === 0 && (
+      {writingFit(language.tag).fit === 'poor' && (
+        <Notice kind="problem" title={t('texts.noSpacesTitle')}>
+          <p>{t('texts.noSpaces')}</p>
+        </Notice>
+      )}
+      {sources.length === 0 ? (
         <Empty title={t('texts.emptyTitle')}>
           <p>{t('texts.emptyBody')}</p>
+          <div class="texts-first">
+            <FileDrop title={t('texts.dropTitle')} hint={t('texts.formats')} accept={ACCEPT} multiple onFiles={(files) => void news.take(files)} />
+          </div>
+          <div class="row">{otherWays}</div>
         </Empty>
+      ) : (
+        <div class="stack texts-add">
+          <div class="row">
+            <AddFiles accept={ACCEPT} onFiles={(files) => void news.take(files)} />
+            {otherWays}
+          </div>
+          <p class="soft small">{t('texts.dropAnywhere')}</p>
+        </div>
       )}
-    </>
+      <IntakeNews news={news} language={language} onList={(file) => (listing.value = file)} />
+      {sources.length > 0 && <HowMuch facts={facts.value.value} />}
+      {sources.length > 0 && <TextList project={project} facts={facts} fresh={news.fresh.value} />}
+      {over.value && <p class="texts-drop-here">{t('texts.dropNow')}</p>}
+      {pasting.value !== null && <PasteDialog language={language} text={pasting.value} onClose={() => (pasting.value = null)} />}
+      {listing.value !== null && (
+        <WordListDialog project={project} file={listing.value === 'choose' ? null : listing.value} onClose={() => (listing.value = null)} />
+      )}
+    </div>
   );
+}
+
+const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes('Files') ?? false;
+const isBusyElsewhere = (target: EventTarget | null) =>
+  document.querySelector('dialog[open]') !== null || (target instanceof Element && target.matches('input, textarea, select, [contenteditable]'));
+
+/** Files dropped anywhere on the page, and files or text from the clipboard. Tells whether files are held over it. */
+function useFilesFromAnywhere(onFiles: (files: File[]) => void, onText: (text: string) => void) {
+  const over = useSignal(false);
+  useEffect(() => {
+    const listeners = {
+      dragover(event: DragEvent) {
+        if (!hasFiles(event) || document.querySelector('dialog[open]')) return;
+        event.preventDefault();
+        over.value = true;
+      },
+      dragleave(event: DragEvent) {
+        // Only when it leaves the window: between two elements there is always the next one.
+        if (event.relatedTarget === null) over.value = false;
+      },
+      drop(event: DragEvent) {
+        over.value = false;
+        // The box for files has taken them already.
+        if (event.defaultPrevented || !hasFiles(event) || document.querySelector('dialog[open]')) return;
+        event.preventDefault();
+        onFiles([...event.dataTransfer!.files]);
+      },
+      paste(event: ClipboardEvent) {
+        if (isBusyElsewhere(event.target)) return;
+        const files = [...(event.clipboardData?.files ?? [])];
+        const text = event.clipboardData?.getData('text/plain') ?? '';
+        if (files.length > 0) onFiles(files);
+        else if (text.trim() !== '') onText(text);
+      },
+    };
+    for (const [name, listener] of Object.entries(listeners)) document.addEventListener(name, listener as EventListener);
+    return () => {
+      for (const [name, listener] of Object.entries(listeners)) document.removeEventListener(name, listener as EventListener);
+    };
+  }, []);
+  return over;
 }

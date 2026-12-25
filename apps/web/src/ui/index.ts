@@ -1,4 +1,4 @@
-export { Button, ButtonLink } from './Button.tsx';
+export { Button, ButtonLink, CrossButton } from './Button.tsx';
 export { Combobox, type ComboboxOption } from './Combobox.tsx';
 export { Dialog } from './Dialog.tsx';
 export { Empty } from './Empty.tsx';

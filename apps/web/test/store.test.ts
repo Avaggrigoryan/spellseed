@@ -1,4 +1,4 @@
-import type { Project } from '@spellseed/core';
+import type { Project, ReportCard } from '@spellseed/core';
 import { describe, expect, it, vi } from 'vitest';
 import { memoryStorage, type ProjectStorage } from '../src/state/storage.ts';
 import { ProjectStore, type Claims } from '../src/state/store.ts';
@@ -144,6 +144,31 @@ describe('changing', () => {
     expect(append.mock.calls.length).toBe(249);
     expect(write).toHaveBeenCalledTimes(1);
     expect((await storage.load(id))!.project.decisions.size).toBe(250);
+  });
+
+  it('keeps a measurement as long as it is true, and does not count it as a step', async () => {
+    const { store, id } = await opened();
+    const [first, second] = [{ textWords: 1 }, { textWords: 2 }] as ReportCard[];
+    store.decide([yes('ọmọ')], word('ọmọ'));
+    store.keepReport(first!);
+    expect(store.project.value!.report).toBe(first);
+    expect(store.canUndo.value).toEqual(word('ọmọ'));
+    store.decide([yes('ilé')], word('ilé'));
+    expect(store.project.value!.report).toBeUndefined();
+    store.keepReport(second!);
+    // Each state gets the report that was made for it, or none.
+    store.undo();
+    expect(store.project.value!.report).toBe(first);
+    expect(store.canRedo.value).toEqual(word('ilé'));
+    store.undo();
+    expect(store.project.value!.report).toBeUndefined();
+    store.redo();
+    expect(verdicts(store.project.value)).toEqual({ ọmọ: 'yes' });
+    expect(store.project.value!.report).toBeUndefined();
+    store.keepReport(first!);
+    store.close();
+    await store.open(id);
+    expect(store.project.value!.report).toEqual(first);
   });
 
   it('removes a project, also the open one', async () => {

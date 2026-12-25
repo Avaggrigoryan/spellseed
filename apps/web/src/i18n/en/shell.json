@@ -12,8 +12,9 @@
   "menuMerge": "Merge a colleague’s copy",
   "mergeStep": "merging “{file}”",
   "merged": "“{file}” is part of this project now.",
-  "mergeConflicts": { "one": "“{file}” is part of this project now. On {count} point you two disagree. It waits for you to look at it again.", "other": "“{file}” is part of this project now. On {count} points you two disagree. They wait for you to look at them again." },
+  "mergeConflicts": { "one": "“{file}” is part of this project now. On {count} point it says something else than yours. Here you can settle it.", "other": "“{file}” is part of this project now. On {count} points it says something else than yours. Here you can settle them." },
   "mergeOther": "“{file}” is a project for {language}, so it cannot be merged into this one.",
+  "menuDifferences": { "one": "Settle {count} difference", "other": "Settle {count} differences" },
   "menuDetails": "Dictionary details",
   "menuClose": "Close project",
   "savedFile": "Saved as “{file}”.",
@@ -25,6 +26,7 @@
   "place_endings": "Endings",
   "place_try": "Try it",
   "place_home": "Take it home",
+  "place_differences": "Differences",
   "documentTitle": "{place} – {project} – Spellseed",
   "missingTitle": "This project is not on this device",
   "missingBody": "It may have been removed, or it was made in another browser. If you saved it as a file, open that file.",
@@ -38,5 +40,7 @@
   "redone": "Done again: {what}",
   "nothingToUndo": "Nothing to undo",
   "nothingToRedo": "Nothing to redo",
+  "differences": { "one": "On {count} point two people have answered differently. It waits until somebody settles it.", "other": "On {count} points two people have answered differently. They wait until somebody settles them." },
+  "differencesOpen": "Look at the differences",
   "goToTexts": "Put in a text"
 }

@@ -1,6 +1,7 @@
 import type { Grade, ReportCard } from '../types.ts';
 
-const ENOUGH_TEXT = 5000;
+/** Fewer running words than this say too little about a dictionary. */
+export const ENOUGH_TEXT = 5000;
 
 /** The grade that belongs to a report card. Limits are explained in spec/report-card.md. */
 export function gradeOf(card: Pick<ReportCard, 'textWords' | 'running' | 'typosCaught'>): Grade {

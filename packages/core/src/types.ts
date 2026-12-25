@@ -25,6 +25,8 @@ export interface LanguageSettings {
   casing: 'default' | 'turkic' | 'none';
   /** Accept "foo-bar" when "foo" and "bar" are both known (Hunspell's default behaviour). */
   splitAtHyphen: boolean;
+  /** Characters somebody confirmed although they are rare or from another script, so that nobody is asked again. */
+  knownLetters?: string[];
 }
 
 export interface CleanSettings {
@@ -120,7 +122,36 @@ export interface ProjectInfo {
   homepage?: string;
   /** Version of the dictionary, "1.0.0". */
   version: string;
+  /** The permanent id of the Firefox add-on, when its publisher chose one. Updates find the add-on by it. */
+  addonId?: string;
 }
+
+/** One of the two answers that two copies of a project gave to the same question. */
+export interface DifferenceSide<T> {
+  /** Name of the file it was merged from; missing for the project it was merged into. */
+  from?: string;
+  /** Missing when that copy had no value for a setting. */
+  answer?: T;
+}
+
+/** What a pattern does for one word, as somebody answered it. `forms` are the accepted ones, spelled out. */
+export interface MemberAnswer {
+  verdict: 'yes' | 'no';
+  forms: string[];
+}
+
+/**
+ * A question on which two merged copies disagreed. It stays with the project so that it can be settled days later,
+ * and afterwards so that merging the same copy once more does not ask it again.
+ */
+export type Difference = { settled?: true } & (
+  | { kind: 'word'; word: string; sides: [DifferenceSide<Decision>, DifferenceSide<Decision>] }
+  | { kind: 'member'; pattern: string; word: string; sides: [DifferenceSide<MemberAnswer>, DifferenceSide<MemberAnswer>] }
+  /** `path` as in "info.title" or "patterns/plural.name". */
+  | { kind: 'setting'; path: string; sides: [DifferenceSide<unknown>, DifferenceSide<unknown>] }
+  /** Two texts had the same id. The project has both. */
+  | { kind: 'source'; id: string; renamed: string }
+);
 
 export interface Project {
   format: 'spellseed-project';
@@ -135,6 +166,8 @@ export interface Project {
   patterns: Pattern[];
   /** Word counts carried along when the texts themselves are not. */
   sharedCounts?: Map<string, number>;
+  /** What merged copies disagreed about, settled or not. */
+  differences?: Difference[];
   report?: ReportCard;
 }
 

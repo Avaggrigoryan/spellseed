@@ -2,31 +2,40 @@ import { signal } from '@preact/signals';
 
 /** The places of a project, in the order of the row at the top. */
 export const PLACES = ['texts', 'letters', 'words', 'endings', 'try', 'home'] as const;
-export type Place = (typeof PLACES)[number];
+/** `differences` is no step of the way: it is there while two merged copies disagree. */
+export type Place = (typeof PLACES)[number] | 'differences';
 
 export type Route =
   | { name: 'front' }
   /** The front page with the new-project dialog on it. */
   | { name: 'new' }
-  | { name: 'project'; id: string; place: Place }
+  /** `word`: the one to show first, for the place "Words". */
+  | { name: 'project'; id: string; place: Place; word?: string }
   | { name: 'repair' }
   | { name: 'about' }
   | { name: 'kit' };
 
-const isPlace = (text: string): text is Place => (PLACES as readonly string[]).includes(text);
+const isPlace = (text: string): text is Place => text === 'differences' || (PLACES as readonly string[]).includes(text);
 
 /** Reads the part of the address after "#". Anything unknown leads to the front page. */
 export function parseRoute(hash: string): Route {
-  const [name = '', id = '', place = ''] = hash.replace(/^#?\/?/, '').split('/');
+  const [path = '', query = ''] = hash.replace(/^#?\/?/, '').split(/\?(.*)/s);
+  const [name = '', id = '', place = ''] = path.split('/');
   if (name === 'new' || name === 'repair' || name === 'about' || name === 'kit') return { name };
-  if (name === 'project' && /^[\w-]+$/.test(id)) return { name, id, place: isPlace(place) ? place : 'texts' };
+  if (name === 'project' && /^[\w-]+$/.test(id)) {
+    const word = new URLSearchParams(query).get('word');
+    return { name, id, place: isPlace(place) ? place : 'texts', ...(word && { word }) };
+  }
   return { name: 'front' };
 }
 
 /** The address of a screen, for `href`. */
 export function href(route: Route): string {
   if (route.name === 'front') return '#/';
-  if (route.name === 'project') return `#/project/${route.id}/${route.place}`;
+  if (route.name === 'project') {
+    const query = route.word ? `?${new URLSearchParams({ word: route.word })}` : '';
+    return `#/project/${route.id}/${route.place}${query}`;
+  }
   return `#/${route.name}`;
 }
 

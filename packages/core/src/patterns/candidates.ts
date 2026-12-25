@@ -58,8 +58,8 @@ export function refusedEntries(states: readonly WordState[] | undefined): Uint8A
 }
 
 /** So many rows have to be looked at, and such a share of them be right, before the rest may go through unseen. */
-const ENOUGH_CHECKED = 12;
-const ENOUGH_RIGHT = 0.9;
+export const ENOUGH_CHECKED = 12;
+export const ENOUGH_RIGHT = 0.9;
 /** Nobody will look at these words one by one, so only the likeliest go through; higher gains nothing more. */
 export const BULK_SCORE = 0.8;
 

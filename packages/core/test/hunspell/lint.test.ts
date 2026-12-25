@@ -18,6 +18,10 @@ describe('lintHunspell', () => {
     ['unreadable-line', 'error', `${AFF}PFX B 0 un .\n`, DIC, 'aff', 5, '"PFX B 0 un ."'],
     ['wrong-rule-count', 'error', AFF.replace('A Y 1', 'A Y 3'), DIC, 'aff', 3, 'SFX A announces 3 rules, but 1 follow.'],
     ['wrong-table-count', 'error', `${AFF}REP 2\nREP f ph\n`, DIC, 'aff', 5, 'REP announces 2 lines, but 1 follow.'],
+    ['wrong-table-count', 'error', `${AFF}REP f ph\nREP n kn\n`, DIC, 'aff', 5, 'REP announces no number of lines, but 2 follow.'],
+    ['wrong-rule-count', 'error', `${AFF.replace('Y 1', 'Y')}`, DIC, 'aff', 3, 'SFX A announces no number of rules, but 1 follow.'],
+    ['interrupted-rules', 'error', AFF.replace('Y 1\n', 'Y 1\n# comment\n'), DIC, 'aff', 4, 'between the rules of SFX A'],
+    ['interrupted-rules', 'error', `${AFF}MAP 2\nMAP eé\n\nMAP oó\n`, DIC, 'aff', 7, 'between the lines of MAP'],
     ['impossible-rule', 'warning', AFF.replace('y ies y', 'y ies [^y]'), DIC, 'aff', 4, 'can never apply'],
     ['impossible-rule', 'warning', `${AFF}PFX A Y 1\nPFX A ab c a[^b]\n`, DIC, 'aff', 6, 'can never apply'],
     ['unused-rules', 'note', `${AFF}PFX B Y 1\nPFX B 0 un .\n`, DIC, 'aff', 5, 'No word uses the rules PFX B.'],
@@ -26,6 +30,7 @@ describe('lintHunspell', () => {
     ['missing-word-count', 'error', AFF, 'zero\nfly/A\n', 'dic', 1, 'must be the number of words'],
     ['missing-word-count', 'error', AFF, '0\nfly/A\n', 'dic', 1, 'must be the number of words'],
     ['wrong-word-count', 'warning', AFF, DIC.replace('2', '7'), 'dic', 1, 'The first line says 7 words, but there are 2.'],
+    ['wrong-word-count', 'error', AFF, DIC.replace('2', '90000'), 'dic', 1, 'may not load the list at all'],
     ['duplicate-entry', 'warning', AFF, '3\nfly/A\nword\nfly/A\n', 'dic', 4, '"fly/A" is already in line 2.'],
     ['stray-space', 'error', AFF, '3\nfly/A\nword\nother \n', 'dic', 4, '"other"'],
     ['not-nfc', 'warning', AFF, '3\nfly/A\nword\nnae\u0308h\n', 'dic', 4, 'separate accents'],
@@ -35,7 +40,16 @@ describe('lintHunspell', () => {
   ])('finds %s (%s)', (code, severity, aff, dic, file, line, text) => {
     // The Cyrillic letter is, rightly, missing from TRY as well.
     const issues = lint(aff, dic).filter((issue) => issue.code === code || issue.code !== 'missing-from-try');
-    expect(issues).toEqual([{ severity, code, file, line, text: expect.stringContaining(text) }]);
+    expect(issues).toEqual([{ severity, code, file, line, text: expect.stringContaining(text), values: expect.any(Object) }]);
+  });
+
+  it('gives what the texts name, for programs that say it in another language', () => {
+    const values = (aff: string, dic: string, code: LintCode) => lint(aff, dic).find((issue) => issue.code === code)?.values;
+    expect(values(AFF.replace('A Y 1', 'A Y 3'), DIC, 'wrong-rule-count')).toEqual({ name: 'SFX A', declared: 3, found: 1 });
+    expect(values(AFF, '9\nfly/AQ\nw\u043erd/Q\nfly/QA\n', 'wrong-word-count')).toEqual({ declared: 9, found: 3 });
+    expect(values(AFF, '2\nfly/AQ\nword/Q\n', 'undefined-flag')).toEqual({ flag: 'Q', text: 'fly', found: 2 });
+    expect(values(AFF, '3\nfly/A\nword\nfly/A\n', 'duplicate-entry')).toEqual({ text: 'fly/A', otherLine: 2 });
+    expect(values(AFF, '1\nw\u043erd/A\n', 'mixed-scripts')).toEqual({ text: 'w\u043erd', scripts: ['Cyrl', 'Latn'] });
   });
 
   it('knows flags from directives and from patterns for compounds', () => {
@@ -58,7 +72,7 @@ describe('lintHunspell', () => {
 
   it('finds lines that are not in the encoding they claim', () => {
     const issues = lintHunspell(parseHunspell(utf8(AFF), Uint8Array.from([0x32, 10, 0x66, 0xfc, 0x72, 10, 0x66, 0x6c, 0x79, 0x2f, 0x41, 10])));
-    expect(issues).toEqual([{ severity: 'error', code: 'not-decodable', file: 'dic', line: 2, text: expect.stringContaining('do not exist in the encoding') }]);
+    expect(issues).toEqual([{ severity: 'error', code: 'not-decodable', file: 'dic', line: 2, text: expect.stringContaining('do not exist in the encoding'), values: { text: 'f\ufffdr' } }]);
   });
 
   it('puts the gravest first and keeps the report short', () => {
@@ -67,7 +81,7 @@ describe('lintHunspell', () => {
     expect(issues[0]?.code).toBe('wrong-table-count');
     expect(issues[1]?.code).toBe('wrong-word-count');
     expect(issues.filter(({ code }) => code === 'not-nfc')).toHaveLength(101);
-    expect(issues.at(-1)).toEqual({ severity: 'warning', code: 'not-nfc', file: 'dic', line: null, text: '150 more of this kind.' });
+    expect(issues.at(-1)).toEqual({ severity: 'warning', code: 'not-nfc', file: 'dic', line: null, text: '150 more of this kind.', values: { more: 150 } });
   });
 
   it('spells i, İ, ı and I the Turkish way when the dictionary does', () => {

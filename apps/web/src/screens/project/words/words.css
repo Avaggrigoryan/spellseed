@@ -1,0 +1,339 @@
+@layer screens {
+  .ways {
+    scroll-margin-block-start: var(--space-4);
+  }
+  .one-by-one {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  .words-effect {
+    max-inline-size: var(--reading);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .words-effect .button-quiet,
+  .rule .button-quiet,
+  .your-name .button-quiet {
+    display: inline;
+    min-block-size: 0;
+    margin-block: -0.55em;
+    padding-block: 0.55em;
+  }
+
+  /* The word being asked about, between two strong lines as at the top of a page in the exercise book. */
+  .ask-frame {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-block: var(--space-4) var(--space-5);
+    border-block: var(--line) solid var(--ink);
+  }
+  .ask-frame h2 {
+    color: var(--ink-soft);
+    font-size: var(--text-body);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .ask {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  /* Long words go over two lines. The buttons stay where the hand is. */
+  .ask-word {
+    display: flex;
+    align-items: end;
+    min-block-size: calc(var(--text-word) * 1.35);
+  }
+  .ask-word .word {
+    min-inline-size: 0;
+  }
+  .ask-times {
+    /* Clear of the squiggle, which hangs below the line. */
+    margin-block-start: calc(var(--text-word) * 0.12);
+  }
+  .ask-answers {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 11rem));
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+  }
+  .ask-answers .button {
+    min-block-size: 3.5rem;
+    padding-inline: var(--space-2);
+    font-size: var(--text-large);
+  }
+  /* The mouse stays where it was when the next word comes. In yellow, that word would seem to have its answer already. */
+  .ask .button:hover:not([aria-pressed='true']) {
+    --button-paper: var(--rule);
+    --button-ink: var(--ink);
+  }
+  .ask-more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+    min-block-size: calc(var(--target) + var(--edge));
+    margin-block-start: var(--space-2);
+  }
+  .ask-write {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-inline-size: 32rem;
+    margin-block-start: var(--space-3);
+  }
+
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 1.6em;
+    padding-inline: 0.3em;
+    border: 1px solid currentcolor;
+    font-family: inherit;
+    font-size: var(--text-small);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+  /* Nobody presses keys on a phone. */
+  @media (hover: none) and (pointer: coarse) {
+    .ask kbd {
+      display: none;
+    }
+  }
+
+  .ask-last {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-4);
+  }
+  .ask-similar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: var(--line) solid var(--ink);
+  }
+
+  .word-why,
+  .word-sentences {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .word-why ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    max-inline-size: var(--reading);
+  }
+  .word-why h3,
+  .word-sentences h3 {
+    font-size: var(--text-body);
+  }
+  .word-sentences figure + figure {
+    margin-block-start: var(--space-2);
+  }
+  .word-sentences blockquote {
+    margin: 0;
+    max-inline-size: 46rem;
+  }
+  .word-sentences mark {
+    padding-inline: 0.1em;
+  }
+  .word-moves {
+    border-block-start: 1px solid var(--margin-line);
+    padding-block-start: var(--space-3);
+  }
+
+  .key-list summary {
+    display: list-item;
+    padding-block: calc((var(--target) - 1lh) / 2);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .key-list ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    margin-block-end: var(--space-2);
+  }
+
+  .rule {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-block-start: var(--space-6);
+    border-block-start: var(--line) solid var(--ink);
+  }
+  .rule h2,
+  .finished h2 {
+    font-size: var(--text-title);
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .rule-sentence {
+    max-inline-size: var(--reading);
+  }
+  .rule-number {
+    inline-size: 5.5rem;
+    margin: 0 var(--space-1);
+  }
+  .rule .choice {
+    max-inline-size: var(--reading);
+  }
+
+  .finished {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-block: var(--space-5) 0;
+    border-block-start: var(--line) solid var(--ink);
+  }
+  .finished-next li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+  }
+  .finished-next p {
+    flex: 1 1 18rem;
+  }
+
+  .similar-list {
+    max-block-size: 45dvh;
+    margin-block-start: var(--space-3);
+    padding-inline-start: var(--space-1);
+    border-block: 1px solid var(--margin-line);
+    overflow-y: auto;
+  }
+
+  .word-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .word-list-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+  .word-list-tools > :first-child {
+    grid-column: 1 / -1;
+  }
+  .word-list-count > p {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .word-list .long-list li {
+    padding-inline-start: var(--space-2);
+  }
+  .word-row-select {
+    grid-template-columns: auto;
+    place-content: center;
+    inline-size: var(--target);
+    margin-inline-end: var(--space-2);
+  }
+  .word-row-word {
+    flex: 1 1 8rem;
+    min-inline-size: 0;
+    min-block-size: var(--target);
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: hidden;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .word-row-word:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+  .word-row-word:focus-visible {
+    outline-offset: -3px;
+  }
+  .word-row-count {
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .word-row-standing {
+    flex: 0 0 15rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .word-row-standing[data-standing='open'],
+  .word-row-standing[data-standing='later'] {
+    color: var(--ink-soft);
+  }
+  /* What the buttons change is what is selected, so they stay in view with the selection. */
+  .word-list-change {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+  }
+  .word-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  /* Side by side, what they are set to would be cut off. */
+  @media (max-width: 30rem) {
+    .word-list-tools {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 45rem) {
+    .one-by-one {
+      gap: var(--space-4);
+    }
+    .word-list-change {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding: var(--space-3);
+    }
+    .word-list-change .button {
+      padding-inline: var(--space-2);
+    }
+    .ask-answers {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+    /* Two lines per word: the word, and what is known about it. */
+    .word-list .long-list li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0 var(--space-2);
+      align-content: center;
+    }
+    .word-row-select {
+      grid-row: 1 / 3;
+    }
+    .word-row-word {
+      min-block-size: 0;
+    }
+    .word-row-word .user-text {
+      line-height: 1.4;
+    }
+    .word-row-standing {
+      grid-column: 2 / 4;
+      font-size: var(--text-small);
+      line-height: 1.3;
+    }
+  }
+}

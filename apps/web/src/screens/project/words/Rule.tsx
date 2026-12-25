@@ -1,0 +1,65 @@
+import { useSignal } from '@preact/signals';
+import type { Project, ReviewSettings } from '@spellseed/core';
+import { t, tx } from '../../../i18n/index.ts';
+import { overview, store } from '../../../state/index.ts';
+import { Button, Checkbox } from '../../../ui/index.ts';
+
+/** One occurrence is no evidence, so the rule starts at two. */
+const LEAST = 2;
+const MOST = 999;
+
+/** How words get into the dictionary without anybody looking at them, and the numbers to change that. */
+export function Rule({ project, onShow }: { project: Project; onShow: () => void }) {
+  const { autoAccept, autoMinCount, includeOpen } = project.review;
+  const states = overview.value.value?.states;
+  const set = (change: Partial<ReviewSettings>) =>
+    store.edit({ set: { review: { ...store.project.value!.review, ...change } } }, { key: 'words.stepRule' });
+
+  return (
+    <section class="rule">
+      <h2>{t('words.ruleTitle')}</h2>
+      <Checkbox label={t('words.ruleOn')} checked={autoAccept} onChecked={(checked) => set({ autoAccept: checked })} />
+      {autoAccept ? (
+        <>
+          <p class="rule-sentence">{tx('words.rule', { number: <RuleNumber value={autoMinCount} onValue={(value) => set({ autoMinCount: value })} /> })}</p>
+          {states && (
+            <p class="reading">
+              {t('words.ruleCount', { count: states.auto })} {t('words.ruleHonest')}{' '}
+              {states.auto > 0 && <Button kind="quiet" onClick={onShow}>{t('words.ruleShow', { count: states.auto })}</Button>}
+            </p>
+          )}
+        </>
+      ) : (
+        <p class="reading">{t('words.ruleOff')}</p>
+      )}
+      <Checkbox
+        label={t('words.includeOpen')}
+        hint={states && t('words.includeOpenHint', { count: states.open })}
+        checked={includeOpen}
+        onChecked={(checked) => set({ includeOpen: checked })}
+      />
+    </section>
+  );
+}
+
+function RuleNumber({ value, onValue }: { value: number; onValue: (value: number) => void }) {
+  const text = useSignal<string | null>(null);
+  return (
+    <input
+      class="input rule-number"
+      type="number"
+      min={LEAST}
+      max={MOST}
+      aria-label={t('words.ruleNumber')}
+      value={text.value ?? String(value)}
+      onInput={(event) => (text.value = event.currentTarget.value)}
+      onChange={(event) => {
+        // A number that makes no sense goes back to what it was.
+        const typed = Math.round(event.currentTarget.valueAsNumber);
+        text.value = null;
+        event.currentTarget.value = String(value);
+        if (typed >= LEAST && typed <= MOST && typed !== value) onValue(typed);
+      }}
+    />
+  );
+}

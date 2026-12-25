@@ -1,8 +1,11 @@
-import { tokenize, type Project } from '@spellseed/core';
+import { tokenize, wordKey, type Project } from '@spellseed/core';
 import type { View } from './view.ts';
 
-/** A piece of a page: a word that is known or not, or what stands between words. */
-export type PagePiece = [text: string, known?: boolean];
+/**
+ * A piece of a page: a word, which is known or not, or what stands between words. `word` is its spelling in the word
+ * list, where the text may have a capital.
+ */
+export type PagePiece = [text: string, known?: boolean, word?: string];
 
 /** A stretch of the user's own text, ready to be drawn with its squiggles. */
 export interface Page {
@@ -12,6 +15,8 @@ export interface Page {
   pieces: PagePiece[];
   words: number;
   underlined: number;
+  /** How many of the underlined ones somebody said no to. They are meant to stay underlined. */
+  refused: number;
 }
 
 /** About 140 words of most languages. */
@@ -38,31 +43,62 @@ export function spread(at: number, total: number): number {
   return (at * stride) % total;
 }
 
-export function pageAt(project: Project, view: View, at: number): Page {
-  const texts = view.lexicon.sources.filter((source) => source.tokens > 0 && source.text !== '');
-  const counts = texts.map((source) => Math.max(1, Math.round(source.text.length / LENGTH)));
-  const pages = counts.reduce((sum, count) => sum + count, 0);
-  if (pages === 0) return { pages, source: '', pieces: [], words: 0, underlined: 0 };
+/** The texts that can be shown, each with the number of pages it fills. */
+function shelf(view: View) {
+  return view.lexicon.sources.flatMap(({ text, title, tokens }, source) =>
+    tokens > 0 && text !== '' ? [{ source, title, text, pages: Math.max(1, Math.round(text.length / LENGTH)) }] : [],
+  );
+}
 
-  let page = spread(at % pages, pages);
-  let index = 0;
-  while (page >= counts[index]!) page -= counts[index++]!;
-  const { text, title } = texts[index]!;
-  const step = text.length / counts[index]!;
-  const passage = text.slice(breakAfter(text, Math.floor(page * step)), breakAfter(text, Math.floor((page + 1) * step))).trim();
+type Shelved = ReturnType<typeof shelf>[number];
 
+/** Where page `page` of a text begins. */
+const startOf = ({ text, pages }: Shelved, page: number) => breakAfter(text, Math.floor((page * text.length) / pages));
+
+/** The page on which a word stands, or null when it is in none of the texts. */
+function pageWith(project: Project, view: View, texts: readonly Shelved[], word: string): { index: number; page: number } | null {
+  const id = view.lexicon.byKey.get(wordKey(word, project.language.casing));
+  for (const sample of id === undefined ? [] : view.lexicon.entries[id]!.samples) {
+    const index = texts.findIndex(({ source }) => source === sample.source);
+    if (index < 0) continue;
+    const { text, pages } = texts[index]!;
+    let page = Math.min(pages - 1, Math.floor((sample.start * pages) / text.length));
+    while (page > 0 && startOf(texts[index]!, page) > sample.start) page--;
+    return { index, page };
+  }
+  return null;
+}
+
+/** Page number `at` in an order that jumps through all texts, or the page on which `word` stands. */
+export function pageAt(project: Project, view: View, at: number, word?: string | null): Page {
+  const texts = shelf(view);
+  const pages = texts.reduce((sum, text) => sum + text.pages, 0);
+  if (pages === 0) return { pages, source: '', pieces: [], words: 0, underlined: 0, refused: 0 };
+
+  let place = word ? pageWith(project, view, texts, word) : null;
+  if (!place) {
+    place = { index: 0, page: spread(at % pages, pages) };
+    while (place.page >= texts[place.index]!.pages) place.page -= texts[place.index++]!.pages;
+  }
+  const shown = texts[place.index]!;
+  const passage = shown.text.slice(startOf(shown, place.page), startOf(shown, place.page + 1)).trim();
+
+  const { lexicon, states, coverage } = view;
   const pieces: PagePiece[] = [];
   let end = 0;
   let words = 0;
   let underlined = 0;
-  for (const token of tokenize(passage, project.language)) {
+  let refused = 0;
+  for (const token of tokenize(passage, project.language, project.clean)) {
     if (token.start > end) pieces.push([passage.slice(end, token.start)]);
-    const known = view.accepts(token.word);
-    pieces.push([passage.slice(token.start, token.end), known]);
+    const id = lexicon.byKey.get(wordKey(token.word, project.language.casing));
+    const known = id !== undefined && coverage.known[id] === 1;
+    pieces.push([passage.slice(token.start, token.end), known, id === undefined ? token.word : lexicon.entries[id]!.word]);
     end = token.end;
     words++;
     if (!known) underlined++;
+    if (!known && id !== undefined && states[id] === 'no') refused++;
   }
   if (end < passage.length) pieces.push([passage.slice(end)]);
-  return { pages, source: title, pieces, words, underlined };
+  return { pages, source: shown.title, pieces, words, underlined, refused };
 }

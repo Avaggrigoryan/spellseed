@@ -1,0 +1,177 @@
+@layer screens {
+  .texts {
+    gap: var(--space-6);
+  }
+  .texts .empty {
+    max-inline-size: 46rem;
+  }
+  .texts-first {
+    inline-size: 100%;
+  }
+  .texts-add {
+    --gap: var(--space-1);
+  }
+  .texts-add .row,
+  .texts .empty .row {
+    column-gap: var(--space-5);
+  }
+  .texts-drop-here {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 5;
+    padding: var(--space-5) var(--gutter);
+    background: var(--marker);
+    color: var(--on-marker);
+    font-size: var(--text-title);
+    font-weight: 700;
+    text-align: center;
+    /* The files are let go on what lies under it. */
+    pointer-events: none;
+  }
+
+  .how-much {
+    --gap: var(--space-2);
+    padding-block: var(--space-4);
+    border-block: 1px solid var(--margin-line);
+  }
+  .how-much-count {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+  .texts-list-title {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+
+  .text-row {
+    --gap: var(--space-2);
+    padding-block: var(--space-4);
+  }
+  .text-row[data-fresh] .text-row-title {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+  .text-row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-5);
+  }
+  .text-row-title {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .text-row-title .user-text {
+    line-height: 1.4;
+  }
+  .text-row-count {
+    font-variant-numeric: tabular-nums;
+  }
+  .text-row-credit {
+    gap: 0 var(--space-5);
+  }
+  .text-row-actions {
+    gap: 0 var(--space-5);
+  }
+
+  .text-note {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+    max-inline-size: 46rem;
+    padding-block-start: var(--space-3);
+  }
+  .text-note > .icon {
+    margin-block-start: 0.2em;
+  }
+  .text-note .stack,
+  .left-out {
+    --gap: var(--space-2);
+  }
+  .text-note .row,
+  .left-out .row {
+    gap: var(--space-1) var(--space-5);
+  }
+  .note-examples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--line) solid var(--margin-line);
+    font-size: var(--text-large);
+    overflow-wrap: anywhere;
+  }
+  .lines {
+    max-block-size: 24rem;
+    padding-inline: var(--space-2);
+    border-block: 1px solid var(--margin-line);
+    font-size: var(--text-large);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .intake-list {
+    --gap: var(--space-3);
+  }
+  .encoding {
+    max-inline-size: 46rem;
+  }
+  .encoding-title {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .encoding-samples {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .encoding-sample {
+    display: block;
+    inline-size: 100%;
+    padding: var(--space-3) var(--space-4);
+    border: var(--line) solid var(--ink);
+    background: var(--paper);
+    text-align: start;
+    cursor: pointer;
+  }
+  .encoding-sample:hover {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+  .encoding-sample:hover .soft {
+    color: inherit;
+  }
+  /* The same few lines in every reading: enough to see whether the letters are right. */
+  .encoding-sample .user-text {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+  .encoding-name {
+    display: block;
+    margin-block-start: var(--space-1);
+  }
+
+  .list-count {
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .list-samples {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .list-facts {
+    --gap: var(--space-2);
+  }
+}

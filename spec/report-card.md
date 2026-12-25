@@ -113,9 +113,9 @@ Shuffling in Spellseed: Fisher–Yates from the end, with mulberry32 and the see
 
 `forecastDouble` says what `running` might be with twice as much text of the same kind, reviewed with the same care.
 
-The share of unknown words falls along a nearly straight line if both axes are logarithmic. Let *x* = ln(`words`) and *y* = ln(max(1 − `running`, 0.0001)) for every point, unrounded.
+The share of unknown words falls along a nearly straight line if both axes are logarithmic. The line is steeper once common words are seen often enough to be accepted, so only the last three points are used. Let *x* = ln(`words`) and *y* = ln(max(1 − `running`, 0.0001)) for each of them, unrounded.
 
-1. Fit a straight line through the points by least squares and read it at *x*(last) + ln 2.
+1. Fit a straight line through the three points by least squares and read it at *x*(last) + ln 2.
 2. Continue the last step of the curve at its own rate: *y*(last) + ln 2 · (*y*(last) − *y*(second to last)) / (*x*(last) − *x*(second to last)).
 3. Take the larger of the two, that is, the more cautious one, but never more than *y*(last), because more text does not make a dictionary worse. Call it *u*. The forecast is 1 − e^*u*.
 

@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+import { openDisagreeing } from './disagreeing.ts';
 import { expect, makeProject, openExample, switchLanguage, test } from './support.ts';
 
 test('speaks the language of the browser', async ({ browser, baseURL }) => {
@@ -37,24 +39,27 @@ test('stays as it is when a translation cannot be fetched', async ({ page, probl
   problems.length = 0;
 });
 
+/** What stands on the page and is neither between ⟦ and ⟧ nor the user's own. */
+const untranslatedIn = (page: Page) =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let open = 0;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent!;
+      // The user's own words, names and numbers are nobody's to translate.
+      const isTheirs = node.parentElement!.closest('[translate=no], option, script, style, [lang]:not(html), code');
+      if (open === 0 && !text.includes('⟦') && /\p{L}{2}/u.test(text) && !isTheirs) found.push(text);
+      open += (text.match(/⟦/g)?.length ?? 0) - (text.match(/⟧/g)?.length ?? 0);
+    }
+    return found;
+  });
+
 test('has no text that translators cannot reach', async ({ page }) => {
   // The made-up language puts every translatable text between ⟦ and ⟧.
   await page.goto('./#/kit');
   await switchLanguage(page, 'en-XA');
-  const untranslated = () =>
-    page.evaluate(() => {
-      const found: string[] = [];
-      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      let open = 0;
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const text = node.textContent!;
-        // The user's own words, names and numbers are nobody's to translate.
-        const isTheirs = node.parentElement!.closest('[translate=no], option, script, style, [lang]:not(html), code');
-        if (open === 0 && !text.includes('⟦') && /\p{L}{2}/u.test(text) && !isTheirs) found.push(text);
-        open += (text.match(/⟦/g)?.length ?? 0) - (text.match(/⟧/g)?.length ?? 0);
-      }
-      return found;
-    });
+  const untranslated = () => untranslatedIn(page);
   await page.goto('./#/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('⟦');
   expect(await untranslated()).toEqual([]);
@@ -65,11 +70,38 @@ test('has no text that translators cannot reach', async ({ page }) => {
     await expect(page.locator(`.tab[aria-current][href$="/${place}"]`)).toBeVisible();
     expect(await untranslated(), place).toEqual([]);
   }
+  // What only shows up once there is something to say.
+  await page.goto(page.url().replace(/\w+$/, 'try'));
+  await expect(page.locator('.report-number')).toBeVisible();
+  await page.locator('.try-box').fill('zzyx');
+  await page.locator('.try-word').first().click();
+  await expect(page.locator('.try-popover-add button').first()).toBeVisible();
+  expect(await untranslated(), 'try, a word open').toEqual([]);
+  await page.locator('.try-popover-add button').first().click();
+  await expect(page.locator('.try-added')).toBeVisible();
+  expect(await untranslated(), 'try, a word added').toEqual([]);
   for (const address of ['./#/new', './#/repair', './#/about']) {
     await page.goto(address);
     await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toContainText('⟦');
     expect(await untranslated(), address).toEqual([]);
   }
+});
+
+test('has no such text among differences either', async ({ page }) => {
+  await openDisagreeing(page);
+  const address = page.url();
+  await expect(page.getByText('Saved on this device')).toBeVisible();
+  await page.goto('./#/kit');
+  await switchLanguage(page, 'en-XA');
+  await page.goto(address);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('⟦');
+  for (let settled = 0; settled < 6; settled++) {
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(Math.floor((settled / 6) * 100)));
+    expect(await untranslatedIn(page), `${settled} settled`).toEqual([]);
+    await page.keyboard.press('1');
+  }
+  await expect(page.locator('.finished')).toBeVisible();
+  expect(await untranslatedIn(page), 'all settled').toEqual([]);
 });
 
 test("a right-to-left project in a left-to-right interface", async ({ page }) => {

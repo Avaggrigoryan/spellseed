@@ -1,0 +1,117 @@
+@layer screens {
+  .differences {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+  .difference-setting {
+    font-size: var(--text-title);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* The two answers side by side, like the two halves of an open book. */
+  .sides {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto);
+    /* Clear of the squiggle, which hangs below the word. */
+    margin-block: var(--space-5) var(--space-2);
+  }
+  .side {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    justify-items: start;
+    row-gap: var(--space-2);
+    min-inline-size: 0;
+    padding-inline-end: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+  .side + .side:not([data-both]) {
+    padding-inline: var(--space-4) 0;
+    border-inline-start: 1px solid var(--margin-line);
+  }
+  .side[data-both] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-rows: auto;
+    padding-block-start: var(--space-4);
+  }
+  .side .button {
+    min-block-size: 3.5rem;
+    max-inline-size: 100%;
+    font-size: var(--text-large);
+  }
+  /* One empty half keeps its place, so that both buttons stand in one row. */
+  .sides:not(:has(.side-content:not(:empty))) .side-content {
+    display: none;
+  }
+  .side-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    inline-size: 100%;
+  }
+  .side-facts {
+    font-size: var(--text-small);
+  }
+  .side-value {
+    font-size: var(--text-user);
+    line-height: 1.5;
+    white-space: pre-line;
+  }
+  .side-forms {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+  }
+  @media (max-width: 30rem) {
+    .sides {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+    .side {
+      display: flex;
+      flex-direction: column;
+      align-items: start;
+      padding: 0;
+    }
+    .side-content:empty,
+    .side-facts:empty {
+      display: none;
+    }
+    .side + .side:not([data-both]) {
+      padding: var(--space-4) 0 0;
+      border-inline-start: 0;
+      border-block-start: 1px solid var(--margin-line);
+    }
+    .side[data-both] {
+      padding-block-start: 0;
+    }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .sides kbd {
+      display: none;
+    }
+  }
+
+  .difference-rest {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-start: var(--space-5);
+    border-block-start: var(--line) solid var(--ink);
+  }
+  .difference-rest h2 {
+    font-size: var(--text-title);
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+  .difference-rest .button {
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+}

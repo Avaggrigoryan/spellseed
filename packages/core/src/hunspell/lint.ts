@@ -1,7 +1,8 @@
 import { scriptCounts } from '../text/scripts.ts';
 import { compareWords, lowerCase } from '../util.ts';
 import { conditionParts } from './affixing.ts';
-import { flagList, flagOf, usesTurkicCapitals, type AffixGroup, type AffixRule, type HunspellFile, type HunspellModel } from './format.ts';
+import { blocksOf, firstGap } from './blocks.ts';
+import { flagList, flagOf, usesTurkicCapitals, type AffixGroup, type AffixRule, type DictionaryEntry, type HunspellFile, type HunspellModel } from './format.ts';
 
 export type LintCode =
   | 'no-encoding'
@@ -10,6 +11,7 @@ export type LintCode =
   | 'unreadable-line'
   | 'wrong-rule-count'
   | 'wrong-table-count'
+  | 'interrupted-rules'
   | 'impossible-rule'
   | 'unused-rules'
   | 'undefined-flag'
@@ -31,6 +33,27 @@ export interface LintIssue {
   line: number | null;
   /** Plain English for the command line. */
   text: string;
+  /** What the text names, for programs that say it in another language. */
+  values: LintValues;
+}
+
+export interface LintValues {
+  /** The rules or the table it is about: "SFX A", "REP". */
+  name?: string;
+  /** The number that a file announces; absent when it gives none. */
+  declared?: number;
+  /** The number that is really there. */
+  found?: number;
+  /** What stands in the line, shortened. */
+  text?: string;
+  flag?: string;
+  /** Another line that has to do with it, counted from 1. */
+  otherLine?: number;
+  letters?: string;
+  /** Codes of ISO 15924. */
+  scripts?: string[];
+  /** This stands for so many further issues of the same kind. */
+  more?: number;
 }
 
 /** Of one kind, so that a file in the wrong encoding does not give a report as long as itself. */
@@ -43,6 +66,7 @@ const SEVERITY: Record<LintCode, LintIssue['severity']> = {
   'unreadable-line': 'error',
   'wrong-rule-count': 'error',
   'wrong-table-count': 'error',
+  'interrupted-rules': 'error',
   'impossible-rule': 'warning',
   'unused-rules': 'note',
   'undefined-flag': 'warning',
@@ -60,18 +84,19 @@ class Report {
   readonly #issues: LintIssue[] = [];
   readonly #counts = new Map<string, number>();
 
-  add(code: LintCode, file: 'aff' | 'dic', index: number | null, text: string): void {
+  add(code: LintCode, file: 'aff' | 'dic', index: number | null, text: string, values: LintValues = {}, severity = SEVERITY[code]): void {
     const kind = `${file} ${code}`;
     const count = (this.#counts.get(kind) ?? 0) + 1;
     this.#counts.set(kind, count);
-    if (count <= MOST_OF_A_KIND) this.#push(code, file, index === null ? null : index + 1, text);
+    if (count <= MOST_OF_A_KIND) this.#issues.push({ severity, code, file, line: index === null ? null : index + 1, text, values });
   }
 
   /** The gravest first, then in the order of the files. */
   finish(): LintIssue[] {
     for (const [kind, count] of this.#counts) {
       const [file, code] = kind.split(' ') as ['aff' | 'dic', LintCode];
-      if (count > MOST_OF_A_KIND) this.#push(code, file, null, `${count - MOST_OF_A_KIND} more of this kind.`);
+      const more = count - MOST_OF_A_KIND;
+      if (more > 0) this.#issues.push({ severity: SEVERITY[code], code, file, line: null, text: `${more} more of this kind.`, values: { more } });
     }
     const rank = ['error', 'warning', 'note'];
     const key = ({ severity, file, line }: LintIssue) => [rank.indexOf(severity), file === 'aff' ? 0 : 1, line ?? Infinity];
@@ -80,10 +105,6 @@ class Report {
       const at = x.findIndex((value, i) => value !== y[i]);
       return at < 0 ? compareWords(a.code, b.code) : x[at]! < y[at]! ? -1 : 1;
     });
-  }
-
-  #push(code: LintCode, file: 'aff' | 'dic', line: number | null, text: string): void {
-    this.#issues.push({ severity: SEVERITY[code], code, file, line, text });
   }
 }
 
@@ -107,27 +128,37 @@ function lintFile(report: Report, name: 'aff' | 'dic', { lines, hasByteOrderMark
     report.add('byte-order-mark', name, 0, 'The file begins with an invisible byte-order mark, which older programs take for a part of the first line.');
   }
   lines.forEach((text, line) => {
-    if (text.includes('\ufffd')) report.add('not-decodable', name, line, `This line has characters that do not exist in the encoding of the file: ${quote(text)}.`);
+    if (text.includes('\ufffd')) report.add('not-decodable', name, line, `This line has characters that do not exist in the encoding of the file: ${quote(text)}.`, { text: short(text) });
   });
 }
 
-function lintRules(report: Report, { affixes, aff, tables, unreadable }: HunspellModel): void {
-  for (const line of unreadable) report.add('unreadable-line', 'aff', line, `Hunspell cannot make sense of this line: ${quote(aff.lines[line]!)}.`);
+function lintRules(report: Report, model: HunspellModel): void {
+  const { affixes, aff } = model;
+  const unreadable = new Set(model.unreadable);
+  for (const line of unreadable) {
+    const text = aff.lines[line]!;
+    report.add('unreadable-line', 'aff', line, `Hunspell cannot make sense of this line and ignores everything after it: ${quote(text)}.`, { text: short(text) });
+  }
   for (const group of affixes) {
-    const { declared, flag, kind, line, rules } = group;
-    if (declared !== rules.length) {
-      report.add('wrong-rule-count', 'aff', line, `${kind} ${flag} announces ${declared ?? 'no number of'} rules, but ${rules.length} follow.`);
-    }
-    for (const rule of rules) {
-      if (!canApply(group, rule)) {
-        report.add('impossible-rule', 'aff', rule.line, `This rule takes away "${rule.strip}" but asks for "${rule.condition}" in the same place, so it can never apply.`);
-      }
+    for (const rule of group.rules) {
+      if (canApply(group, rule)) continue;
+      report.add('impossible-rule', 'aff', rule.line, `This rule takes away "${rule.strip}" but asks for "${rule.condition}" in the same place, so it can never apply.`, {
+        text: short(aff.lines[rule.line]!),
+      });
     }
   }
-  for (const [name, { declared, rows, line }] of tables) {
+  for (const block of blocksOf(model)) {
+    const { name, isTable, declared, line, rows } = block;
+    const found = rows.length;
     // "BREAK 0" is a complete table.
-    if (declared !== rows.length) {
-      report.add('wrong-table-count', 'aff', line, `${name} announces ${declared ?? 'no number of'} lines, but ${rows.length} follow.`);
+    if (declared !== found) {
+      const [code, unit] = isTable ? (['wrong-table-count', 'lines'] as const) : (['wrong-rule-count', 'rules'] as const);
+      const values = { name, found, ...(declared !== null && { declared }) };
+      report.add(code, 'aff', line, `${name} announces ${declared ?? 'no number of'} ${unit}, but ${found} follow.`, values);
+    }
+    const gap = firstGap(block);
+    if (gap !== undefined && !unreadable.has(gap)) {
+      report.add('interrupted-rules', 'aff', gap, `This line stands between the ${isTable ? 'lines' : 'rules'} of ${name}, which must follow each other without a gap.`, { name });
     }
   }
 }
@@ -182,37 +213,55 @@ function lintFlags(report: Report, model: HunspellModel): void {
   // Happens to dictionaries that were converted from an older encoding.
   const strange = [...known, ...uses.keys()].find((flag) => flag > '\x7f');
   if (strange !== undefined && model.flagStyle === 'char' && /^utf-?8$/i.test(model.encoding)) {
-    report.add('flags-need-utf-8', 'aff', null, `Flags like ${quote(strange)} need the line "FLAG UTF-8". Without it Hunspell mixes up the rules behind them.`);
+    report.add('flags-need-utf-8', 'aff', null, `Flags like ${quote(strange)} need the line "FLAG UTF-8". Without it Hunspell mixes up the rules behind them.`, { flag: strange });
   }
 
   for (const [flag, { file, line, text, count }] of uses) {
     if (known.has(flag)) continue;
-    report.add('undefined-flag', file, line, `The flag ${quote(flag)} of ${quote(text)} is not explained in the affix file. It is used ${times(count)}.`);
+    report.add('undefined-flag', file, line, `The flag ${quote(flag)} of ${quote(text)} is not explained in the affix file. It is used ${times(count)}.`, { flag, text: short(text), found: count });
   }
   for (const { kind, flag, line } of model.affixes) {
-    if (!uses.has(flag)) report.add('unused-rules', 'aff', line, `No word uses the rules ${kind} ${flag}.`);
+    if (!uses.has(flag)) report.add('unused-rules', 'aff', line, `No word uses the rules ${kind} ${flag}.`, { name: `${kind} ${flag}` });
   }
 }
 
+/**
+ * Entries with the same key say the same. The same word with other flags or notes is ordinary: a noun and a verb,
+ * for example.
+ */
+export function entryKey({ word, flags, notes }: DictionaryEntry): string {
+  return [word, flags.length > 1 ? [...flags].sort(compareWords) : flags, notes.trim()].join('\0');
+}
+
+/** Hunspell 1.7 refuses a list that announces more than this and ten times more than it has. */
+const MOST_UNQUESTIONED = 8192;
+
 function lintWords(report: Report, { declaredCount, dic, entries }: HunspellModel): void {
   if (!declaredCount && (entries.length > 0 || declaredCount === null)) {
-    report.add('missing-word-count', 'dic', 0, 'The first line must be the number of words. Hunspell does not load the list without it.');
+    report.add('missing-word-count', 'dic', 0, 'The first line must be the number of words. Hunspell does not load the list without it.', { found: entries.length });
   } else if (declaredCount !== entries.length) {
-    report.add('wrong-word-count', 'dic', 0, `The first line says ${declaredCount} words, but there are ${entries.length}.`);
+    const [declared, found] = [declaredCount!, entries.length];
+    const isAbsurd = declared > MOST_UNQUESTIONED && declared > 10 * found;
+    report.add(
+      'wrong-word-count', 'dic', 0,
+      `The first line says ${declared} words, but there are ${found}.${isAbsurd ? ' With a number so far off, Hunspell may not load the list at all.' : ''}`,
+      { declared, found }, isAbsurd ? 'error' : 'warning',
+    );
   }
   const seen = new Map<string, number>();
-  for (const { word, flags, notes, line } of entries) {
+  for (const entry of entries) {
+    const { word, line } = entry;
     const text = dic.lines[line]!;
-    // The same word with other flags or notes is ordinary: a noun and a verb, for example.
-    const key = [word, flags.length > 1 ? [...flags].sort(compareWords) : flags, notes.trim()].join('\0');
+    const key = entryKey(entry);
     const first = seen.get(key);
     if (first === undefined) seen.set(key, line);
-    else report.add('duplicate-entry', 'dic', line, `${quote(text)} is already in line ${first + 1}.`);
+    else report.add('duplicate-entry', 'dic', line, `${quote(text)} is already in line ${first + 1}.`, { text: short(text), otherLine: first + 1 });
 
-    if (/^[ \t]|[ \t]$/.test(word)) report.add('stray-space', 'dic', line, `There is a space before or after ${quote(word.trim())}, so it never matches.`);
-    if (word !== word.normalize('NFC')) report.add('not-nfc', 'dic', line, `${quote(word)} is written with separate accents. Most programs send the joined letters.`);
-    if (!/^[\0-\x7f]*$/.test(word) && scriptCounts(word).size > 1) {
-      report.add('mixed-scripts', 'dic', line, `${quote(word)} mixes letters of ${[...scriptCounts(word).keys()].sort(compareWords).join(' and ')}. Some letters look alike in both.`);
+    if (/^[ \t]|[ \t]$/.test(word)) report.add('stray-space', 'dic', line, `There is a space before or after ${quote(word.trim())}, so it never matches.`, { text: short(word.trim()) });
+    if (word !== word.normalize('NFC')) report.add('not-nfc', 'dic', line, `${quote(word)} is written with separate accents. Most programs send the joined letters.`, { text: short(word) });
+    const scripts = /^[\0-\x7f]*$/.test(word) ? [] : [...scriptCounts(word).keys()].sort(compareWords);
+    if (scripts.length > 1) {
+      report.add('mixed-scripts', 'dic', line, `${quote(word)} mixes letters of ${scripts.join(' and ')}. Some letters look alike in both.`, { text: short(word), scripts });
     }
   }
 }
@@ -220,8 +269,9 @@ function lintWords(report: Report, { declaredCount, dic, entries }: HunspellMode
 /** Letters in fewer words than one in a thousand are most likely from foreign names. */
 const RARE = 0.001;
 
-function lintAlphabet(report: Report, model: HunspellModel): void {
-  const { aff, entries, settings } = model;
+/** Letters of the words that TRY does not have, the most frequent first. Hunspell never tries them in suggestions. */
+export function lettersMissingFromTry(model: HunspellModel): string[] {
+  const { entries, settings } = model;
   const casing = usesTurkicCapitals(model) ? 'turkic' : 'default';
   const counts = new Map<string, number>();
   const noSuggestions = flagOf(model, 'SUBSTANDARD');
@@ -230,19 +280,28 @@ function lintAlphabet(report: Report, model: HunspellModel): void {
     for (const letter of new Set(lowerCase(word, casing))) if (/[\p{L}\p{M}]/u.test(letter)) counts.set(letter, (counts.get(letter) ?? 0) + 1);
   }
   const known = new Set(lowerCase(settings.get('TRY') ?? '', casing));
-  const missing = [...counts]
+  return [...counts]
     .filter(([letter, count]) => !known.has(letter) && count >= entries.length * RARE)
     .sort(([a, m], [b, n]) => n - m || compareWords(a, b))
     .map(([letter]) => letter);
+}
+
+function lintAlphabet(report: Report, model: HunspellModel): void {
+  const missing = lettersMissingFromTry(model);
   if (missing.length === 0) return;
-  const line = aff.lines.findIndex((text) => /^TRY[ \t]/.test(text));
+  const line = model.aff.lines.findIndex((text) => /^TRY[ \t]/.test(text));
   const letters = missing.slice(0, 60).join('') + (missing.length > 60 ? '…' : '');
-  report.add('missing-from-try', 'aff', line < 0 ? null : line, `${line < 0 ? 'There is no TRY line' : 'TRY lacks letters'}, so mistakes with these letters get fewer suggestions: ${letters}`);
+  const what = line < 0 ? 'There is no TRY line' : 'TRY lacks letters';
+  report.add('missing-from-try', 'aff', line < 0 ? null : line, `${what}, so mistakes with these letters get fewer suggestions: ${letters}`, { letters });
+}
+
+function short(text: string): string {
+  const all = [...text];
+  return all.slice(0, 60).join('') + (all.length > 60 ? '…' : '');
 }
 
 function quote(text: string): string {
-  const all = [...text];
-  return `"${all.slice(0, 60).join('')}${all.length > 60 ? '…' : ''}"`;
+  return `"${short(text)}"`;
 }
 
 function times(count: number): string {

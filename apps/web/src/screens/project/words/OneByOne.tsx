@@ -1,0 +1,242 @@
+import { batch, untracked, useSignal, useSignalEffect } from '@preact/signals';
+import type { Project, Verdict } from '@spellseed/core';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { direction, formatPercent, t, tx } from '../../../i18n/index.ts';
+import { go, href, route } from '../../../router.ts';
+import { store, useLive, worker } from '../../../state/index.ts';
+import { pageWord } from '../../../state/page-word.ts';
+import { announce, Button, Notice, Progress, Squiggle, UserText } from '../../../ui/index.ts';
+import type { NextCards, Similar } from '../../../worker/word-cards.ts';
+import { undo } from '../steps.ts';
+import { decisionOn } from './answers.ts';
+import { Ask } from './Ask.tsx';
+import { Finished } from './Finished.tsx';
+import { KeyList } from './KeyList.tsx';
+import { useKeys } from './keys.ts';
+import { record, recordMany, type Answer } from './record.ts';
+import { Review, type Which } from './review.ts';
+import { SimilarWords } from './SimilarWords.tsx';
+import { WordFacts } from './WordFacts.tsx';
+
+/** Cards kept at hand. An answer a second for ten seconds would have to go by before anybody waits. */
+const AHEAD = 12;
+
+export function OneByOne({ project }: { project: Project }) {
+  const review = useMemo(() => new Review(() => store.project.value!), []);
+  // A word in the address was tapped on the page at the side.
+  const asked = route.value.name === 'project' ? route.value.word : undefined;
+  const waitsForAsked = useSignal(Boolean(asked));
+  const next = useLive(
+    () => (waitsForAsked.value || !store.project.value ? null : { which: review.which.value, skip: review.passed.value, count: AHEAD }),
+    ({ which, skip, count }) => worker.call('nextWords', { which, skip, count }),
+  );
+  const last = useSignal<Answer | null>(null);
+  const writing = useSignal(false);
+  const similar = useSignal<Similar | null>(null);
+  /** The project after our own answer. Any other new decisions come from undo and the like. */
+  const ours = useRef(project);
+  const known = useRef(project);
+
+  useSignalEffect(() => {
+    const answer = next.value.value;
+    untracked(() => {
+      if (answer?.which === review.which.value) review.receive(answer.cards);
+    });
+  });
+
+  useSignalEffect(() => {
+    const now = store.project.value;
+    const before = known.current;
+    if (!now) return;
+    known.current = now;
+    if (now === ours.current || now.decisions === before.decisions) return;
+    untracked(() => review.follow(before, now));
+    last.value = null;
+  });
+
+  useEffect(() => {
+    if (!asked) return;
+    let wanted = true;
+    void worker.call('wordCard', { word: asked }).then((card) => {
+      if (!wanted) return;
+      batch(() => {
+        review.show(card);
+        writing.value = false;
+        last.value = null;
+        waitsForAsked.value = false;
+      });
+    });
+    return () => (wanted = false);
+  }, [asked]);
+
+  const card = review.current.value;
+  useEffect(() => {
+    pageWord.value = card?.word ?? null;
+  }, [card?.word]);
+  useEffect(() => () => void (pageWord.value = null), []);
+
+  const counts = next.value.value;
+
+  /** Moves to another word, and frees the address, so that the same word can be tapped again. */
+  const move = (step: () => void) => {
+    batch(() => {
+      writing.value = false;
+      step();
+    });
+    if (route.peek().name === 'project' && asked) go({ name: 'project', id: store.summary.peek()!.id, place: 'words' }, { replace: true });
+  };
+
+  const answer = (given: Answer) => {
+    const { word } = given;
+    const before = decisionOn(store.project.value!, word);
+    const isNew = given.verdict === 'fix' ? before?.fix !== given.fix : before?.verdict !== given.verdict || Boolean(before.fix) || Boolean(given.as);
+    move(() => {
+      if (isNew) record(given);
+      ours.current = store.project.value!;
+      last.value = given;
+      review.next();
+    });
+    if (given.verdict !== 'later' && card?.reasons.some(({ kind }) => kind === 'odd-letters' || kind === 'repeated-letter')) {
+      void worker.call('similarWords', { word }).then((found) => {
+        if (!found) return;
+        similar.value = found;
+        announce(t('words.similar', { count: found.words.length, letters: found.letters }));
+      });
+    }
+  };
+
+  const answerSimilar = (verdict: Verdict, words: string[]) =>
+    batch(() => {
+      recordMany(verdict, words);
+      ours.current = store.project.value!;
+      similar.value = null;
+    });
+
+  const forward = () => card && move(() => review.next());
+  const back = () => move(() => review.back());
+  const isRtl = direction.value === 'rtl';
+  useKeys(
+    card
+      ? {
+          y: () => answer({ verdict: 'yes', word: card.word }),
+          n: () => answer({ verdict: 'no', word: card.word }),
+          l: () => answer({ verdict: 'later', word: card.word }),
+          e: () => (writing.value = true),
+          u: undo,
+          [isRtl ? 'ArrowRight' : 'ArrowLeft']: back,
+          [isRtl ? 'ArrowLeft' : 'ArrowRight']: forward,
+        }
+      : { u: undo, [isRtl ? 'ArrowRight' : 'ArrowLeft']: back },
+  );
+
+  if (next.error.value) {
+    return <Notice kind="problem"><p>{t('words.failed', { reason: next.error.value.message })}</p></Notice>;
+  }
+  if (!counts) return <Progress label={t('words.reading')} />;
+
+  return (
+    <div class="one-by-one">
+      <p class="visually-hidden" role="status">
+        {last.value && <Said project={project} answer={last.value} />}{' '}
+        {card && tx('words.nowAsked', { word: <Theirs project={project}>{card.word}</Theirs>, count: card.count })}
+      </p>
+      <Effect counts={counts} which={review.which.value} onStart={(which) => review.start(which)} />
+      {card ? (
+        <>
+          <section class="ask-frame" aria-labelledby="ask-title">
+            <h2 id="ask-title">{t('words.ask')}</h2>
+            <Ask
+              project={project}
+              card={card}
+              onAnswer={answer}
+              writing={writing.value}
+              onWriting={(open) => (writing.value = open)}
+              withKeys
+            />
+          </section>
+          {last.value && (
+            <p class="ask-last">
+              <Said key={last.value.word} project={project} answer={last.value} release />
+              <Button kind="quiet" icon="undo" onClick={undo}>{t('common.undo')}</Button>
+            </p>
+          )}
+          {similar.value && (
+            <SimilarWords project={project} similar={similar.value} onAnswer={answerSimilar} onClose={() => (similar.value = null)} />
+          )}
+          <WordFacts project={project} card={card} />
+          <div class="row word-moves">
+            <Button kind="quiet" disabled={!review.canGoBack.value} onClick={back}>{t('words.previous')}</Button>
+            <Button kind="quiet" onClick={forward}>{t('words.next')}</Button>
+          </div>
+          <KeyList />
+        </>
+      ) : next.busy.value ? (
+        <Progress label={t('words.reading')} />
+      ) : (
+        <Finished
+          which={review.which.value}
+          passed={review.passed.value.length}
+          open={counts.open}
+          later={counts.later}
+          onStart={(which) => review.start(which)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Theirs({ project, children }: { project: Project; children: string }) {
+  return <UserText language={project.language} size="plain">{children}</UserText>;
+}
+
+/** What the last answer did. With `release` the red line under an accepted word lets go. */
+function Said({ project, answer, release = false }: { project: Project; answer: Answer; release?: boolean }) {
+  const isIn = useSignal(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => (isIn.value = true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const theirs = (text: string) => <Theirs project={project}>{text}</Theirs>;
+  if (answer.verdict === 'fix') return <span>{tx('words.saidFix', { word: theirs(answer.word), fix: theirs(answer.fix) })}</span>;
+  const word = 'as' in answer && answer.as ? answer.as : answer.word;
+  if (answer.verdict === 'no') return <span>{tx('words.saidNo', { word: theirs(word) })}</span>;
+  if (answer.verdict === 'later') return <span>{tx('words.saidLater', { word: theirs(word) })}</span>;
+  return <span>{tx('words.saidYes', { word: release ? <Squiggle known={isIn.value}>{theirs(word)}</Squiggle> : theirs(word) })}</span>;
+}
+
+/** What the next answers are good for, in shares of the user's own text. */
+function Effect({ counts, which, onStart }: { counts: NextCards; which: Which; onStart: (which: Which) => void }) {
+  const { answers, share } = counts.next;
+  const isLittle = share < 0.001;
+  const endings = (text: ComponentChildren) => (
+    <a href={href({ name: 'project', id: store.summary.value!.id, place: 'endings' })}>{text}</a>
+  );
+  if (which === 'later') {
+    return (
+      <p class="words-effect">
+        {t('words.nowLater')}{' '}
+        <Button kind="quiet" onClick={() => onStart('open')}>{t('words.backToOpen')}</Button>
+      </p>
+    );
+  }
+  if (answers === 0) return null;
+  return (
+    <div class="words-effect">
+      <p>
+        <strong>
+          {isLittle
+            ? t('words.nextAnswersFew', { count: answers })
+            : t('words.nextAnswers', { count: answers, share: formatPercent(share, share < 0.1 ? 1 : 0) })}
+        </strong>{' '}
+        {t('words.waiting', { count: counts.open })} {isLittle && tx('words.tryEndings', { link: endings })}
+      </p>
+      {counts.later > 0 && (
+        <p>
+          {t('words.putOff', { count: counts.later })}{' '}
+          <Button kind="quiet" onClick={() => onStart('later')}>{t('words.lookAtLater', { count: counts.later })}</Button>
+        </p>
+      )}
+    </div>
+  );
+}

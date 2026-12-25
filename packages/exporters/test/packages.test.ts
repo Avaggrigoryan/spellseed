@@ -1,7 +1,7 @@
 import { readZip, type Project } from '@spellseed/core';
 import { describe, expect, it } from 'vitest';
 import {
-  allPackages, defaultGeckoId, MAX_LISTED, toHunspellZip, toKeymanTsv, toOxt, toReportJson, toWordList, toXpi, type PackageFile, type PackageInput,
+  allPackages, defaultGeckoId, isDeviceName, isGeckoId, MAX_LISTED, toHunspellZip, toKeymanTsv, toOxt, toReportJson, toWordList, toXpi, type PackageFile, type PackageInput,
 } from '../src/index.ts';
 import { fixtures, input, usable } from './fixtures.ts';
 
@@ -43,6 +43,17 @@ describe('every archive', () => {
 
   it.each(Object.entries(archives))('%s gives the same bytes for the same input', (_, build) => {
     expect(build(input(fixtures.azeri)).bytes).toEqual(build(input(fixtures.azeri)).bytes);
+  });
+
+  it.each(Object.entries(archives))('%s can be unpacked on Windows when the language code is a name of a device there', (_, build) => {
+    const value = input(fixtures.cy);
+    value.project.language = { ...value.project.language, tag: 'con' };
+    const files = unzip(build(value));
+    expect(files).toHaveProperty([Object.keys(files).find((path) => path.endsWith('con-dictionary.aff'))!], value.compiled.aff);
+    expect(Object.keys(files).filter((path) => isDeviceName(path.split('/').at(-1)!))).toEqual([]);
+    // Every place that names the dictionary has to follow.
+    const mentions = Object.values(files).join('\n').match(/\bcon[\w-]*\.(?:aff|dic)\b/g) ?? [];
+    expect(mentions.filter((name) => !name.startsWith('con-dictionary.'))).toEqual([]);
   });
 
   it('does not claim a licence that nobody chose', () => {
@@ -132,6 +143,14 @@ describe('toXpi', () => {
       expect(() => toXpi(input(fixtures.cy), { geckoId })).toThrow('cannot be the id of a Firefox add-on');
     }
     expect(manifest(input(fixtures.cy), { geckoId: '{01234567-89ab-cdef-0123-456789abcdef}' }).browser_specific_settings.gecko.id).toMatch(/^\{/);
+  });
+
+  it('takes the id from the project, and says which ones Firefox takes', () => {
+    const value = input(fixtures.cy);
+    value.project.info.addonId = 'geiriau@example.org';
+    expect(manifest(value).browser_specific_settings.gecko.id).toBe('geiriau@example.org');
+    expect(manifest(value, { geckoId: 'arall@example.org' }).browser_specific_settings.gecko.id).toBe('arall@example.org');
+    expect(['geiriau@example.org', '@example', 'geiriau', 'a b@c', ''].map(isGeckoId)).toEqual([true, true, false, false, false]);
   });
 
   it('says that Mozilla has to sign it', () => {

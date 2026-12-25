@@ -54,15 +54,17 @@ export async function openProjectFile(file: File): Promise<void> {
 export async function mergeProjectFile(file: File): Promise<void> {
   try {
     const before = store.project.value;
-    const merged = await worker.call('merge', { bytes: new Uint8Array(await file.arrayBuffer()) });
+    const merged = await worker.call('merge', { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name });
     if ('otherLanguage' in merged) {
       toast(t('shell.mergeOther', { file: file.name, language: merged.otherLanguage }));
     } else if (store.project.value !== before) {
       // The answer was worked out for a project that has moved on. Rare, and quick to do again.
       await mergeProjectFile(file);
     } else {
-      store.edit(merged.change, { key: 'shell.mergeStep', values: { file: file.name } });
-      toast(merged.conflicts > 0 ? t('shell.mergeConflicts', { file: file.name, count: merged.conflicts }) : t('shell.merged', { file: file.name }));
+      store.edit(merged.change, { key: 'shell.mergeStep', values: { file: file.name, count: merged.conflicts } });
+      // That place says how the merge went. A message on top of it would hide the first question.
+      if (merged.conflicts > 0) go({ name: 'project', id: store.summary.value!.id, place: 'differences' });
+      else toast(t('shell.merged', { file: file.name }));
     }
   } catch (error) {
     toast(t('common.openFailed', { file: file.name, reason: errorText(error) }));

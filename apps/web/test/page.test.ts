@@ -22,6 +22,26 @@ describe('view', () => {
     expect(more.lexicon).not.toBe(lexicon);
   });
 
+  it('does not count the words again for a new title or setting that changes no word', () => {
+    const start = projectWith([source('a', `${ARTICLE} iyì-àti`)], { decisions: new Map([['iyì', yes('iyì')], ['àti', yes('àti')]]) });
+    const { lexicon, suspicions } = viewOf(start);
+    const renamed = viewOf(applyChange(start, { set: { sources: [{ ...structuredClone(start.sources[0]!), title: 'Òfin' }] } }).project);
+    expect(renamed.lexicon).toBe(lexicon);
+    expect(renamed.lexicon.sources[0]!.title).toBe('Òfin');
+    // What does depend on a setting still follows it.
+    const byHyphen = (splitAtHyphen: boolean) =>
+      viewOf(applyChange(start, { set: { language: { ...start.language, splitAtHyphen } } }).project);
+    expect(byHyphen(true).accepts('iyì-àti')).toBe(true);
+    const whole = byHyphen(false);
+    expect(whole.lexicon).toBe(lexicon);
+    expect(whole.suspicions).toBe(suspicions);
+    expect(whole.accepts('iyì-àti')).toBe(false);
+    expect(whole.compiled.aff).toContain('BREAK 0');
+    const other = viewOf(applyChange(start, { set: { language: { ...start.language, wordChars: "'" } } }).project);
+    expect(other.lexicon).not.toBe(lexicon);
+    expect(viewOf(applyChange(start, { set: { sources: [] } }).project).lexicon.entries).toEqual([]);
+  });
+
   it('counts what is known, without the refused words', () => {
     const start = projectWith([source('a', 'ọmọ ọmọ ọmọ ọmọ ilé ìyá')], { decisions: new Map([['ilé', yes('ilé')], ['ìyá', no('ìyá')]]) });
     const project = { ...start, review: { ...start.review, autoAccept: false } };
@@ -37,8 +57,26 @@ describe('page', () => {
     const project = applyChange(start, { decisions: ['gbogbo', 'ẹ̀tọ́'].map((word) => [word, yes(word)]) }).project;
     const page = pageAt(project, viewOf(project), 0);
     expect(page.pieces.map(([text]) => text).join('')).toBe(ARTICLE);
-    expect(page.pieces.filter(([, known]) => known).map(([text]) => text)).toEqual(['Gbogbo', 'ẹ̀tọ́']);
-    expect(page).toMatchObject({ pages: 1, source: 'Text a', words: 13, underlined: 11 });
+    expect(page.pieces.filter(([, known]) => known).map(([text, , word]) => [text, word])).toEqual([['Gbogbo', 'gbogbo'], ['ẹ̀tọ́', 'ẹ̀tọ́']]);
+    expect(page).toMatchObject({ pages: 1, source: 'Text a', words: 13, underlined: 11, refused: 0 });
+  });
+
+  it('says how many words stay underlined because somebody said no', () => {
+    const start = projectWith([source('a', 'ọmọ teh ilé teh')], { decisions: new Map([['ọmọ', yes('ọmọ')], ['teh', no('teh')]]) });
+    expect(pageAt(start, viewOf(start), 0)).toMatchObject({ words: 4, underlined: 3, refused: 2 });
+  });
+
+  it('turns to the page with a certain word', () => {
+    const long = Array.from({ length: 400 }, (_, index) => `Ọ̀rọ̀ kan wà níbí ${'abcdefghij'[index % 10]}${'aeiou'[(index / 10) % 5 | 0]}${'klmnprst'[(index / 50) | 0]}.`).join(' ');
+    const project = projectWith([source('b', ARTICLE), source('a', long)]);
+    const view = viewOf(project);
+    for (const entry of view.lexicon.entries) {
+      const page = pageAt(project, view, 0, entry.word);
+      expect(page.pieces.some(([, , word]) => word === entry.word), entry.word).toBe(true);
+    }
+    expect(pageAt(project, view, 1, 'Gbogbo').source).toBe('Text b');
+    // A word that only stands in the list: some page is better than none.
+    expect(pageAt(project, view, 1, 'xyz')).toEqual(pageAt(project, view, 1));
   });
 
   it('shows every part of all texts once, one after the other', () => {
@@ -55,7 +93,7 @@ describe('page', () => {
 
   it('has no pages without texts', () => {
     const project = projectWith([], { sharedCounts: new Map([['ilé', 4]]) });
-    expect(pageAt(project, viewOf(project), 3)).toEqual({ pages: 0, source: '', pieces: [], words: 0, underlined: 0 });
+    expect(pageAt(project, viewOf(project), 3)).toEqual({ pages: 0, source: '', pieces: [], words: 0, underlined: 0, refused: 0 });
   });
 
   it('breaks anywhere without losing or cutting a word', async () => {

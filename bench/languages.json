@@ -1,0 +1,891 @@
+{
+  "languages": [
+    {
+      "tag": "ar",
+      "name": "Arabic",
+      "family": "Afro-Asiatic",
+      "script": "Arabic",
+      "words": "Vowels change inside the root; article, \"and\", \"by\" and pronouns are written onto the word",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Arabic-PADT",
+        "release": "2.19",
+        "commit": "53a6ea943f54376bd45f6116fb03ab6c405cc70b",
+        "licence": "CC BY-NC-SA 3.0",
+        "genre": "news",
+        "train": {
+          "path": "ar_padt-ud-train.conllu",
+          "bytes": 40697805,
+          "sha256": "753c5a8f4fb43c7f990f790c53cfe07181a72bda1e0a81febff64384391805fb"
+        },
+        "dev": {
+          "path": "ar_padt-ud-dev.conllu",
+          "bytes": 5397910,
+          "sha256": "24098b7696c3934d42ea0344a11f92f50139083faa9d55437193c10fa1243cb0"
+        },
+        "test": {
+          "path": "ar_padt-ud-test.conllu",
+          "bytes": 5163014,
+          "sha256": "d038b211a99d7a7ec54f4b13d55f54fc466ccabe9f6a09264288daefae7d6402"
+        }
+      },
+      "judge": {
+        "repository": "LibreOffice/dictionaries",
+        "commit": "79195b017e6d70151337856c59e7d13d311d6630",
+        "licence": "GPL-2.0 OR LGPL-2.1 OR MPL-1.1",
+        "aff": {
+          "path": "ar/ar.aff",
+          "bytes": 86949,
+          "sha256": "cec30b8621001e49618feb05aec1984c5fcfbf7d2ec309901d5cbf66585217a3"
+        },
+        "dic": {
+          "path": "ar/ar.dic",
+          "bytes": 7217161,
+          "sha256": "2a3e5367f61c1583734db9d66734f5603e6be5c2d227cf5c5cd7e4ca586e34fe"
+        }
+      }
+    },
+    {
+      "tag": "hy",
+      "name": "Armenian",
+      "family": "Indo-European",
+      "script": "Armenian",
+      "words": "Endings in a row: plural, case, article",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Armenian-ArmTDP",
+        "release": "2.19",
+        "commit": "81bf2c0abaa186753b4e10c9dc8d31390274f1b7",
+        "licence": "CC BY-SA 4.0",
+        "genre": "academic blog fiction government grammar-examples legal medical news nonfiction reviews social",
+        "train": {
+          "path": "hy_armtdp-ud-train.conllu",
+          "bytes": 11099360,
+          "sha256": "ff3a446b751d56668a9e40ce8490d297b62fc31164ccf94e8baea10f87697987"
+        },
+        "dev": {
+          "path": "hy_armtdp-ud-dev.conllu",
+          "bytes": 1459257,
+          "sha256": "968d15cd466d4601dea675b135f4ba7b72cd94e30c67b408c26f69fb463f8788"
+        },
+        "test": {
+          "path": "hy_armtdp-ud-test.conllu",
+          "bytes": 1437529,
+          "sha256": "1d8e20312013ddf277e789ec961104fd3de981cd1fcb8087796f22b43ae354a6"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "GPL-2.0 OR LGPL-2.1 OR MPL-1.1",
+        "aff": {
+          "path": "dictionaries/hy/index.aff",
+          "bytes": 25543,
+          "sha256": "aa8b49f32350a0136d112f62ee697c87cdc452256d12a70ef1fea2e7a13b32fb"
+        },
+        "dic": {
+          "path": "dictionaries/hy/index.dic",
+          "bytes": 2210856,
+          "sha256": "53530792b4937e4b8cd387e28ff45884e42742c8218d8ba4510804efcfb81084"
+        }
+      }
+    },
+    {
+      "tag": "eu",
+      "name": "Basque",
+      "family": "Isolate",
+      "script": "Latin",
+      "words": "Long chains of endings on the last word of a phrase",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Basque-BDT",
+        "release": "2.19",
+        "commit": "ef4e0f54717087e669a31412a8e4edfee6972be2",
+        "licence": "CC BY-NC-SA 3.0",
+        "genre": "news",
+        "train": {
+          "path": "eu_bdt-ud-train.conllu",
+          "bytes": 5162854,
+          "sha256": "18b24329f793dcee2cdd098ef7b10ac9922dcfa81981c16e4ba05ddd56411a29"
+        },
+        "dev": {
+          "path": "eu_bdt-ud-dev.conllu",
+          "bytes": 1698435,
+          "sha256": "1e836f6b83353daf5aa5c150921b6d41db22a244734baf9111848fe660003371"
+        },
+        "test": {
+          "path": "eu_bdt-ud-test.conllu",
+          "bytes": 1721593,
+          "sha256": "69859963a9639e254ebb0702c6b914bd03915a77bf0bfd759c3dca86eca6859f"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "GPL-2.0",
+        "aff": {
+          "path": "dictionaries/eu/index.aff",
+          "bytes": 2729393,
+          "sha256": "ba68948c642828c80e5b5fc7ea19876bd38ce6f874f4453c662395adca8fef2a"
+        },
+        "dic": {
+          "path": "dictionaries/eu/index.dic",
+          "bytes": 2303418,
+          "sha256": "2f046ed070c11f9dc6f502577462bdc11a0966be50e0d9750823922a22d9e948"
+        }
+      }
+    },
+    {
+      "tag": "et",
+      "name": "Estonian",
+      "family": "Uralic",
+      "script": "Latin",
+      "words": "Many cases, stems that change inside, long compounds",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Estonian-EDT",
+        "release": "2.19",
+        "commit": "ab49ec57298dbdb4f019a2ca8823d9d585f17c76",
+        "licence": "CC BY-NC-SA 4.0",
+        "genre": "fiction news nonfiction academic",
+        "train": {
+          "path": "et_edt-ud-train.conllu",
+          "bytes": 27060263,
+          "sha256": "4afb99d400b3c53f06ba1b3bdff9d8601ddd78e51dc38797fba5686e6d2cc437"
+        },
+        "dev": {
+          "path": "et_edt-ud-dev.conllu",
+          "bytes": 3499189,
+          "sha256": "b59134a91dfd3863e43ee94725dd55e468013c8394e70eb7a982f9b72838de2b"
+        },
+        "test": {
+          "path": "et_edt-ud-test.conllu",
+          "bytes": 3781655,
+          "sha256": "855e2d05ebb311f4374b8e4dc2cb472a4d506289aeb027849d308ac655e17c9a"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "LGPL-2.1",
+        "aff": {
+          "path": "dictionaries/et/index.aff",
+          "bytes": 240016,
+          "sha256": "f568a1003d9d49d377e87e35a4b712a243b4490ef0647992c85169d46ed948e3"
+        },
+        "dic": {
+          "path": "dictionaries/et/index.dic",
+          "bytes": 4457441,
+          "sha256": "237ff31093ec03c7f992919b8e7c9a4d3df90cdef9859edab571ebff42c9f5e8"
+        }
+      }
+    },
+    {
+      "tag": "fo",
+      "name": "Faroese",
+      "family": "Indo-European",
+      "script": "Latin",
+      "words": "Case endings and vowel changes, compounds",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Faroese-FarPaHC",
+        "release": "2.19",
+        "commit": "6e801c6df509d2337927951bd0a26b244429ff34",
+        "licence": "CC BY-SA 4.0",
+        "genre": "fiction bible nonfiction",
+        "train": {
+          "path": "fo_farpahc-ud-train.conllu",
+          "bytes": 1241550,
+          "sha256": "d68ac18bf2e771045a754eb1c33cd9b9f0f1378b439c95ee6ec995483801ce23"
+        },
+        "dev": {
+          "path": "fo_farpahc-ud-dev.conllu",
+          "bytes": 477094,
+          "sha256": "e4e4e2012fc5398a7ef2ff39bc814ec9f8a23e17de1de7d95340c0d830d7d399"
+        },
+        "test": {
+          "path": "fo_farpahc-ud-test.conllu",
+          "bytes": 471098,
+          "sha256": "9ac33677187e07dacdb706210e28141556ad542d5a63e7b26419c7172f5caaa2"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "GPL-2.0 OR LGPL-2.1 OR MPL-1.1",
+        "aff": {
+          "path": "dictionaries/fo/index.aff",
+          "bytes": 170213,
+          "sha256": "6e459e5a3346ee0b7ad3ddc98dd0a412226060c6e7be6e096cfdf039f877b491"
+        },
+        "dic": {
+          "path": "dictionaries/fo/index.dic",
+          "bytes": 1716099,
+          "sha256": "3b62983af6b5c093e2ec020ff35869cc3068167e7cc7f8cc9585456a6b1368db"
+        }
+      }
+    },
+    {
+      "tag": "fi",
+      "name": "Finnish",
+      "family": "Uralic",
+      "script": "Latin",
+      "words": "Long chains of endings with vowel harmony, long compounds",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Finnish-TDT",
+        "release": "2.19",
+        "commit": "a4966aac577d75ee43887c22b22d9522fb0a9caa",
+        "licence": "CC BY-SA 4.0",
+        "genre": "news wiki blog legal fiction grammar-examples",
+        "train": {
+          "path": "fi_tdt-ud-train.conllu",
+          "bytes": 13375770,
+          "sha256": "07217d128d3752e61f1249c1e57de402ca17b31d2fba479d4f857ff78e28b40d"
+        },
+        "dev": {
+          "path": "fi_tdt-ud-dev.conllu",
+          "bytes": 1504226,
+          "sha256": "e4c0f4d3afc4a66b71a64756d62f900d1e4c3b58d9bc548dea330f12f15d89b0"
+        },
+        "test": {
+          "path": "fi_tdt-ud-test.conllu",
+          "bytes": 1727677,
+          "sha256": "3317528f16ab74333dce44051971e1ed0d115c8ffa1359a20f3bddb8e63498ee"
+        }
+      }
+    },
+    {
+      "tag": "ka",
+      "name": "Georgian",
+      "family": "Kartvelian",
+      "script": "Georgian",
+      "words": "Endings on nouns; verbs change at both ends",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Georgian-GLC",
+        "release": "2.19",
+        "commit": "ab9ba99f6ab9e3af254920486d003afacfd05940",
+        "licence": "CC BY-SA 4.0",
+        "genre": "fiction nonfiction",
+        "train": {
+          "path": "ka_glc-ud-train.conllu",
+          "bytes": 5775515,
+          "sha256": "3db2b2ec574b01bc5880b6603cece9aaad52d7f625db6d3275768645dea00b5a"
+        },
+        "dev": {
+          "path": "ka_glc-ud-dev.conllu",
+          "bytes": 1369554,
+          "sha256": "09071606f369c8481b4cf2b50249b656026e7aa368c6b5365011ce5cc0780809"
+        },
+        "test": {
+          "path": "ka_glc-ud-test.conllu",
+          "bytes": 1431938,
+          "sha256": "387a0c8bba7b1d37aaac9d6461b5833840ddb8783ba344d54dfb7616d54f5bb1"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "MIT",
+        "aff": {
+          "path": "dictionaries/ka/index.aff",
+          "bytes": 63577,
+          "sha256": "f5c39986659f13d703d0bae0ac8856d58768ce2b8d1f5ab6fb1ca3487c5ede5a"
+        },
+        "dic": {
+          "path": "dictionaries/ka/index.dic",
+          "bytes": 3884579,
+          "sha256": "5963f268e996f1e27e17163873b4d32f41fae2a1e5bef0117126caefe62f5857"
+        }
+      }
+    },
+    {
+      "tag": "hi",
+      "name": "Hindi",
+      "family": "Indo-European",
+      "script": "Devanagari",
+      "words": "Few endings; small words stand by themselves",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Hindi-HDTB",
+        "release": "2.19",
+        "commit": "54967649fa207179d8a2ff9a3c6acaa201445766",
+        "licence": "CC BY-NC-SA 4.0",
+        "genre": "news",
+        "train": {
+          "path": "hi_hdtb-ud-train.conllu",
+          "bytes": 48408144,
+          "sha256": "fcbb1e267b9d2cb859d7f5a14be6bf989770fac08c0a96e6660f114fd6f05989"
+        },
+        "dev": {
+          "path": "hi_hdtb-ud-dev.conllu",
+          "bytes": 6059106,
+          "sha256": "41d1de2960cbdf40a1b7acf902af0af40326d05f9fe8083a1b982522aa87179e"
+        },
+        "test": {
+          "path": "hi_hdtb-ud-test.conllu",
+          "bytes": 6079889,
+          "sha256": "a11438de530e8c41cd66f8ed7273a434fdf17ac839e70dc0933b2315c0b9a36f"
+        }
+      },
+      "judge": {
+        "repository": "LibreOffice/dictionaries",
+        "commit": "79195b017e6d70151337856c59e7d13d311d6630",
+        "licence": "GPL-2.0",
+        "aff": {
+          "path": "hi_IN/hi_IN.aff",
+          "bytes": 12671,
+          "sha256": "3ab96772dc3d1cdbec4141798efb8b7a091b92c9acbeb5dfd3c4998a5c508302"
+        },
+        "dic": {
+          "path": "hi_IN/hi_IN.dic",
+          "bytes": 5004835,
+          "sha256": "1e01f962a02638ef73e3f8de3c44bfd854f7059d31c9fa96cff0b73a2840f9d9"
+        }
+      }
+    },
+    {
+      "tag": "hu",
+      "name": "Hungarian",
+      "family": "Uralic",
+      "script": "Latin",
+      "words": "Long chains of endings with vowel harmony, long compounds",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Hungarian-Szeged",
+        "release": "2.19",
+        "commit": "3a712753d3560f871d6c9d60305eb0c1ead2b36c",
+        "licence": "CC BY-NC-SA 3.0",
+        "genre": "news",
+        "train": {
+          "path": "hu_szeged-ud-train.conllu",
+          "bytes": 1456431,
+          "sha256": "1e9d02111d6e842ad60d20cccfb43d8f758b4cc311d13e2044af2e285372847a"
+        },
+        "dev": {
+          "path": "hu_szeged-ud-dev.conllu",
+          "bytes": 843187,
+          "sha256": "8cb5b630e09d5d938ce624b06fe3abe57a631533f5aef186ba533daca6e4ab5b"
+        },
+        "test": {
+          "path": "hu_szeged-ud-test.conllu",
+          "bytes": 756298,
+          "sha256": "9031ec98f775ceae6940580a1bb4ef8a2a9e9bee38c40eb9e8ce0f006b56fa59"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "GPL-2.0 OR LGPL-2.1 OR MPL-1.1",
+        "aff": {
+          "path": "dictionaries/hu/index.aff",
+          "bytes": 807888,
+          "sha256": "da5cecde3c1afb67990030f1ffe8fb9859983c9305fc207abeb5475f8f002237"
+        },
+        "dic": {
+          "path": "dictionaries/hu/index.dic",
+          "bytes": 3153800,
+          "sha256": "3ac7aa0a100cabadddb4ace6c72ea3dcd6a5535aef63c8bf94f14073a71decd5"
+        }
+      }
+    },
+    {
+      "tag": "is",
+      "name": "Icelandic",
+      "family": "Indo-European",
+      "script": "Latin",
+      "words": "Case endings and vowel changes, compounds",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Icelandic-Modern",
+        "release": "2.19",
+        "commit": "649ff840340c4716a8db47bfbc182ab6918378da",
+        "licence": "CC BY-SA 4.0",
+        "genre": "nonfiction news",
+        "train": {
+          "path": "is_modern-ud-train.conllu",
+          "bytes": 5277378,
+          "sha256": "dd8f3f9aeaef70a46b392392739375a25ea1638550087c34081bfcca43a8484e"
+        },
+        "dev": {
+          "path": "is_modern-ud-dev.conllu",
+          "bytes": 717538,
+          "sha256": "69f65bfeec6467af1875ef2520d9b2b2749815dcc11e6ddadaa3eb3c31c4f51b"
+        },
+        "test": {
+          "path": "is_modern-ud-test.conllu",
+          "bytes": 852084,
+          "sha256": "d746fdc1c4ea1aea83e9136293aca2b57028e8fbb43229d3d57ba5cb4fcbc412"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "CC-BY-SA-3.0",
+        "aff": {
+          "path": "dictionaries/is/index.aff",
+          "bytes": 309734,
+          "sha256": "0168050c64a369c55b5aeb61f9dfe484d2aa7512d78bb3fa36779ea24b467c50"
+        },
+        "dic": {
+          "path": "dictionaries/is/index.dic",
+          "bytes": 2454138,
+          "sha256": "8447594fd7eb1d6d43725c4ca49b00d3f00c4c4f3ac2f2b6dfe3f56eb211d280"
+        }
+      }
+    },
+    {
+      "tag": "id",
+      "name": "Indonesian",
+      "family": "Austronesian",
+      "script": "Latin",
+      "words": "Prefixes and suffixes around the word, doubling",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Indonesian-GSD",
+        "release": "2.19",
+        "commit": "50630b97c8c87b39747a5920f3e75d5e067b6997",
+        "licence": "CC BY-SA 4.0",
+        "genre": "news blog",
+        "train": {
+          "path": "id_gsd-ud-train.conllu",
+          "bytes": 7598554,
+          "sha256": "0bbacd84937cde4ec14692d10481c316ef86f607f958900a27b1956da91a27f3"
+        },
+        "dev": {
+          "path": "id_gsd-ud-dev.conllu",
+          "bytes": 983337,
+          "sha256": "56d4ab12267317d33511326da9fcd5b7eff641435c3b6365401937a33ce05e4b"
+        },
+        "test": {
+          "path": "id_gsd-ud-test.conllu",
+          "bytes": 915469,
+          "sha256": "155171c985bc04b12aa9dfa5704fa686a9fb8182cd2d1f42c3ede828e1502e70"
+        }
+      },
+      "judge": {
+        "repository": "LibreOffice/dictionaries",
+        "commit": "79195b017e6d70151337856c59e7d13d311d6630",
+        "licence": "LGPL-3.0",
+        "aff": {
+          "path": "id/id_ID.aff",
+          "bytes": 15274,
+          "sha256": "c625d5b237a489c452cf1f9c666600103e8093667dff89e7030a24217995dc79"
+        },
+        "dic": {
+          "path": "id/id_ID.dic",
+          "bytes": 453700,
+          "sha256": "775ff17a52801f3d2ee80120952fb44cc9bac6c3cf61740de775e439851a5803"
+        }
+      }
+    },
+    {
+      "tag": "ga",
+      "name": "Irish",
+      "family": "Indo-European",
+      "script": "Latin",
+      "words": "The first letters of a word change, and so do endings",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Irish-IDT",
+        "release": "2.19",
+        "commit": "a0f9f5aca253e793be73af2daf566fe3ff4e4aa8",
+        "licence": "CC BY-SA 3.0",
+        "genre": "news fiction web legal government",
+        "train": {
+          "path": "ga_idt-ud-train.conllu",
+          "bytes": 6637181,
+          "sha256": "4d3bc888ae5ca154ca13ce2605eb13e0460890f0dd194968042676291e0bcea8"
+        },
+        "dev": {
+          "path": "ga_idt-ud-dev.conllu",
+          "bytes": 683512,
+          "sha256": "82909526e8090c650074957b1237cf16c401e871c6ca70a9bfecda390a991617"
+        },
+        "test": {
+          "path": "ga_idt-ud-test.conllu",
+          "bytes": 687442,
+          "sha256": "01aa878295cc5620e1843f27657112910d2ca402640c9afafe3ed65338610a98"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "GPL-2.0",
+        "aff": {
+          "path": "dictionaries/ga/index.aff",
+          "bytes": 20537,
+          "sha256": "1c48edbeb0e4225e612bb92d21f819fec58c9121b236db5ac0bba458982623b7"
+        },
+        "dic": {
+          "path": "dictionaries/ga/index.dic",
+          "bytes": 1582329,
+          "sha256": "3ca59ca30da8875020f83697d9f817d44b4efa02d78fe9fb52a2c5a86527349d"
+        }
+      }
+    },
+    {
+      "tag": "mt",
+      "name": "Maltese",
+      "family": "Afro-Asiatic",
+      "script": "Latin",
+      "words": "Vowels change inside the root; article written on with a hyphen",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Maltese-MUDT",
+        "release": "2.19",
+        "commit": "fd70f390ee9d22dedd9a44e59143be54300fecd0",
+        "licence": "CC BY-SA 4.0",
+        "genre": "news legal nonfiction fiction wiki",
+        "train": {
+          "path": "mt_mudt-ud-train.conllu",
+          "bytes": 1046177,
+          "sha256": "345cbf5342c1dccc527f9836f0ecaad4e919474a53980d80be58c766f5d07f70"
+        },
+        "dev": {
+          "path": "mt_mudt-ud-dev.conllu",
+          "bytes": 466063,
+          "sha256": "98617bff25a17b5b18e5d932d0f3f4074ad47b21632169471ba9512cc6683878"
+        },
+        "test": {
+          "path": "mt_mudt-ud-test.conllu",
+          "bytes": 501555,
+          "sha256": "2edccdc01bca344e33de4c49845b21df328c3bf0b188508f724cddce50847b08"
+        }
+      }
+    },
+    {
+      "tag": "se",
+      "name": "Northern Sami",
+      "family": "Uralic",
+      "script": "Latin",
+      "words": "Case endings and consonants that change inside the word",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_North_Sami-Giella",
+        "release": "2.19",
+        "commit": "225a5e66d1f6fc35cfae9ba4d94def048e02f122",
+        "licence": "CC BY-SA 4.0",
+        "genre": "nonfiction news",
+        "train": {
+          "path": "sme_giella-ud-train.conllu",
+          "bytes": 1177980,
+          "sha256": "2da7620d329d6974f4fa4c313bde62780544ed1a0d0351b02d8999543a97dbf3"
+        },
+        "test": {
+          "path": "sme_giella-ud-test.conllu",
+          "bytes": 684282,
+          "sha256": "b276ad5df5cad1b11412cbab1d89a8bf6e3983cddcf3c62140912c0a0bde0ecc"
+        }
+      }
+    },
+    {
+      "tag": "ta",
+      "name": "Tamil",
+      "family": "Dravidian",
+      "script": "Tamil",
+      "words": "Long chains of endings, sounds merge where words meet",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Tamil-TTB",
+        "release": "2.19",
+        "commit": "d8a5abca91095fbb670b3547f5e0c72cdf3ae657",
+        "licence": "CC BY-NC-SA 3.0",
+        "genre": "news",
+        "train": {
+          "path": "ta_ttb-ud-train.conllu",
+          "bytes": 1164291,
+          "sha256": "bfce31156f172989daf8e211cbc53a57aeeaa94b249a1f1d5ffbaa6edb2ca82b"
+        },
+        "dev": {
+          "path": "ta_ttb-ud-dev.conllu",
+          "bytes": 230763,
+          "sha256": "3e8def57e0953297b795440a3180d4c22d3431c75e6037a1aab5eb13c1c11ed8"
+        },
+        "test": {
+          "path": "ta_ttb-ud-test.conllu",
+          "bytes": 361450,
+          "sha256": "62fc1abaaa99febe4582889f170828597d4bcba95083ea539e885df13253fc86"
+        }
+      },
+      "judge": {
+        "repository": "LibreOffice/dictionaries",
+        "commit": "79195b017e6d70151337856c59e7d13d311d6630",
+        "licence": "MPL-1.1",
+        "aff": {
+          "path": "ta_IN/ta_IN.aff",
+          "bytes": 12114,
+          "sha256": "e05c53e643a141efc1e9c00c5f6532a6fd8ac547b998e1347aa8aea5817f2e15"
+        },
+        "dic": {
+          "path": "ta_IN/ta_IN.dic",
+          "bytes": 2422307,
+          "sha256": "4c079bde24d3232d4195e78bd33bbe5fcb887ceb6363065574cec048d04bc756"
+        }
+      }
+    },
+    {
+      "tag": "tr",
+      "name": "Turkish",
+      "family": "Turkic",
+      "script": "Latin",
+      "words": "Long chains of endings with vowel harmony",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Turkish-IMST",
+        "release": "2.19",
+        "commit": "64da444f835fdb32630ebd9c3f1f00760dbf3c53",
+        "licence": "CC BY-NC-SA 4.0",
+        "genre": "nonfiction news",
+        "train": {
+          "path": "tr_imst-ud-train.conllu",
+          "bytes": 3139065,
+          "sha256": "d7d65fb10bd0f6ed6ecb0258938d6d126a2b93b409582759d2b52195dd5b7313"
+        },
+        "dev": {
+          "path": "tr_imst-ud-dev.conllu",
+          "bytes": 899931,
+          "sha256": "f58d60666d3a9a7fea843b36444da5d6a7849b1172a851b2223479682c53d0d4"
+        },
+        "test": {
+          "path": "tr_imst-ud-test.conllu",
+          "bytes": 846218,
+          "sha256": "299d3af2adb8722b5dd09cd17a20302af3670d36f2e57ed26170bf21526fd3d4"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "MIT",
+        "aff": {
+          "path": "dictionaries/tr/index.aff",
+          "bytes": 240814,
+          "sha256": "6a390c79b054ad427cf9a6bf6de43463953cc1918e7f727e9dd4ebd4f9702f42"
+        },
+        "dic": {
+          "path": "dictionaries/tr/index.dic",
+          "bytes": 9117192,
+          "sha256": "dc1d8f7724f4aefd117274678de431e4ea1765f2e02e6983b6ca48cbf5a7fc7c"
+        }
+      }
+    },
+    {
+      "tag": "ug",
+      "name": "Uyghur",
+      "family": "Turkic",
+      "script": "Arabic",
+      "words": "Long chains of endings with vowel harmony",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Uyghur-UDT",
+        "release": "2.19",
+        "commit": "98311aaf890dbccf1702266bcbd6081ea7bf3a28",
+        "licence": "CC BY-SA 4.0",
+        "genre": "fiction",
+        "train": {
+          "path": "ug_udt-ud-train.conllu",
+          "bytes": 2022309,
+          "sha256": "4e3c06c276cb4012612e08ad69fb2cc973111bac90c3ced9f9aab7e65aa6c083"
+        },
+        "dev": {
+          "path": "ug_udt-ud-dev.conllu",
+          "bytes": 1106136,
+          "sha256": "c2a7762b3383c756e512027891325330b5c6c25dc16bd045fa148f46d2c9ef5a"
+        },
+        "test": {
+          "path": "ug_udt-ud-test.conllu",
+          "bytes": 1074588,
+          "sha256": "fd314c6478d00be84d843ba1a83b017b5cd4d7c7f3edb805644cd910b198327d"
+        }
+      }
+    },
+    {
+      "tag": "cy",
+      "name": "Welsh",
+      "family": "Indo-European",
+      "script": "Latin",
+      "words": "The first letters of a word change; few endings on nouns",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Welsh-CCG",
+        "release": "2.19",
+        "commit": "a3639ef2fc20dd38aa172fe961c3494f7b76d106",
+        "licence": "CC BY-SA 4.0",
+        "genre": "grammar-examples wiki nonfiction fiction news",
+        "train": {
+          "path": "cy_ccg-ud-train.conllu",
+          "bytes": 1922271,
+          "sha256": "9da8036f144dc6e74c5f52be4bade6d1b34494b649bc65935911b12fa21417c4"
+        },
+        "dev": {
+          "path": "cy_ccg-ud-dev.conllu",
+          "bytes": 615908,
+          "sha256": "268f8d60acf9224d8d0c611fb9ba3236f1f1a97242b4ba13eb029a2c912a5ec5"
+        },
+        "test": {
+          "path": "cy_ccg-ud-test.conllu",
+          "bytes": 1175695,
+          "sha256": "2a6cc2c9fffb01523436c91203fc5d656b2bf5a0b91868195527ee72a9a9f950"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "LGPL-3.0",
+        "aff": {
+          "path": "dictionaries/cy/index.aff",
+          "bytes": 7489,
+          "sha256": "757c350b84889c4d0711c93760509fe532863079262695c069550f9a9c1c5222"
+        },
+        "dic": {
+          "path": "dictionaries/cy/index.dic",
+          "bytes": 888651,
+          "sha256": "ef8f01db311cf17c617377d22b11f6752b01c65f5457820cc04d877bba6b92ff"
+        }
+      }
+    },
+    {
+      "tag": "wo",
+      "name": "Wolof",
+      "family": "Niger-Congo",
+      "script": "Latin",
+      "words": "Few endings; small words stand by themselves",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Wolof-WTB",
+        "release": "2.19",
+        "commit": "7445d820aebe55571ecd25cf03f171408d3f26db",
+        "licence": "CC BY-SA 4.0",
+        "genre": "bible wiki",
+        "train": {
+          "path": "wo_wtb-ud-train.conllu",
+          "bytes": 1481516,
+          "sha256": "206e6579debb4f6d1c333edf6cce00d74da298390f98046cc04ba5a9210d832d"
+        },
+        "dev": {
+          "path": "wo_wtb-ud-dev.conllu",
+          "bytes": 641235,
+          "sha256": "fb4c74f866805d3ba5c42616e5643c1021e23fa44b35971526355122107b8c06"
+        },
+        "test": {
+          "path": "wo_wtb-ud-test.conllu",
+          "bytes": 653605,
+          "sha256": "4e9dd202909447c914cbb38ced7d890482d0ac2794b8789f61440c6818f3bdb7"
+        }
+      }
+    }
+  ],
+  "references": [
+    {
+      "tag": "de",
+      "name": "German",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_German-GSD",
+        "release": "2.19",
+        "commit": "81d8c3612a88f5867fd089e9c0a5466ef230078b",
+        "licence": "CC BY-SA 4.0",
+        "genre": "news reviews wiki",
+        "test": {
+          "path": "de_gsd-ud-test.conllu",
+          "bytes": 1206749,
+          "sha256": "595070aa50b706a91dc66f17c296f7a9a25cbc75269f177c27680fb1c21528ab"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "GPL-2.0 OR GPL-3.0",
+        "aff": {
+          "path": "dictionaries/de/index.aff",
+          "bytes": 19199,
+          "sha256": "57fdd1b16aac2131003c91e0cf2a488becb970382a402a9ce089307301cb3ef0"
+        },
+        "dic": {
+          "path": "dictionaries/de/index.dic",
+          "bytes": 1118194,
+          "sha256": "b5c781a0cf6f285fb6b9b8ab02fbea104b987104a1efdda8a835837e89e3ec77"
+        }
+      }
+    },
+    {
+      "tag": "en",
+      "name": "English",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_English-EWT",
+        "release": "2.19",
+        "commit": "6b021622f3ab7902730f313fa5955a8b8cdd52b8",
+        "licence": "CC BY-SA 4.0",
+        "genre": "blog social reviews email web",
+        "train": {
+          "path": "en_ewt-ud-train.conllu",
+          "bytes": 15040965,
+          "sha256": "fa6b2c9fc048273ee52f9609bcdc5880df366b6b72847e01a353259ea78c2a37"
+        },
+        "test": {
+          "path": "en_ewt-ud-test.conllu",
+          "bytes": 1901339,
+          "sha256": "5b5df91ca23677345b941dc58d81617753e0d2d8bee12094e2a25cead3c18973"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "MIT AND BSD",
+        "aff": {
+          "path": "dictionaries/en/index.aff",
+          "bytes": 3086,
+          "sha256": "8ae1f19d4840d957728ad90555d5a8dff6cc5c046279c95ff0c00fc0a0136c7b"
+        },
+        "dic": {
+          "path": "dictionaries/en/index.dic",
+          "bytes": 551762,
+          "sha256": "f0b1a234bd178bdd01875b2a392a9647f888b8fe879f79c52aae62c2759b3647"
+        }
+      }
+    },
+    {
+      "tag": "es",
+      "name": "Spanish",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_Spanish-AnCora",
+        "release": "2.19",
+        "commit": "bdb41b5f95db8e0a64217fcb8d15cd3ad38c34db",
+        "licence": "CC BY 4.0",
+        "genre": "news",
+        "test": {
+          "path": "es_ancora-ud-test.conllu",
+          "bytes": 5125757,
+          "sha256": "4d74d95cfe5a53eacaa7adf3b7ae6ef76a7df9806fd519113e25d74c43ad2b9c"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "GPL-3.0 OR LGPL-3.0 OR MPL-1.1",
+        "aff": {
+          "path": "dictionaries/es/index.aff",
+          "bytes": 167135,
+          "sha256": "892039d59db11d747061b81c3a92a52d48ba0e055b5835af1943cbd3c2fba85b"
+        },
+        "dic": {
+          "path": "dictionaries/es/index.dic",
+          "bytes": 706202,
+          "sha256": "907f786a8ceb3456722b20ad91dd4dbe99c5c16e45015ea63155e36f26b06d2c"
+        }
+      }
+    },
+    {
+      "tag": "fr",
+      "name": "French",
+      "treebank": {
+        "repository": "UniversalDependencies/UD_French-GSD",
+        "release": "2.19",
+        "commit": "8759a998981de2e5e144d92c4fcdcee143ce99b2",
+        "licence": "CC BY-SA 4.0",
+        "genre": "blog news reviews wiki",
+        "test": {
+          "path": "fr_gsd-ud-test.conllu",
+          "bytes": 729227,
+          "sha256": "3c79747e673809587088e2e3f62927aa050b1b7944eb7d6e7ffc2a2f4a0eb6aa"
+        }
+      },
+      "judge": {
+        "repository": "wooorm/dictionaries",
+        "commit": "8cfea406b505e4d7df52d5a19bce525df98c54ab",
+        "licence": "MPL-2.0",
+        "aff": {
+          "path": "dictionaries/fr/index.aff",
+          "bytes": 199870,
+          "sha256": "05a735d34c912e4e381ff08ee7c747923ccf5cf9dca81d8467982fa1ca51c2b7"
+        },
+        "dic": {
+          "path": "dictionaries/fr/index.dic",
+          "bytes": 1229133,
+          "sha256": "984e933237bc1224a48f42828233be9b03228260ef67aa8e2bdddcd03a26230d"
+        }
+      }
+    }
+  ]
+}

@@ -65,7 +65,7 @@
       grid-row: 1;
       align-self: start;
     }
-    .workspace-body .workspace-main {
+    .workspace-body[data-with-page] .workspace-main {
       grid-column: 1;
       grid-row: 1;
       border-inline-end: var(--line) solid var(--ink);

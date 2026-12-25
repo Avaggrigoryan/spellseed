@@ -67,6 +67,12 @@ describe('projectToFiles', () => {
 `);
   });
 
+  it('keeps confirmed letters, sorted and each once', () => {
+    const project = { ...sample(), language: { ...sample().language, knownLetters: ['x', 'ẹ\u0301', 'q', 'x'] } };
+    expect(unpackProject(packProject(project)).language.knownLetters).toEqual(['q', 'x', 'ẹ\u0301']);
+    expect(unpackProject(packProject(sample())).language).not.toHaveProperty('knownLetters');
+  });
+
   it('gives the same bytes whatever order things were added in', () => {
     const project = sample();
     const other: Project = {

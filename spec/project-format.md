@@ -18,6 +18,7 @@ This text is licensed under [Creative Commons Attribution 4.0 International (CC 
 | `patterns/<id>.json` | one rule for making word forms | no |
 | `patterns/<id>.tsv` | the words that follow this rule | no |
 | `texts/<id>.txt` | the text of one source | no |
+| `differences.json` | what people disagreed about when copies were merged | no |
 | `report.json` | the last [report card](report-card.md) | no |
 
 A missing file means that there is nothing of that kind. Readers must ignore files that are not in this table and must not delete them. `<id>` is described in section 7.
@@ -64,7 +65,7 @@ Schema: [`spellseed.schema.json`](spellseed.schema.json).
 
 A reader must refuse a project whose major version (the number before the dot) is higher than it knows, and tell the person to update. It must accept a higher minor version, and must write that version again when it saves.
 
-The keys `decisions`, `patterns`, `sharedCounts` and `report` are reserved at this level and must not be used by extensions.
+The keys `decisions`, `patterns`, `sharedCounts`, `differences` and `report` are reserved at this level and must not be used by extensions.
 
 ### `language`
 
@@ -80,6 +81,7 @@ The keys `decisions`, `patterns`, `sharedCounts` and `report` are reserved at th
 | `apostrophe` | text or `null` | `"'"` | all characters that look like an apostrophe become this one; `null` leaves them alone |
 | `casing` | `"default"`, `"turkic"`, `"none"` | `"default"` | `turkic` pairs i with İ and ı with I; `none` is for scripts without capitals |
 | `splitAtHyphen` | true or false | `true` | accept *foo-bar* when *foo* and *bar* are both in the dictionary |
+| `knownLetters` | list of texts | absent | letters that somebody confirmed although they are rare or from another script, so that a program need not ask about them again. Each with its accents, sorted. Changes nothing about which words are accepted |
 
 ### `info`
 
@@ -91,6 +93,7 @@ The keys `decisions`, `patterns`, `sharedCounts` and `report` are reserved at th
 | `licence` | text | `""` | SPDX identifier or free text. It is about the dictionary, not about the texts. Empty means that nothing has been chosen; a writer must not choose for people |
 | `homepage` | text | absent | |
 | `version` | text | `"0.1.0"` | version of the dictionary, numbers with dots |
+| `addonId` | text | absent | permanent id of the Firefox add-on, if its publisher chose one. Updates find the add-on by it |
 
 ### `clean`
 
@@ -206,10 +209,33 @@ Two copies of a project (A and B) can be merged, best together with the last ver
 * **Sources** are matched by id. If the two sides have different texts under one id, both are kept, one of them under a new id, and the conflict is reported.
 * **Settings** that both sides changed in different ways are a conflict. One of the two is kept, chosen by its content and not by the side it came from.
 * Projects in different languages are not merged.
+* Every conflict is written down in `differences.json`, see below.
 
 In git, `words.tsv` and `patterns/*.tsv` can be merged by lines. This line in `.gitattributes` keeps the lines of both sides, and readers settle words that then appear twice:
 
     *.tsv merge=union
+
+### `differences.json`
+
+Schema: [`differences.schema.json`](differences.schema.json). An object with one key, `differences`: a list with one entry for every question on which merged copies disagreed, so that people can settle it later, on another computer too.
+
+| Key | Type | Meaning |
+|---|---|---|
+| `kind` | `"word"`, `"member"`, `"setting"`, `"source"` | what the question is about |
+| `word` | text | the word, for `word` and `member` |
+| `pattern` | text | id of the pattern, for `member` |
+| `path` | text | the setting, for `setting`: `info.title`, `patterns/plural.name` |
+| `id`, `renamed` | text | the two ids that the two texts have now, for `source` |
+| `sides` | list of two | the two answers, for all kinds but `source`. Sorted by their content, not by who merged |
+| `settled` | `true` | absent as long as nobody has settled it |
+
+A side is `{ "from", "answer" }`. `from` is the name of the file this answer was merged from; it is absent for the project it was merged into. The `answer` for a `word` has the columns of `words.tsv`, with `noSuggest` as `true`. For a `member` it is `{ "verdict", "forms" }` with the forms that were accepted, spelled out, because positions in `ops` can change. For a `setting` it is the value, and is absent if there was none.
+
+The entries have no effect on the dictionary. A difference is *open* as long as it is not `settled` and the project still has what the merge left: the word undecided (or without a correction, when only the corrections differed), the word absent from the pattern, the setting as it was chosen, or both texts present. Whoever decides about the word in any way has settled it.
+
+Settled entries are kept. When the same copy is merged again and brings one of the two answers again, the settled answer stays and nobody is asked twice. If a copy brings an answer that is neither of the two, it is a new conflict and replaces the entry. Entries are sorted by kind and place.
+
+A program that does not know this file loses nothing but this memory: the merged project itself is complete without it.
 
 ## 10. Changes to this format
 

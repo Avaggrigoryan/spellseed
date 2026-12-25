@@ -1,15 +1,38 @@
-import type { Project } from '@spellseed/core';
+import { computed } from '@preact/signals';
+import { APOSTROPHES, type Project } from '@spellseed/core';
 import { t } from '../../../i18n/index.ts';
-import { PlaceHead } from '../../../ui/index.ts';
+import { store, useLive, worker } from '../../../state/index.ts';
+import { PlaceHead, Progress } from '../../../ui/index.ts';
 import { hasWords, NeedsText } from '../NeedsText.tsx';
+import { Alphabet } from './Alphabet.tsx';
+import { MixedWords } from './MachineView.tsx';
+import { Settings } from './Settings.tsx';
+import { Unusual } from './Unusual.tsx';
+import './letters.css';
 
-export function Letters({ project }: { project: Project }) {
+const project = store.project;
+const isReady = computed(() => project.value !== null && hasWords(project.value));
+
+export function Letters({ project: current }: { project: Project }) {
+  const live = useLive(
+    () => (isReady.value ? project.value : null),
+    () => worker.call('letterFacts'),
+  );
+  const facts = live.value.value;
   return (
-    <>
+    <div class="stack letters">
       <PlaceHead title={t('letters.title')}>{t('letters.intro')}</PlaceHead>
-      {!hasWords(project) && (
-        <NeedsText title={t('letters.emptyTitle')}>{t('letters.emptyBody')}</NeedsText>
+      {!hasWords(current) && <NeedsText title={t('letters.emptyTitle')}>{t('letters.emptyBody')}</NeedsText>}
+      {live.error.value && <p>{t('common.unexpected', { reason: live.error.value.message })}</p>}
+      {!facts && live.busy.value && <Progress label={t('letters.working')} />}
+      {facts && (
+        <>
+          <Unusual project={current} facts={facts} />
+          <MixedWords facts={facts} language={current.language} />
+          <Alphabet project={current} facts={facts} />
+          <Settings project={current} facts={facts} apostrophes={[...APOSTROPHES]} />
+        </>
       )}
-    </>
+    </div>
   );
 }

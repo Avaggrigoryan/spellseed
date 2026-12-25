@@ -82,6 +82,16 @@ and call it, typed from the table:
 
 `overview` in `state/index.ts` is such a value for the whole app: word counts, states and the known share.
 
+## Lead to a word
+
+The place "Words" can be opened at one word. The underlined words of "The page" are such links:
+
+    href({ name: 'project', id, place: 'words', word })         "#/project/<id>/words?word=%E1%BB%8Dm%E1%BB%8D"
+
+`route.value.word` holds it, in any script and with any sign in it. `pageWord` in `state/page-word.ts` goes the other way:
+a place sets it to the word it is about, "The page" marks it and turns to a passage where it stands. Set it to null when
+the place is left.
+
 ## Add to a place, or add a screen
 
 The six places live in `screens/project/<place>/`. Each gets the `project` and starts with `<PlaceHead>`; while there is

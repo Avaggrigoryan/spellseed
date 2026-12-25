@@ -1,5 +1,5 @@
 import { writeZip } from '@spellseed/core';
-import { fileName, papers, safeTag } from './common.ts';
+import { dictionaryName, fileName, papers } from './common.ts';
 import type { PackageFile, PackageInput } from './types.ts';
 
 const howTo = (tag: string): string[] => [
@@ -10,12 +10,22 @@ const howTo = (tag: string): string[] => [
   'For LibreOffice and Firefox there are packages of their own (.oxt and .xpi), which are easier to install.',
 ];
 
-/** The dictionary itself, for every other program that can read Hunspell files. */
+/** The bare dictionary, as the two files that Hunspell reads. */
+export function dictionaryFiles({ project, compiled }: PackageInput): PackageFile[] {
+  const name = dictionaryName(project);
+  return ([['aff', compiled.aff], ['dic', compiled.dic]] as const).map(([ending, content]) => ({
+    name: `${name}.${ending}`,
+    mime: 'text/plain;charset=utf-8',
+    bytes: new TextEncoder().encode(content),
+  }));
+}
+
+/** The dictionary with its papers, for every program that can read Hunspell files. */
 export function toHunspellZip(input: PackageInput): PackageFile {
-  const tag = safeTag(input.project);
+  const files = dictionaryFiles(input).map(({ name, bytes }): [string, Uint8Array] => [name, bytes]);
   return {
     name: fileName(input, '.zip', 'hunspell'),
     mime: 'application/zip',
-    bytes: writeZip([[`${tag}.aff`, input.compiled.aff], [`${tag}.dic`, input.compiled.dic], ...papers(input, howTo(tag))]),
+    bytes: writeZip([...files, ...papers(input, howTo(dictionaryName(input.project)))]),
   };
 }

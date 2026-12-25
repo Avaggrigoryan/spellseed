@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:spellseed:schema:differences:1.0",
+  "title": "differences.json",
+  "description": "What people disagreed about when copies of a project were merged. See project-format.md, section 9.",
+  "type": "object",
+  "required": ["differences"],
+  "properties": {
+    "differences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string" },
+          "settled": { "description": "Absent as long as nobody has settled it", "const": true }
+        },
+        "allOf": [
+          {
+            "if": { "type": "object", "properties": { "kind": { "const": "word" } } },
+            "then": {
+              "type": "object",
+              "required": ["word", "sides"],
+              "properties": { "word": { "type": "string", "minLength": 1 }, "sides": { "$ref": "#/$defs/wordSides" } }
+            }
+          },
+          {
+            "if": { "type": "object", "properties": { "kind": { "const": "member" } } },
+            "then": {
+              "type": "object",
+              "required": ["pattern", "word", "sides"],
+              "properties": {
+                "pattern": { "description": "Id of the pattern", "type": "string" },
+                "word": { "type": "string", "minLength": 1 },
+                "sides": { "$ref": "#/$defs/memberSides" }
+              }
+            }
+          },
+          {
+            "if": { "type": "object", "properties": { "kind": { "const": "setting" } } },
+            "then": {
+              "type": "object",
+              "required": ["path", "sides"],
+              "properties": {
+                "path": { "description": "Such as info.title or patterns/plural.name", "type": "string" },
+                "sides": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/side" } }
+              }
+            }
+          },
+          {
+            "if": { "type": "object", "properties": { "kind": { "const": "source" } } },
+            "then": {
+              "type": "object",
+              "required": ["id", "renamed"],
+              "properties": { "id": { "type": "string" }, "renamed": { "description": "The new id of one of the two texts", "type": "string" } }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "from": { "description": "Name of the file it was merged from; absent for the project it was merged into", "type": "string" },
+    "side": {
+      "type": "object",
+      "properties": {
+        "from": { "$ref": "#/$defs/from" },
+        "answer": { "description": "Absent when that copy had no value for a setting" }
+      }
+    },
+    "wordSides": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["answer"],
+        "properties": {
+          "from": { "$ref": "#/$defs/from" },
+          "answer": {
+            "type": "object",
+            "required": ["verdict"],
+            "properties": {
+              "verdict": { "enum": ["yes", "no", "later"] },
+              "noSuggest": { "const": true },
+              "fix": { "description": "The right spelling", "type": "string" },
+              "by": { "type": "string" },
+              "at": { "description": "YYYY-MM-DD", "type": "string" },
+              "note": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "memberSides": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["answer"],
+        "properties": {
+          "from": { "$ref": "#/$defs/from" },
+          "answer": {
+            "type": "object",
+            "required": ["verdict", "forms"],
+            "properties": {
+              "verdict": { "enum": ["yes", "no"] },
+              "forms": { "description": "The accepted forms, spelled out", "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

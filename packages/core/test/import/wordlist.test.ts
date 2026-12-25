@@ -6,7 +6,7 @@ const read = (name: string, text: string) => importWordList(name, new TextEncode
 test('one word per line, each once, in the order of the file', () => {
   expect(read('words.txt', '\ufeffõun\r\nmaja\n\nõun\nMaja\n')).toEqual({
     title: 'words', words: [{ word: 'õun' }, { word: 'maja' }, { word: 'Maja' }], encoding: 'utf-8', warnings: [],
-    needsEncoding: false, previews: [],
+    skipped: 0, needsEncoding: false, previews: [],
   });
 });
 
@@ -28,6 +28,7 @@ test('counts of the same word are added up, also when its accents are typed in a
 test('lines that hold no single word are left out and counted', () => {
   expect(read('a.txt', 'maja\nsuur maja\n1984\n--')).toMatchObject({
     words: [{ word: 'maja' }],
+    skipped: 3,
     warnings: ['3 lines were left out: no letters, or more than one word.'],
   });
   expect(read('a.txt', '').warnings).toEqual(['There are no words in this file.']);

@@ -17,11 +17,11 @@ import { pageAt } from './passage.ts';
  */
 export const calls = {
   overview: ({ view }) => overview(view),
-  page: ({ project, view }, { at }: { at: number }) => pageAt(project, view, at),
+  page: ({ project, view }, { at, word }: { at: number; word?: string | null }) => pageAt(project, view, at, word),
   example: () => exampleProject(),
   pack: ({ project }) => packProject(project),
   unpack: (_, { bytes }: { bytes: Uint8Array }) => unpackProject(bytes),
-  merge: ({ project }, { bytes }: { bytes: Uint8Array }) => mergeFile(project, bytes),
+  merge: ({ project }, { bytes, name }: { bytes: Uint8Array; name: string }) => mergeFile(project, bytes, name),
   ...textCalls,
   ...wordCalls,
   ...endingCalls,

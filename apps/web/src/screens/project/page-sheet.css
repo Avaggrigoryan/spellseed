@@ -22,8 +22,55 @@
     min-block-size: calc(var(--sheet-line) * 9);
     color: var(--ink-soft);
   }
-  .page-sheet-foot {
-    margin-block-start: var(--space-3);
+  .page-sheet-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
+    margin-block-end: var(--space-2);
+  }
+  .page-sheet-hint {
+    margin-block-start: var(--space-4);
+  }
+  .page-sheet-share {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .page-word {
+    color: inherit;
+    text-decoration: none;
+  }
+  .page-word[href]:hover,
+  .page-word[data-here] {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+  .page-word:focus-visible {
+    outline-offset: 0;
+  }
+  /* The marker passes over what has just become known, and dries. */
+  .page-word[data-fresh] {
+    animation: page-word-fresh 2s ease-out;
+  }
+  @keyframes page-word-fresh {
+    from,
+    30% {
+      background: var(--marker);
+      color: var(--on-marker);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-word[data-fresh] {
+      background: var(--marker);
+      color: var(--on-marker);
+      animation: none;
+    }
+  }
+  @media (forced-colors: active) {
+    .page-word[data-here] {
+      outline: 3px solid Highlight;
+    }
   }
 
   /* At the side on wide screens: always open, and in view while the list beside it scrolls. */
@@ -42,7 +89,7 @@
       padding-block-end: var(--space-5);
       overflow-y: auto;
     }
-    .page-sheet-count,
+    .page-sheet-head,
     .page-sheet-body {
       padding-inline: var(--space-6) var(--gutter);
     }
@@ -63,6 +110,9 @@
     }
     .page-sheet-count {
       font-size: var(--text-body);
+    }
+    .page-sheet:not([data-open]) .page-sheet-share {
+      display: none;
     }
     .page-sheet-body {
       display: none;

@@ -1,6 +1,7 @@
 /** One file per place in the app. The file name is the first part of the key. */
 import about from './about.json';
 import common from './common.json';
+import differences from './differences.json';
 import endings from './endings.json';
 import errors from './errors.json';
 import front from './front.json';
@@ -17,6 +18,7 @@ import words from './words.json';
 export const en = {
   about,
   common,
+  differences,
   endings,
   errors,
   front,

@@ -1,0 +1,157 @@
+@layer screens {
+  .report {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    margin-block-start: var(--space-7);
+  }
+  .report-old {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    align-items: center;
+    font-size: var(--text-large);
+  }
+  .report-missing {
+    font-size: var(--text-large);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* As wide as the window, like a page turned over. */
+  .report-field {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    gap: var(--space-6) var(--space-8);
+    align-items: center;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: var(--space-7) var(--gutter);
+    background: var(--field);
+    color: var(--on-field);
+    --focus: var(--on-field);
+  }
+  .report-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .report-known {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-4);
+    font-size: var(--text-title);
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .report-number {
+    font-size: clamp(6rem, 19vw, 15rem);
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    font-variant-numeric: lining-nums;
+  }
+  .report-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .report-paper {
+    padding: clamp(1rem, 3vw, 2.25rem);
+    background: var(--paper);
+  }
+
+  /* The blue field ends with an edge of its own. */
+  .report-field + .part {
+    border-block-start: 0;
+  }
+
+  .curve {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .curve-plot {
+    position: relative;
+    block-size: 15rem;
+    /* Room for the numbers at the lines, and for those beyond the last point. */
+    margin-block: var(--space-5) var(--space-6);
+    margin-inline: 3rem 2rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .curve-plot svg {
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  [dir='rtl'] .curve-plot svg {
+    transform: scaleX(-1);
+  }
+  .curve-plot path {
+    fill: none;
+    stroke: var(--ink);
+    vector-effect: non-scaling-stroke;
+  }
+  .curve-plot .curve-rules {
+    stroke: var(--rule);
+  }
+  .curve-line {
+    stroke-width: 3;
+    stroke-linejoin: round;
+  }
+  .curve-forecast {
+    stroke-dasharray: 2 8;
+    stroke-linecap: round;
+  }
+  .curve-dots {
+    stroke-width: 11;
+    stroke-linecap: round;
+  }
+  .curve-scale,
+  .curve-value,
+  .curve-words {
+    position: absolute;
+    line-height: 1.5rem;
+    white-space: nowrap;
+  }
+  .curve-scale {
+    inset-inline-end: calc(100% + 0.75rem);
+    transform: translateY(-50%);
+    color: var(--ink-soft);
+    font-size: var(--text-small);
+  }
+  /* Centred on their points, which are measured from the start of the line. */
+  .curve-value,
+  .curve-words {
+    transform: translate(var(--centre), var(--raise));
+    --centre: -50%;
+  }
+  [dir='rtl'] :is(.curve-value, .curve-words) {
+    --centre: 50%;
+  }
+  .curve-value {
+    font-weight: 700;
+    --raise: calc(-100% - 0.4rem);
+  }
+  /* The line goes up from there, so the room is below. */
+  .curve-value[data-place='first'] {
+    --raise: 0.4rem;
+  }
+  .curve-value[data-place='forecast'] {
+    font-weight: 400;
+  }
+  .curve-words {
+    inset-block-start: 100%;
+    font-size: var(--text-small);
+    --raise: 0.4rem;
+  }
+
+  .more .table {
+    inline-size: auto;
+  }
+
+  @media (max-width: 60rem) {
+    .report-field {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

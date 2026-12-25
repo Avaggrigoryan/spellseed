@@ -1,16 +1,22 @@
 import { isDraft, writeZip, type Project } from '@spellseed/core';
-import { dictionaryTitle, fileName, languageName, numericVersion, oneLine, papers, safeTag } from './common.ts';
+import { dictionaryName, dictionaryTitle, fileName, languageName, numericVersion, oneLine, papers, safeTag } from './common.ts';
 import type { PackageFile, PackageInput } from './types.ts';
 
 export interface XpiOptions {
   /**
    * The add-on's permanent id, "something@somewhere" or a GUID in braces. Mozilla accepts each id
    * only once and updates find the add-on by it, so whoever publishes should choose their own.
+   * Without it, the one kept in the project counts.
    */
   geckoId?: string;
 }
 
 const GECKO_ID = /^(?:\{[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\}|[a-z0-9._-]*@[a-z0-9._-]+)$/i;
+
+/** Whether Firefox takes this as the id of an add-on. */
+export function isGeckoId(id: string): boolean {
+  return GECKO_ID.test(id) && id.length <= 80;
+}
 
 export function defaultGeckoId(project: Project): string {
   return `${safeTag(project).toLowerCase()}@dictionaries.spellseed`;
@@ -37,11 +43,11 @@ const HOW_TO = [
 
 export function toXpi(input: PackageInput, options: XpiOptions = {}): PackageFile {
   const { project, compiled, report } = input;
-  const id = options.geckoId ?? defaultGeckoId(project);
-  if (!GECKO_ID.test(id) || id.length > 80) {
+  const id = options.geckoId ?? project.info.addonId ?? defaultGeckoId(project);
+  if (!isGeckoId(id)) {
     throw new Error(`"${id}" cannot be the id of a Firefox add-on. It has to look like name@example.org and have at most 80 characters.`);
   }
-  const tag = safeTag(project);
+  const file = `dictionaries/${dictionaryName(project)}`;
   const draft = isDraft(report) ? ' (draft)' : '';
   const homepage = project.info.homepage?.trim() ?? '';
   const authors = project.info.authors.map(oneLine).filter(Boolean).join(', ');
@@ -55,15 +61,15 @@ export function toXpi(input: PackageInput, options: XpiOptions = {}): PackageFil
     browser_specific_settings: {
       gecko: { id, strict_min_version: '61.0', data_collection_permissions: { required: ['none'] } },
     },
-    dictionaries: { [tag]: `dictionaries/${tag}.dic` },
+    dictionaries: { [safeTag(project)]: `${file}.dic` },
   };
   return {
     name: fileName(input, '.xpi'),
     mime: 'application/x-xpinstall',
     bytes: writeZip([
       ['manifest.json', `${JSON.stringify(manifest, null, 2)}\n`],
-      [`dictionaries/${tag}.aff`, compiled.aff],
-      [`dictionaries/${tag}.dic`, compiled.dic],
+      [`${file}.aff`, compiled.aff],
+      [`${file}.dic`, compiled.dic],
       ...papers(input, HOW_TO),
     ]),
   };

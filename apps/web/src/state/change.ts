@@ -14,7 +14,7 @@ export interface ProjectChange {
 }
 
 /** A report describes the project it was measured on. These parts can change without making it untrue. */
-const KEEPS_REPORT = new Set(['report', 'info']);
+const KEEPS_REPORT = new Set(['report', 'info', 'differences']);
 
 /** Returns the changed project and the change that takes it back. The given project stays as it was. */
 export function applyChange(project: Project, change: ProjectChange): { project: Project; inverse: ProjectChange } {
@@ -50,7 +50,9 @@ const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.s
 /** The change that turns one project into the other. */
 export function changeBetween(before: Project, after: Project): ProjectChange {
   const { format, version, decisions, ...rest } = after;
-  const set = Object.fromEntries(Object.entries(rest).filter(([key, value]) => !same(before[key as keyof Project], value)));
+  // Both sets of keys: a part that is gone has to go.
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(rest)])].filter((key) => !['format', 'version', 'decisions'].includes(key)) as (keyof typeof rest)[];
+  const set = Object.fromEntries(keys.filter((key) => !same(before[key], rest[key])).map((key) => [key, rest[key]]));
   const words = new Set([...before.decisions.keys(), ...decisions.keys()]);
   return {
     set,

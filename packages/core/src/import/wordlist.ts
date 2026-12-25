@@ -11,6 +11,8 @@ export interface ListedWord {
 export interface WordListResult extends Omit<ImportResult, 'text'> {
   /** In the order of the file, each word once. */
   words: ListedWord[];
+  /** How many lines held no single word. */
+  skipped: number;
 }
 
 /** Up to 15 digits, which a number holds exactly. */
@@ -56,7 +58,7 @@ export function importWordList(name: string, bytes: Uint8Array, options: ImportO
   const decoded = decodeText(bytes, { encoding: options.encoding });
   const title = cleanTitle(base);
   if (Array.isArray(decoded)) {
-    return { title, words: [], encoding: '', warnings: [], needsEncoding: true, previews: decoded };
+    return { title, words: [], skipped: 0, encoding: '', warnings: [], needsEncoding: true, previews: decoded };
   }
 
   const warnings = [...decoded.warnings];
@@ -93,5 +95,5 @@ export function importWordList(name: string, bytes: Uint8Array, options: ImportO
     warnings.push(`${skipped} ${skipped === 1 ? 'line was' : 'lines were'} left out: no letters, or more than one word.`);
   }
   if (words.size === 0) warnings.push('There are no words in this file.');
-  return { title, words: [...words.values()], encoding: decoded.encoding, warnings, needsEncoding: false, previews: [] };
+  return { title, words: [...words.values()], skipped, encoding: decoded.encoding, warnings, needsEncoding: false, previews: [] };
 }

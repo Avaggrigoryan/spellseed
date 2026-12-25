@@ -1,0 +1,172 @@
+@layer screens {
+  .letters {
+    gap: var(--space-7);
+  }
+  .letters-heading,
+  .letter-setting-title {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .letter-setting-title {
+    font-size: var(--text-large);
+  }
+
+  /* A character on its own: the thing everything here is about. */
+  .glyph {
+    display: grid;
+    place-items: center;
+    min-inline-size: 4.5rem;
+    font-size: 2.75rem;
+    line-height: 1.5;
+  }
+  .glyph code {
+    font-size: var(--text-small);
+  }
+
+  .odd-letter {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-4);
+    align-items: start;
+    max-inline-size: 48rem;
+    padding-block: var(--space-3);
+  }
+  .odd-letter > .glyph {
+    border-inline-end: 1px solid var(--margin-line);
+  }
+  .odd-letter > .stack {
+    --gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .odd-actions {
+    gap: var(--space-2) var(--space-4);
+  }
+  .letter-examples {
+    gap: 0 var(--space-5);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .meant-form {
+    align-items: end;
+  }
+  .meant-form .field {
+    flex: 1 1 9rem;
+    max-inline-size: 16rem;
+  }
+  .meant-form .button {
+    margin-block-end: calc(var(--edge) + 0.35rem);
+  }
+
+  .effect {
+    --gap: var(--space-3);
+    max-inline-size: 46rem;
+    padding-block: var(--space-3);
+    padding-inline-start: var(--space-4);
+    border-inline-start: var(--edge) solid var(--marker);
+  }
+  .effect-count {
+    font-weight: 700;
+  }
+  .effect-examples {
+    overflow-wrap: anywhere;
+  }
+
+  .cells {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-inline-size: 3rem;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--margin-line);
+  }
+  .cell[data-other] {
+    border: var(--line) solid var(--ink);
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+  .cell-script {
+    font-size: var(--text-small);
+  }
+  .mixed-words > .stack {
+    --gap: var(--space-2);
+  }
+
+  .alphabet {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+    border-block-start: 1px solid var(--margin-line);
+    border-inline-start: 1px solid var(--margin-line);
+  }
+  .letter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: var(--space-1);
+    border: 0;
+    border-block-end: 1px solid var(--margin-line);
+    border-inline-end: 1px solid var(--margin-line);
+    background: none;
+    cursor: pointer;
+  }
+  .letter .glyph {
+    min-inline-size: 0;
+    font-size: 2.25rem;
+  }
+  .letter-count {
+    font-variant-numeric: tabular-nums;
+  }
+  .letter:hover,
+  .letter[aria-pressed='true'] {
+    background: var(--marker);
+    color: var(--on-marker);
+  }
+  .letter:hover .soft,
+  .letter[aria-pressed='true'] .soft {
+    color: inherit;
+  }
+  .letter:focus-visible {
+    position: relative;
+    outline-offset: -3px;
+  }
+
+  .letter-setting {
+    --gap: var(--space-3);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--margin-line);
+  }
+  .letter-setting .field {
+    max-inline-size: 30rem;
+  }
+  .signs {
+    --gap: 0;
+  }
+  .replacement {
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 30rem) {
+    .odd-letter > .glyph {
+      min-inline-size: 3.25rem;
+      font-size: 2.25rem;
+    }
+    .odd-letter {
+      column-gap: var(--space-3);
+    }
+  }
+  @media (forced-colors: active) {
+    .letter[aria-pressed='true'] {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
+  }
+}

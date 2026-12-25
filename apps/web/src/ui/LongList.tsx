@@ -12,13 +12,15 @@ interface Props<T> {
   rowHeight?: number;
   /** Height of the window onto the list, any CSS length. */
   height?: string;
+  /** Told which rows are built, from `first` up to but not including `last`: for rows that have to be fetched. */
+  onView?: (first: number, last: number) => void;
 }
 
 /** Rows kept outside the window on each side, so that quick scrolling shows no holes. */
 const MARGIN = 8;
 
 /** A list of any length that only builds the rows in view. 100,000 words cost as much as 30. */
-export function LongList<T>({ label, items, keyOf, children, rowHeight = 56, height = '60dvh' }: Props<T>) {
+export function LongList<T>({ label, items, keyOf, children, rowHeight = 56, height = '60dvh', onView }: Props<T>) {
   const box = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ first: 0, last: 30 });
   // Rows grow with the text size of the browser, otherwise large text would be cut off.
@@ -44,6 +46,8 @@ export function LongList<T>({ label, items, keyOf, children, rowHeight = 56, hei
       observer.disconnect();
     };
   }, [rowHeight]);
+
+  useEffect(() => onView?.(view.first, view.last), [view]);
 
   const last = Math.min(items.length, view.last);
   const rows: ComponentChildren[] = [];

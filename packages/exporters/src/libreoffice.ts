@@ -1,7 +1,7 @@
 import { isDraft, writeZip, type Project } from '@spellseed/core';
 import {
-  dictionaryTitle, DRAFT_NOTICE, escapeXml, fileName, languageName, NOT_WRONG, numericVersion, oneLine, papers, reportInWords,
-  safeTag, scriptOfDictionary,
+  dictionaryName, dictionaryTitle, DRAFT_NOTICE, escapeXml, fileName, languageName, NOT_WRONG, numericVersion, oneLine, papers,
+  reportInWords, safeTag, scriptOfDictionary,
 } from './common.ts';
 import { libreOfficeLanguage, type LibreOfficeLanguage, type LibreOfficeMenu } from './libreoffice-languages.ts';
 import type { PackageFile, PackageInput } from './types.ts';
@@ -21,11 +21,11 @@ const component = (name: string, pkg: string, body: string): string =>
 const prop = (name: string, type: string, value: string): string =>
   `      <prop oor:name="${name}" oor:type="${type}"><value>${escapeXml(value)}</value></prop>\n`;
 
-function dictionariesXcu(tag: string, { locales }: LibreOfficeLanguage): string {
+function dictionariesXcu(tag: string, name: string, { locales }: LibreOfficeLanguage): string {
   return component('Linguistic', 'org.openoffice.Office',
     '  <node oor:name="ServiceManager"><node oor:name="Dictionaries">\n' +
     `    <node oor:name="HunSpellDic_${tag}" oor:op="fuse">\n` +
-    prop('Locations', 'oor:string-list', `%origin%/dictionaries/${tag}.aff %origin%/dictionaries/${tag}.dic`) +
+    prop('Locations', 'oor:string-list', `%origin%/dictionaries/${name}.aff %origin%/dictionaries/${name}.dic`) +
     prop('Format', 'xs:string', 'DICT_SPELL') +
     prop('Locales', 'oor:string-list', locales.join(' ')) +
     '    </node>\n  </node></node>\n');
@@ -112,8 +112,9 @@ export function libreOfficeSteps(input: Pick<PackageInput, 'project' | 'compiled
 export function toOxt(input: PackageInput): PackageFile {
   const { project, compiled, report } = input;
   const tag = safeTag(project);
+  const name = dictionaryName(project);
   const language = languageInLibreOffice(input);
-  const registry: [string, string][] = [['dictionaries.xcu', dictionariesXcu(tag, language)]];
+  const registry: [string, string][] = [['dictionaries.xcu', dictionariesXcu(tag, name, language)]];
   if (language.register !== null) {
     registry.push(['languages.xcu', languagesXcu(language.register, language.menuName, scriptType(language.menu, project.language.direction))]);
   }
@@ -128,8 +129,8 @@ export function toOxt(input: PackageInput): PackageFile {
       ['description.xml', description(input, tag, language.register !== null)],
       ['description.txt', `${summary}\n`],
       ...registry,
-      [`dictionaries/${tag}.aff`, compiled.aff],
-      [`dictionaries/${tag}.dic`, compiled.dic],
+      [`dictionaries/${name}.aff`, compiled.aff],
+      [`dictionaries/${name}.dic`, compiled.dic],
       ...papers(input, libreOfficeSteps(input)),
     ]),
   };

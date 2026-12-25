@@ -1,5 +1,5 @@
 import { batch, computed, signal, type ReadonlySignal } from '@preact/signals';
-import type { Decision, Project } from '@spellseed/core';
+import type { Decision, Project, ReportCard } from '@spellseed/core';
 import type { Key, Value } from '../i18n/index.ts';
 import type { WorkerClient } from '../worker/client.ts';
 import { applyChange, type ProjectChange } from './change.ts';
@@ -148,6 +148,14 @@ export class ProjectStore {
   /** Records decisions about words, all as one step. */
   decide(decisions: Decision[], label: ChangeLabel): void {
     this.edit({ decisions: decisions.map((decision) => [decision.word, decision]) }, label);
+  }
+
+  /**
+   * Keeps a measurement with the project. It describes the project and is not a step of work, so undo and redo pass
+   * over it. When a step makes it untrue it goes, like any report.
+   */
+  keepReport(report: ReportCard): void {
+    this.#apply({ set: { report } });
   }
 
   /** Takes the last step back and returns its name, or null when there is none. */

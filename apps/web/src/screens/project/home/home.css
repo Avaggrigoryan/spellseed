@@ -1,0 +1,171 @@
+@layer screens {
+  /* As wide as the window: the cover of the finished book. */
+  .cover {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-inline: calc(var(--gutter) * -1);
+    padding: var(--space-6) var(--gutter) var(--space-7);
+    background: var(--field);
+    color: var(--on-field);
+    --focus: var(--on-field);
+  }
+  .cover:first-child {
+    margin-block-start: calc(var(--space-6) * -1);
+  }
+  .cover-title {
+    font-size: var(--text-title);
+    letter-spacing: 0;
+  }
+  /* As large as the longest word of the name allows. */
+  .cover-name {
+    font-size: clamp(2.25rem, calc((100vw - 2 * var(--gutter)) / (var(--letters) * 0.62)), 15rem);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+  }
+  .cover-name:lang(ar, fa, ur, he) {
+    letter-spacing: 0;
+  }
+  .cover-name .squiggle {
+    --wave-size: 0.4em 0.16em;
+    padding-block-end: 0;
+  }
+  .cover-line {
+    font-size: var(--text-heading);
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .cover-words {
+    font-size: var(--text-large);
+  }
+  .cover-note {
+    max-inline-size: var(--reading);
+    margin-block-start: var(--space-3);
+  }
+  .cover a {
+    color: inherit;
+  }
+
+  .details,
+  .destinations,
+  .share {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-block-start: var(--space-6);
+  }
+  .details {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+    gap: var(--space-5) var(--space-7);
+  }
+  .details-fields {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    max-inline-size: var(--reading);
+  }
+
+  .licence {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .licence .choices {
+    flex-direction: column;
+    gap: 0;
+  }
+  .licence .choice {
+    align-items: start;
+    padding-block: 0.5rem;
+  }
+  .destinations > div {
+    margin-block-start: var(--space-4);
+  }
+  .download {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  /* Most files are written before anybody could read this. */
+  .download-wait {
+    max-inline-size: 24rem;
+    animation: appear 1ms 400ms backwards;
+  }
+  .download-saved:empty {
+    display: none;
+  }
+  .download-saved {
+    overflow-wrap: anywhere;
+  }
+  .more > :not(summary) {
+    max-inline-size: 44rem;
+  }
+  .more > * + * {
+    margin-block-start: var(--space-3);
+  }
+  .more h4 {
+    margin-block-start: var(--space-5);
+    font-size: var(--text-large);
+    line-height: 1.35;
+  }
+
+  .steps,
+  .steps-plain {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .steps {
+    counter-reset: step;
+  }
+  .steps li {
+    position: relative;
+    padding-inline-start: 2.5rem;
+    counter-increment: step;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    inset-inline-start: 0;
+    font-weight: 700;
+    font-size: var(--text-large);
+    line-height: 1.35;
+  }
+
+  .share-table {
+    max-inline-size: 56rem;
+  }
+  .share-table tbody th {
+    font-weight: 400;
+  }
+  .share-inside {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  @media (max-width: 60rem) {
+    .details {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 45rem) {
+    /* The tick is enough for the eye. */
+    .share-inside > span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .share-table :is(th, td) {
+      padding-inline-end: var(--space-3);
+    }
+    .cover:first-child {
+      margin-block-start: calc(var(--space-5) * -1);
+    }
+  }
+}

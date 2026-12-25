@@ -164,7 +164,7 @@ describe('the real calls', () => {
     const copy = await client.call('unpack', { bytes });
     expect(copy.sources[0]!.text).toBe('Gbogbo ènìyàn ni a bí ní òmìnira.');
     client.change({ decisions: [['ọmọ', null], ['ilé', yes('ilé')]] });
-    const merged = await client.call('merge', { bytes });
+    const merged = await client.call('merge', { bytes, name: 'copy.spellseed' });
     expect(merged).toMatchObject({ conflicts: 0, change: { decisions: [['ọmọ', { verdict: 'yes' }]] } });
   });
 
@@ -174,6 +174,6 @@ describe('the real calls', () => {
     const bytes = await client.call('pack');
     const other = projectWith();
     client.open({ ...other, language: { ...other.language, tag: 'wo', name: 'Wolof' } });
-    expect(await client.call('merge', { bytes })).toEqual({ otherLanguage: 'Yorùbá' });
+    expect(await client.call('merge', { bytes, name: 'copy.spellseed' })).toEqual({ otherLanguage: 'Yorùbá' });
   });
 });
