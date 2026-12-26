@@ -57,12 +57,7 @@ jobs:
             target: linux-x64
           - runner: windows-latest
             target: windows-x64
-          # Not part of a release yet. It shows how far it is, and stops nothing.
-          - runner: macos-latest
-            target: macos-arm64
-            optional: true
     runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.optional || false }}
     timeout-minutes: 30
     env:
       TARGET: ${{ matrix.target }}
@@ -192,15 +187,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Safari is made from WebKit. On a Mac it comes closest to Safari: mac.yml runs the same tests there.
         browser: [firefox, webkit]
         part: [1, 2]
-        include:
-          - browser: firefox
-            runner: ubuntu-latest
-          # What Safari is made from. On a Mac it comes closest to it.
-          - browser: webkit
-            runner: macos-latest
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       E2E_BROWSER: ${{ matrix.browser }}

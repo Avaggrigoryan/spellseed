@@ -1,0 +1,77 @@
+# What "Tests" does on other systems. Apart from it, because GitHub often has no Mac free, and then a run counts as failed
+# although nothing is wrong. docs/RELEASING.md says when to start this.
+name: On a Mac
+
+on:
+  workflow_dispatch:
+  # A change to this file shows at once whether it works.
+  push:
+    paths: [.github/workflows/mac.yml]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  FORCE_COLOR: 1
+
+jobs:
+  program:
+    name: Unit tests and programs, macos-arm64
+    if: github.event_name != 'push' || !github.event.repository.fork
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: npm ci
+      # First, because some tests look at the finished app and are left out without it.
+      - run: npm run build
+      - run: npm run test:unit
+      - name: Pack the npm package and go the whole way with it
+        run: |
+          mkdir -p release
+          npm pack --workspace spellseed --pack-destination release
+          node scripts/try-program.mjs release/spellseed-*.tgz
+      - name: Build the program for the Mac, which is not part of a release yet, and go the whole way with it
+        run: |
+          npm run build:programs -- macos-arm64
+          node scripts/try-program.mjs release/spellseed-*-macos-arm64.*
+
+  app:
+    name: App in webkit, part ${{ matrix.part }} of 2
+    if: github.event_name != 'push' || !github.event.repository.fork
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      E2E_BROWSER: webkit
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: npm run e2e -- --shard "$PART/2"
+      - name: What the pages showed when a test failed
+        if: failure()
+        run: find node_modules/.cache -name error-context.md -exec cat {} +

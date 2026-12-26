@@ -221,7 +221,8 @@ Everything that needs a page is in `e2e/`. Its `test` from `support.ts` also fai
 includes everything the content policy refuses. A new screen belongs into four lists there: widths (`front.spec.ts`),
 accessibility (`accessibility.spec.ts`), untranslated texts (`language.spec.ts`) and what comes late (`still.spec.ts`).
 
-The same tests run in Chromium, Firefox and WebKit, which Safari is made from. So:
+The same tests run in Chromium, Firefox and WebKit, which Safari is made from. For every change GitHub does so on Linux, and
+in WebKit on a Mac when somebody starts "On a Mac" under **Actions**. So:
 
 - Whatever looks at a whole page once, at its width or its texts, begins with `isComplete()`. Without it, it may see only
   "Loading…", and pass.
