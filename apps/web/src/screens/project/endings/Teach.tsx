@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import { deriveOp, type Pattern, type Project } from '@spellseed/core';
-import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import type { Live } from '../../../state/live.ts';
@@ -55,6 +55,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
     else unfinished.set(about, draft);
   }, []);
   const tried = useSignal(false);
+  const baseField = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const starters = useLive(
     () => (pattern || !store.project.value ? null : { count: STARTERS }),
@@ -64,9 +65,22 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
     () => store.project.value && { word: base.value, count: RELATIVES },
     (question) => worker.call('relatives', question),
   );
-  // They stand above the fields for the forms, and would push them away while somebody writes there. With a new word nobody
-  // is that far yet.
-  const isWaiting = begun.base !== '' && !relatives.value.value && !relatives.error.value;
+  // They stand above the fields for the forms and the button, and would push both away under the hand. So a word that is there
+  // from the beginning waits for them. With a new word they come in as long as no form is written, or while somebody is still
+  // at the word itself. For whoever has gone on by then there is a
+  // button, which has its room from the start.
+  const related = relatives.value.value;
+  const isWaiting = begun.base !== '' && !related && !relatives.error.value;
+  const shownRelated = useRef(begun.base === '' ? [] : undefined as string[] | undefined);
+  const [, setAsked] = useState(0);
+  const isAtForms = forms.value.some((form) => form.trim() !== '') && !baseField.current?.contains(document.activeElement);
+  if (!shownRelated.current || !isAtForms) shownRelated.current = related;
+
+  const showRelated = () => {
+    shownRelated.current = related;
+    setAsked((times) => times + 1);
+    focusSoon(() => list.current!.parentElement!.querySelector<HTMLElement>('.pick'));
+  };
 
   useLayoutEffect(() => {
     // The page begins with the focus on its heading. Whoever has gone on from there meanwhile is left alone.
@@ -123,7 +137,7 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
   if (isWaiting) return <div class="teach"><div class="teach-base"><Progress label={t('endings.looking')} /></div></div>;
   return (
     <form class="teach" onSubmit={submit}>
-      <div class="teach-base">
+      <div class="teach-base" ref={baseField}>
         <TextField
           label={t('endings.base')}
           hint={t('endings.baseHint')}
@@ -145,7 +159,12 @@ export function Teach({ project, pattern, start, onSave, onCancel }: Props) {
       </div>
       <fieldset class="field teach-forms">
         <legend>{t('endings.forms')}</legend>
-        {word && <Relatives project={project} base={base.value} found={relatives.value.value ?? []} typed={good} onPick={toggleForm} />}
+        {word && <Relatives project={project} base={base.value} found={shownRelated.current ?? []} typed={good} onPick={toggleForm} />}
+        {word && !shownRelated.current?.length && (
+          <p data-hidden={!related?.length || undefined}>
+            <Button kind="quiet" onClick={showRelated}>{t('endings.relativesShow')}</Button>
+          </p>
+        )}
         <p class="field-hint">{t('endings.formsHint')}</p>
         <ol ref={list}>
           {forms.value.map((form, index) => {

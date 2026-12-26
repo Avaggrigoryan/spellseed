@@ -15,6 +15,7 @@
   "formsHint": "Appuyez sur Entrée après chacune. Ne mettez pas les formes que personne n’utilise.",
   "formNumber": "Forme {number}",
   "relatives": "Tirées de vos textes. Touchez celles qui sont des formes de « {word} » et écrivez les autres en dessous.",
+  "relativesShow": "Afficher des mots de vos textes",
   "irregular": "Gardée comme un mot à part. Elle a trop peu en commun avec « {word} » pour servir de règle à d’autres mots.",
   "sameWord": "C’est le mot lui-même.",
   "key": "En jaune, ce qui est ajouté ; barré, ce qui est enlevé.",
