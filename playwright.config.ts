@@ -32,6 +32,8 @@ export default defineConfig<Options>({
       executablePath: PROGRAM,
       // Chromium on Linux gives up on file names with accents where the system is set to no language at all, as in many containers.
       env: { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string>,
+      // Many tests run in one browser, and Firefox lays a list of what an earlier one has typed over the button that the next one presses.
+      firefoxUserPrefs: { 'browser.formfill.enable': false },
     },
     locale: 'en-US',
     trace: 'off',

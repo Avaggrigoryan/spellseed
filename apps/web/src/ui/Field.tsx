@@ -54,7 +54,11 @@ interface TextProps extends Common {
   user?: { lang: string; dir: 'ltr' | 'rtl' };
   placeholder?: string;
   maxLength?: number;
-  /** Only for the name of the person who is typing: the browser may offer it, and WCAG 1.3.5 asks for it. */
+  /**
+   * Only for the name of the person who is typing: the browser may offer it, and WCAG 1.3.5 asks for it. The field is then called
+   * so, too. Without that, Firefox files what it remembers under the `id`: here a number that is another one the next time, and
+   * that fields of quite different websites may have.
+   */
   autocomplete?: 'name';
   /** When the field is left: the moment to put the value into the project. */
   onBlur?: () => void;
@@ -81,7 +85,7 @@ export function TextField({
   return (
     <Field label={label} hint={hint} error={error} optional={optional}>
       {(control) => (
-        <input {...ownProps(user)} {...rest} {...control} ref={inputRef} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
+        <input {...ownProps(user)} {...rest} {...control} name={rest.autocomplete} ref={inputRef} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
       )}
     </Field>
   );

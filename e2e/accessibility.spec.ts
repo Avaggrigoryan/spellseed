@@ -21,10 +21,10 @@ async function check(page: Page, where: string): Promise<void> {
   const kept = await page.locator('input:not([type=checkbox], [type=radio], [type=file]), textarea').evaluateAll((fields) =>
     (fields as HTMLInputElement[])
       .filter(({ id, name }) => id || name)
-      .map((field) => `${field.getAttribute('autocomplete')}: ${field.labels![0]?.textContent}`)
-      .filter((field) => !field.startsWith('off: ')),
+      .filter((field) => field.getAttribute('autocomplete') !== 'off')
+      .map((field) => `${field.getAttribute('autocomplete')}, kept as "${field.name}": ${field.labels![0]?.textContent}`),
   );
-  expect(kept, `${where}: fields that browsers remember`).toEqual(where === 'words, a name' ? [expect.stringMatching(/^name: Your name/)] : []);
+  expect(kept, `${where}: fields that browsers remember`).toEqual(where === 'words, a name' ? [expect.stringMatching(/^name, kept as "name": Your name/)] : []);
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
