@@ -99,6 +99,30 @@ test('the list of languages waits while somebody looks something up in another w
   await expect(options).toHaveCount(0);
 });
 
+test('a language can be tapped where a tap takes the focus from the field first, as on an iPhone', async ({ page }) => {
+  await page.goto('./#/new');
+  const dialog = page.getByRole('dialog');
+  const search = dialog.getByRole('combobox', { name: 'Which language?' });
+  const options = dialog.getByRole('listbox', { name: 'Which language?' }).getByRole('option');
+  await search.fill('armen');
+  await expect(options.first()).toContainText('Armenian');
+  // The keyboard is put away.
+  await search.evaluate((element) => element.blur());
+  await expect(search).not.toBeFocused();
+  await expect(options.first()).toBeVisible();
+  await dialog.getByRole('heading').click();
+  await expect(options).toHaveCount(0);
+  await search.click();
+  await expect(options.first()).toContainText('Armenian');
+  await page.evaluate(() => document.addEventListener('pointerup', () => (document.activeElement as HTMLElement).blur(), true));
+  await options.first().click();
+  await expect(options).toHaveCount(0);
+  await expect(dialog.getByLabel('What do its speakers call it?')).toHaveValue('հայերեն');
+  // Nothing is left to choose, so the list stays away from the fields below.
+  await search.click();
+  await expect(options).toHaveCount(0);
+});
+
 test('gives the focus back when a dialog closes', async ({ page }) => {
   await page.goto('./');
   const start = page.getByRole('link', { name: 'Start with my language' });
