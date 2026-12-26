@@ -66,6 +66,11 @@
     padding-inline-start: var(--space-4);
     border-inline-start: var(--edge) solid var(--marker);
   }
+  /* What it does comes as several lines. Whatever is below waits for them, except what somebody is using, with the focus. */
+  .letters :has(.progress, [data-outdated]) ~ :not(:focus-within),
+  [data-outdated] > .row:not(:focus-within) {
+    visibility: hidden;
+  }
   .effect-count {
     font-weight: 700;
   }

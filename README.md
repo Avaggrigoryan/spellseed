@@ -123,10 +123,11 @@ These are not the languages Spellseed was made for: they already have linguists 
 
 - **No real speaker has used it for a real project.** All we know comes from tests, from the benchmark, and from an
   invented language. If you are the first, please [tell us](../../issues) what went wrong.
-- **No real Windows computer.** The Windows program was only tried under Wine, on Linux.
-- **No Mac, and no ARM processor.** There is no ready program for the Mac.
+- **No LibreOffice on Windows or on a Mac.** The program for Windows and a part of the app, in Chromium, are tested on the
+  Windows servers of GitHub, but nobody has installed a finished dictionary there. There is no ready program for the Mac.
 - **Firefox add-ons.** Mozilla has to sign an add-on before Firefox takes it for good. We have not sent one in yet.
-- **Other browsers.** The automatic tests of the app run in Chromium only.
+- **No Safari and no real phone.** The automatic tests of the app run in Chromium, in Firefox, and in WebKit, which Safari
+  is made from.
 - **The translations of the app.** Spanish, French, Portuguese, Russian, Armenian and Arabic are drafts that no native speaker has read.
   [Help is welcome](docs/TRANSLATING.md).
 

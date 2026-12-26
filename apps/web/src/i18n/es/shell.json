@@ -46,6 +46,7 @@
   "redone": "Se rehizo: {what}",
   "nothingToUndo": "No hay nada que deshacer",
   "nothingToRedo": "No hay nada que rehacer",
+  "undoLater": "Después de este hubo otros pasos. Use Deshacer en el menú hasta que este también quede deshecho.",
   "differences": { "one": "En {count} punto, dos personas respondieron cosas distintas. Queda pendiente hasta que alguien lo resuelva.", "many": "En {count} de puntos, dos personas respondieron cosas distintas. Quedan pendientes hasta que alguien los resuelva.", "other": "En {count} puntos, dos personas respondieron cosas distintas. Quedan pendientes hasta que alguien los resuelva." },
   "differencesOpen": "Ver las diferencias",
   "goToTexts": "Poner un texto"

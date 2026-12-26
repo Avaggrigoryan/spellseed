@@ -47,6 +47,7 @@ export function MeantForm({ project, char, meant, onDone }: Props) {
       </form>
       {chosen.value !== null && (
         <EffectPreview
+          key={chosen.value}
           draft={{ clean: { replacements: withReplacement(clean.replacements, char, chosen.value, language) } }}
           label={{ key: 'letters.stepMeant', values: { from: char, to: chosen.value } }}
           language={language}

@@ -1,4 +1,4 @@
-import { exampleProject, newSource, unpackProject, type Decision, type LanguageSettings, type Project } from '@spellseed/core';
+import { exampleProject, newSource, unpackProject, type Decision, type Grade, type LanguageSettings, type Project, type ReportCard } from '@spellseed/core';
 import { createEngine } from '@spellseed/engine';
 import { HTML_CHECKER_ENGLISH, libreOfficeSteps as stepsInPackage } from '@spellseed/exporters';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -22,16 +22,16 @@ describe('what the screen says', () => {
   it('names the files, the add-on and the place in LibreOffice', () => {
     expect(homeCalls.homeFacts(contextFor(small()))).toMatchObject({
       stats: { accepts: 2 }, warnings: [], title: 'Yoruba spelling dictionary', name: 'yo', listable: true,
-      libreOffice: { menu: 'western', name: 'Yorùbá (Yoruba)' }, addon: { usualId: 'yo@dictionaries.spellseed', isFit: true },
+      libreOffice: { menu: 'western', name: 'Yorùbá (Yoruba)' }, addonId: 'yo@dictionaries.spellseed',
     });
   });
 
-  it('knows which ids Firefox would refuse', () => {
-    const withId = (addonId: string) => {
-      const project = small();
-      return homeCalls.homeFacts(contextFor({ ...project, info: { ...project.info, addonId } })).addon.isFit;
-    };
-    expect(['yoruba@example.org', 'yoruba', 'yorùbá@example.org'].map(withId)).toEqual([true, false, false]);
+  it('takes the word of a report for how good it is when the texts did not come along', () => {
+    const { sources, ...rest } = small();
+    const passedOn = { ...rest, sources: sources.map(({ text: _, ...source }) => source) };
+    const withReport = (grade: Grade) => ({ ...passedOn, report: { grade } as unknown as ReportCard });
+    const projects = [small(), passedOn, withReport('usable'), withReport('not-enough-text')];
+    expect(projects.map((project) => homeCalls.homeFacts(contextFor(project)).measurable)).toEqual([false, false, true, false]);
   });
 
   it.each([

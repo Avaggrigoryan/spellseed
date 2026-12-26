@@ -1,6 +1,6 @@
 import type { Decision, Lexicon, Project, Suspicion, WordState } from '../types.ts';
 import { compareWords } from '../util.ts';
-import { decisionSpellings, settlingSpellings } from './spelling.ts';
+import { decisionOf } from './spelling.ts';
 
 /** What the project currently says about every lexicon entry, by entry id. */
 export function wordStates(project: Project, lexicon: Lexicon, suspicions: readonly Suspicion[]): WordState[] {
@@ -8,24 +8,14 @@ export function wordStates(project: Project, lexicon: Lexicon, suspicions: reado
 }
 
 /**
- * The state of a single entry. After one decision this is all that has to be worked out again.
- *
- * A decision always beats the automatic rule. Decisions are kept by spelling, and the spelling of
- * an entry can change when more text arrives ("Paris" becomes "paris" once it is seen like that), so
- * decisions about the same word in other capitals count as well:
- *  - yes, when that spelling covers most of what is in the text;
- *  - no and later always, because accepting "teh" would let the refused "Teh" pass too.
+ * The state of a single entry. After one decision this is all that has to be worked out again. A decision always beats
+ * the automatic rule.
  */
 export function wordState(project: Project, lexicon: Lexicon, suspicions: readonly Suspicion[], id: number): WordState {
   const entry = lexicon.entries[id]!;
-  const { decisions, review, language } = project;
-  if (decisions.size > 0) {
-    if (settlingSpellings(entry, language.casing).some((s) => decisions.get(s)?.verdict === 'yes')) return 'yes';
-    const verdicts = decisionSpellings(entry.word, language.casing).map((s) => decisions.get(s)?.verdict);
-    if (verdicts[0]) return verdicts[0];
-    if (verdicts.includes('no')) return 'no';
-    if (verdicts.includes('later')) return 'later';
-  }
+  const { review } = project;
+  const said = decisionOf(entry, project);
+  if (said) return said.verdict;
   const quiet = (suspicions[id]?.score ?? 0) <= review.autoMaxSuspicion;
   return review.autoAccept && entry.count >= review.autoMinCount && quiet ? 'auto' : 'open';
 }
@@ -37,7 +27,7 @@ export function wordState(project: Project, lexicon: Lexicon, suspicions: readon
  * Forms made by patterns are not included.
  */
 export function includedWords(project: Project, lexicon: Lexicon, states: readonly WordState[]): { word: string; noSuggest: boolean }[] {
-  const { decisions, review, language } = project;
+  const { decisions, review } = project;
   const included = new Map<string, boolean>();
   for (const { word, verdict, noSuggest } of decisions.values()) {
     if (verdict === 'yes') included.set(word, noSuggest === true);
@@ -45,7 +35,7 @@ export function includedWords(project: Project, lexicon: Lexicon, states: readon
   for (const entry of lexicon.entries) {
     const state = states[entry.id];
     // A yes is normally there already, in the spelling the user chose.
-    const settled = state === 'yes' && settlingSpellings(entry, language.casing).some((s) => included.has(s));
+    const settled = state === 'yes' && decisionOf(entry, project)?.verdict === 'yes';
     if ((state === 'yes' && !settled) || state === 'auto' || (state === 'open' && review.includeOpen)) {
       if (!included.has(entry.word)) included.set(entry.word, false);
     }

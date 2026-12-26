@@ -37,7 +37,7 @@ Sentence start: beginning of text or line, or after `. ! ? … ։ ؟ ۔ । ॥ 
 `writingFit(tag)` returns `'good' | 'poor'` plus a reason code; poor for scripts written without spaces (Thai, Laoo, Khmr, Mymr, Hani, Hira, Kana, Jpan, Hans, Hant, Tibt).
 
 ### Casing
-The lexicon groups by lower-cased key (`toLocaleLowerCase('tr')` for turkic). The dictionary spelling is: lower case if it was ever seen in lower case; otherwise Title case if seen in Title case in the middle of a sentence; mixed case (`iPhone`) if that is the only form; otherwise lower case with `caseGuess = true`.
+The lexicon groups by lower-cased key (`toLocaleLowerCase('tr')` for turkic). The dictionary spelling is lower case if the word was ever seen in lower case; otherwise Title case if seen in Title case in the middle of a sentence; otherwise lower case with `caseGuess = true`. Capitals inside (`iPhone`, `isiZulu`) win when they are more frequent than lower and Title case together or, for a word never seen in lower case, than Title case in the middle of a sentence.
 Hunspell then accepts `word`, `Word`, `WORD` for a lower-case entry, and `Word`, `WORD` for a Title-case one.
 
 `buildLexicon(project)` → `Lexicon`. 1 million running words must take under about 5 seconds on a laptop and must not build a string per token beyond what is needed. `blocks` are runs of about 500 words that never cross a source. When texts are missing, entries come from `sharedCounts` and `tokens` is empty.
@@ -65,7 +65,7 @@ Hunspell then accepts `word`, `Word`, `WORD` for a lower-case entry, and `Word`,
 
 ## Writing the dictionary (`core/hunspell`)
 `compileDictionary(project, lexicon, states)` → `CompiledDictionary`.
-Accepted words are **exactly**: included words; for each enabled pattern, every `yes` member and its forms minus `except`; irregular forms the user typed in. Nothing else, apart from Hunspell's own handling of capitals, numbers and hyphens.
+Accepted words are **exactly**: included words; for each enabled pattern, every `yes` member and its forms minus `except`; irregular forms the user typed in. Of what patterns make, refused words stay out, but a refused member still has its forms. Nothing else, apart from Hunspell's own handling of capitals, numbers and hyphens.
 
 - `SET UTF-8`, `LANG` for turkic casing, `FLAG num`, `TRY` (letters by frequency), `WORDCHARS`, `IGNORE`, `BREAK` always written out: the hyphen and every other sign that ends a word in this project, so that Hunspell cuts a text where we do, `NOSUGGEST 60001`, `FORBIDDENWORD 60002` (refused words that Hunspell would otherwise accept), `SUBSTANDARD 60003` (capitalised spellings that Hunspell cannot derive), `MAP` for letters that share a base letter (`eéẹ`), `REP` for corrections the user gave, `ICONV` for apostrophe variants, for decomposed or misordered accents, and in languages with the palochka for its small form (words are written with U+04C0) and for the letters people type in its place, `MAXNGRAMSUGS`, `MAXDIFF`.
 - Each pattern becomes one `SFX` flag for its suffix-only forms and one `PFX` flag for its prefix-only forms, cross product off. If the forms with both a prefix and a suffix are exactly every combination of the pattern's prefixes and suffixes, cross product is on instead. Otherwise those forms are written out as words. Members with exceptions are written out as words.

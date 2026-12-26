@@ -10,6 +10,11 @@
     flex-direction: column;
     gap: var(--space-4);
   }
+  /* The fields for the forms come with the words to begin with. They would be pushed down otherwise. */
+  .teach-base:has(> .progress) ~ *,
+  .teach:has(> .teach-base > .progress) ~ :not(:focus-within) {
+    display: none;
+  }
   .teach-base .input {
     padding: 0 var(--space-4);
     font-size: var(--text-heading);
@@ -115,6 +120,11 @@
   .alike > [role='status']:empty {
     display: none;
   }
+  /* Among it is "Delete", which must not stand where the words are going to be. What somebody is using stays, with the focus.
+     It keeps its room: a page that gets shorter is moved by the browser when somebody has scrolled down to its end. */
+  :is(.alike, .rest):has(> .progress) ~ :not(:focus-within) {
+    visibility: hidden;
+  }
   @media (hover: none) and (pointer: coarse) {
     .with-keyboard {
       display: none;
@@ -181,6 +191,12 @@
   }
   .form-note {
     font-weight: 400;
+  }
+  /* The column is as wide as it gets once a word is left out, in its button. Whether the table fits is only measured before. */
+  .form-grid-head .form-note {
+    display: block;
+    block-size: 0;
+    padding-inline-end: calc(var(--space-2) + var(--line));
   }
   .form-cell {
     border-color: var(--ink);

@@ -4,6 +4,10 @@
     flex-direction: column;
     gap: var(--space-5);
   }
+  /* Nobody waits for this one: it shows how much is settled. */
+  .differences .progress {
+    animation: none;
+  }
   .difference-setting {
     font-size: var(--text-title);
     font-weight: 700;
@@ -22,6 +26,8 @@
     display: grid;
     grid-row: span 3;
     grid-template-rows: subgrid;
+    /* Chrome and Edge before 117 know no subgrid. The rows keep their natural heights there. */
+    align-content: start;
     justify-items: start;
     row-gap: var(--space-2);
     min-inline-size: 0;
@@ -98,6 +104,11 @@
     }
   }
 
+  /* What stands below the sentences comes with them: among it is the button that takes over everything. What somebody is
+     using stays, with the focus. */
+  .in-texts[data-hidden] ~ :not(:focus-within) {
+    visibility: hidden;
+  }
   .difference-rest {
     display: flex;
     flex-direction: column;

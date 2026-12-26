@@ -1,14 +1,19 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, expectNoSidewaysScroll, makeProject, openExample, openProject, test } from './support.ts';
+import { expect, expectNoSidewaysScroll, failNext, holdable, makeProject, openExample, openProject, test, whileBusy } from './support.ts';
 import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const ARTICLE = 'Gbogbo ènìyàn ni a bí ní òmìnira; iyì àti ẹ̀tọ́ kọ̀ọ̀kan sì dọ́gba. Wọ́n ní ẹ̀bùn ti làákàyè àti ti ẹ̀rí ọkàn.';
 const MORE = 'Ó sì yẹ kí wọ́n ó máa hùwà sí ara wọn gẹ́gẹ́ bí ọmọ ìyá. Gbogbo ènìyàn ló ní ànfàní sí gbogbo ẹ̀tọ́.';
 
+/** 60 different words, one in each line. */
+const LIST = Array.from({ length: 60 }, (_, index) => `ọ${'bdfgjklmnprst'[index % 13]}${'aeiou'[index % 5]}${'bdfgk'[index % 5]}${'ọẹaiu'[(index / 13) | 0]}`).join('\n');
+
 const file = (name: string, content: string | Buffer) => ({ name, mimeType: 'application/octet-stream', buffer: Buffer.from(content) });
 const thePage = (page: Page) => page.getByRole('complementary', { name: 'The page' });
 const texts = (page: Page) => page.locator('.text-row');
+/** Without the longest it can become, whose room is kept. */
+const howMuch = (page: Page) => page.locator('.how-much-count > :not([data-hidden])');
 
 /** Hands files to the button for them, without the window of the system. */
 async function choose(page: Page, files: { name: string; mimeType: string; buffer: Buffer }[], button = /^(Choose|Add) files$/): Promise<void> {
@@ -65,17 +70,26 @@ test('pasted text needs no title', async ({ page }) => {
   await expect(texts(page).getByRole('heading', { name: 'Òwe' })).toBeVisible();
 });
 
-test('text from the clipboard and files dropped anywhere are taken', async ({ page }) => {
+test('pasted text is taken at once, however busy the worker is', async ({ page }) => {
+  await holdable(page);
   await makeProject(page, 'yor', 'Yorùbá');
-  await page.evaluate((text) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', text);
-    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
-  }, ARTICLE);
-  await expect(page.getByRole('dialog').getByLabel('The text')).toHaveValue(ARTICLE);
-  await page.getByRole('dialog').getByRole('button', { name: 'Add this text' }).click();
-  await expect(texts(page)).toHaveCount(1);
+  const dialog = page.getByRole('dialog', { name: 'Paste text' });
+  const type = async (text: string) => {
+    await page.getByRole('button', { name: 'Paste text' }).click();
+    await dialog.getByLabel('The text').fill(text);
+  };
+  await whileBusy(page, async () => {
+    await type(ARTICLE);
+    await dialog.getByRole('button', { name: 'Add this text' }).click();
+    await expect(dialog).toBeHidden();
+  }, () => type(MORE));
+  // The answers about the first one do not close the window for the second.
+  await expect(howMuch(page)).toHaveText('22 words of text, 19 different ones');
+  await expect(dialog.getByLabel('The text')).toHaveValue(MORE);
+});
 
+test('files dropped anywhere are taken', async ({ page }) => {
+  await makeProject(page, 'yor', 'Yorùbá');
   const transfer = await page.evaluateHandle((text) => {
     const data = new DataTransfer();
     data.items.add(new File([text], 'ìwé.txt'));
@@ -85,7 +99,7 @@ test('text from the clipboard and files dropped anywhere are taken', async ({ pa
   await heading.dispatchEvent('dragover', { dataTransfer: transfer });
   await expect(page.getByText('Let go to add the files')).toBeVisible();
   await heading.dispatchEvent('drop', { dataTransfer: transfer });
-  await expect(texts(page)).toHaveCount(2);
+  await expect(texts(page)).toHaveCount(1);
   await expect(page.getByText('Let go to add the files')).toBeHidden();
 });
 
@@ -165,13 +179,53 @@ test('a list of words becomes answers after a look at it', async ({ page }) => {
 
 test('a file that is a list and not a text says so', async ({ page }) => {
   await makeProject(page, 'yor', 'Yorùbá');
-  const words = Array.from({ length: 60 }, (_, index) => `ọ${'bdfgjklmnprst'[index % 13]}${'aeiou'[index % 5]}${'bdfgk'[index % 5]}${'ọẹaiu'[(index / 13) | 0]}`);
-  await choose(page, [file('atoka.txt', [...new Set(words)].join('\n'))]);
+  await choose(page, [file('atoka.txt', LIST)]);
   await expect(page.getByText('looks like a list of words')).toBeVisible();
   await page.getByRole('button', { name: 'Open it as a list of words' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Accept \d+ words$/ }).click();
   // It was both, and is now only the list.
   await expect(texts(page)).toHaveCount(0);
+});
+
+test('a list that takes the place of a text takes its words along, also when another text is missing', async ({ page }) => {
+  const language = defaultLanguage('yo');
+  const letter = { ...newSource({ title: 'Lẹ́tà', text: 'ọmọ náà' }, language), shareText: false };
+  await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [letter] }, 'texts');
+  await choose(page, [file('àtòkọ.txt', LIST)]);
+  await expect(howMuch(page)).toContainText('62 words of text');
+  const dialog = page.getByRole('dialog');
+  const accept = dialog.getByRole('button', { name: 'Accept 60 words' });
+  await page.getByRole('button', { name: 'Open it as a list of words' }).click();
+  // The words that came with the project have to be counted again for this.
+  await failNext(page, 'sharedCountsWithout');
+  await accept.click();
+  await expect(dialog.getByRole('alert')).toContainText('Something went wrong in the program: out of memory');
+  await accept.click();
+  await expect(howMuch(page)).toContainText(/^2 words of text/);
+  await expect(dialog).toHaveCount(0);
+});
+
+test('a list that is cancelled while it takes the place of a text changes nothing', async ({ page }) => {
+  await holdable(page);
+  const language = defaultLanguage('yo');
+  const letter = { ...newSource({ title: 'Lẹ́tà', text: 'ọmọ náà' }, language), shareText: false };
+  await openProject(page, { ...createProject(language, { title: 'Ìwé' }), sources: [letter] }, 'texts');
+  await choose(page, [file('àtòkọ.txt', LIST)]);
+  await page.getByRole('button', { name: 'Open it as a list of words' }).click();
+  const dialog = page.getByRole('dialog');
+  const accept = dialog.getByRole('button', { name: 'Accept 60 words' });
+  await expect(accept).toBeVisible();
+  await whileBusy(page, () => accept.click(), async () => {
+    await expect(accept).toBeDisabled();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+  // Another question, so that the answer to the first one has come for sure.
+  await page.getByRole('link', { name: 'Letters', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Unusual letters' })).toBeVisible();
+  await expect(thePage(page)).toContainText('60 of 60 words still underlined');
+  await page.getByRole('link', { name: 'Texts', exact: true }).click();
+  await expect(texts(page)).toHaveCount(2);
 });
 
 test('details, and a text that stays private', async ({ page }) => {
@@ -195,6 +249,38 @@ test('details, and a text that stays private', async ({ page }) => {
   await expect(texts(page)).toHaveCount(1);
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
   await expect(texts(page)).toHaveCount(2);
+});
+
+test('a button for undo takes back its own step and no other', async ({ page }) => {
+  await makeProject(page, 'yor', 'Yorùbá');
+  await choose(page, [file('òfin.txt', ARTICLE), file('ìwé.txt', MORE)]);
+  for (const title of ['òfin', 'ìwé']) await page.getByRole('button', { name: `Remove “${title}”` }).click();
+  await expect(texts(page)).toHaveCount(0);
+  const undoOf = (title: string) => page.locator('.toast').filter({ hasText: title }).getByRole('button', { name: 'Undo' });
+  await undoOf('òfin').click();
+  await expect(page.getByText('Other steps came after this one.')).toBeVisible();
+  await expect(texts(page)).toHaveCount(0);
+  await undoFromMenu(page);
+  await expect(texts(page).getByRole('heading')).toHaveText(['ìwé']);
+  await undoFromMenu(page);
+  await expect(texts(page)).toHaveCount(2);
+});
+
+test('an offer to undo goes with its step, and with its project', async ({ page }) => {
+  await makeProject(page, 'yor', 'Yorùbá');
+  await choose(page, [file('òfin.txt', ARTICLE)]);
+  const offer = page.locator('.toast').getByRole('button', { name: 'Undo' });
+  const remove = page.getByRole('button', { name: 'Remove “òfin”' });
+  await remove.click();
+  await expect(offer).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(texts(page)).toHaveCount(1);
+  await expect(offer).toHaveCount(0);
+  await remove.click();
+  await expect(offer).toBeVisible();
+  await page.getByRole('link', { name: 'Spellseed, all projects' }).click();
+  await expect(page.locator('.opening')).toBeVisible();
+  await expect(offer).toHaveCount(0);
 });
 
 const YORUBA_LINES = Array.from({ length: 12 }, () => `${ARTICLE} ${MORE}`).join('\n');
@@ -244,12 +330,11 @@ test('says how much text there is and what is missing', async ({ page }) => {
   await makeProject(page, 'yor', 'Yorùbá');
   await choose(page, [file('òfin.txt', ARTICLE)]);
   await expect(page.getByRole('heading', { name: '22 words of text, 19 different ones' })).toBeVisible();
-  await expect(page.getByText('4,978 more words and Spellseed can measure')).toBeVisible();
-  await page.goto('./');
+  const lines = page.locator('.how-much .reading > :not([data-hidden])');
+  await expect(lines).toHaveText([/^The dictionary knows 0% /, /^4,978 more words and Spellseed can measure/]);
   await openExample(page);
   await page.getByRole('link', { name: 'Texts' }).click();
-  await expect(page.getByText('appear in only one of your texts')).toBeVisible();
-  await expect(page.getByText('can measure')).toHaveCount(0);
+  await expect(lines).toHaveText([/^The dictionary knows \d+(\.\d)?% /, /^\d+\.\d% of the text is words that appear in only one of your texts/]);
 });
 
 for (const width of [320, 390]) {
@@ -282,14 +367,13 @@ test('a text that came without its words says that they are still counted when i
   await openProject(page, project, 'texts');
   await expect(thePage(page)).toContainText('of 2 words');
   const remove = (title: string) => page.getByRole('button', { name: `Remove “${title}”` }).click();
-  const heading = page.getByRole('heading', { name: /words? of text/ });
-  await expect(heading).toContainText('6 words of text');
+  await expect(howMuch(page)).toContainText('6 words of text');
   // The text at hand takes its words along.
   await remove('Òfin');
-  await expect(heading).toContainText('4 words of text');
+  await expect(howMuch(page)).toContainText('4 words of text');
   await undoFromMenu(page);
-  await expect(heading).toContainText('6 words of text');
+  await expect(howMuch(page)).toContainText('6 words of text');
   await remove('Lẹ́tà');
   await expect(page.locator('.toast').last()).toContainText('Its words are still counted');
-  await expect(heading).toContainText('6 words of text');
+  await expect(howMuch(page)).toContainText('6 words of text');
 });

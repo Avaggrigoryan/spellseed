@@ -1,5 +1,5 @@
 import {
-  derivePattern, irregularForms, makeId, type FormOp, type Pattern, type PatternMember, type Project,
+  derivePattern, irregularForms, makeId, refusalsOf, type FormOp, type Pattern, type PatternMember, type Project,
 } from '@spellseed/core';
 
 const same = (a: FormOp, b: FormOp): boolean =>
@@ -12,8 +12,15 @@ export interface Taught {
   isNew: boolean;
 }
 
+/** Somebody who writes a word down says that it is right, whatever was said about it before. */
+function takeBackRefusals(project: Project, words: readonly string[]): void {
+  for (const spelling of refusalsOf(words, project)) project.decisions.delete(spelling);
+}
+
 /** Learns endings from a word and its forms, and puts them into the project. Teaching a word again adds the new forms. */
 export function teach(project: Project, base: string, forms: string[]): Taught {
+  // The word alone only says which endings are meant.
+  if (forms.length > 0) takeBackRefusals(project, [base, ...forms]);
   const draft = derivePattern(base, forms);
   const known = project.patterns.find(({ example }) => example.base === draft.example.base);
   if (known === undefined) {
@@ -44,8 +51,12 @@ export interface MemberAnswers {
   refused: readonly string[];
 }
 
-/** Writes down which words take the endings of a pattern and which do not. A new answer replaces an earlier one. */
+/**
+ * Writes down which words take the endings of a pattern and which do not. A new answer replaces an earlier one. Of the
+ * words named one by one no refusal is left, but one of their forms stays out if somebody refused it.
+ */
 export function addMembers(project: Project, pattern: Pattern, { chosen, bulk, refused }: MemberAnswers): Pattern {
+  takeBackRefusals(project, chosen);
   const answered = new Set([...chosen, ...bulk, ...refused]);
   const members: PatternMember[] = [
     ...pattern.members.filter(({ word }) => !answered.has(word)),

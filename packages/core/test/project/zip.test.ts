@@ -82,7 +82,7 @@ describe('writeZip', () => {
   });
 
   it('passes the strict check of Python’s zipfile', ({ skip }) => {
-    const python = spawnSync('python3', ['-I', '-c', `
+    const python = spawnSync('python3', ['-I', '-X', 'utf8', '-c', `
 import io, sys, zipfile
 z = zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))
 assert z.testzip() is None

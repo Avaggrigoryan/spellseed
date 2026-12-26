@@ -60,6 +60,20 @@ describe('looking a word up', () => {
     expect((await lookUp(word, sentenceStart)).spellings).toEqual(spellings);
   });
 
+  it('offers a word with capitals inside as it is, and with a small letter first only where the texts have such words', async () => {
+    const offered = async (texts: string, word: string, sentenceStart: boolean) =>
+      (await tryCalls.lookUp(workerFor()(projectWith([text('a', texts)])), { word, sentenceStart })).spellings;
+    for (const isAtStart of [true, false]) {
+      expect(await offered('Ilé wa dára. McDonald ni.', 'WhatsApp', isAtStart)).toEqual(['WhatsApp']);
+      // Nobody can tell from small letters where the capitals were.
+      expect(await offered('Mo ní whatsapp.', 'WhatsApp', isAtStart)).toEqual(['WhatsApp']);
+      expect(await offered('Ngikhuluma isiZulu.', 'IsiZulu', isAtStart)).toEqual(['isiZulu', 'IsiZulu']);
+    }
+    expect(await offered('Ngikhuluma isiZulu.', 'UThandi', true)).toEqual(['UThandi', 'uThandi']);
+    expect(await offered('Ngikhuluma isiZulu.', 'UThandi', false)).toEqual(['UThandi']);
+    expect(await offered('Ngikhuluma isiZulu.', 'uThandi', true)).toEqual(['uThandi']);
+  });
+
   it('offers only spellings that make the word pass', async () => {
     const words = ['Ọjà', 'ỌJÀ', 'ọjà', 'ọJà', 'Foo-bar', 'McỌjà'];
     for (const word of words) {
@@ -76,6 +90,10 @@ describe('looking a word up', () => {
     expect((await lookUp('wa')).refused).toBe(true);
     expect((await lookUp('Wa')).refused).toBe(true);
     expect((await lookUp('wá')).refused).toBe(false);
+    const capital = { ...project, decisions: decided(no('Lagso'), yes('WhatsApp'), no('whatsapp')) };
+    const isRefused = async (word: string) => (await tryCalls.lookUp(workerFor()(capital), { word, sentenceStart: false })).refused;
+    for (const word of ['Lagso', 'lagso', 'LAGSO', 'whatsapp', 'Whatsapp']) expect(await isRefused(word), word).toBe(true);
+    expect(await isRefused('WhatsApp')).toBe(false);
   });
 
   it('offers nothing for what Hunspell cannot store', async () => {

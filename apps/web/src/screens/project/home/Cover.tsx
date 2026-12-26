@@ -1,10 +1,9 @@
-import { isDraft, type Project } from '@spellseed/core';
+import type { Grade, Project } from '@spellseed/core';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../../i18n/index.ts';
 import { href } from '../../../router.ts';
 import { store } from '../../../state/index.ts';
 import { Squiggle, UserText } from '../../../ui/index.ts';
-import type { Measurement } from '../try/use-report.ts';
 
 /** Long enough to see the name underlined, the way every other program shows it. */
 const HOLD = 900;
@@ -15,17 +14,19 @@ function lettersOf(name: string): number {
   return Math.max(...name.split(/\s+/).map((word) => [...letters.segment(word)].length));
 }
 
+/** What can be said about how good it is. null while it is being measured for the first time. */
+export type Standing = Exclude<Grade, 'not-enough-text'> | 'unmeasured' | null;
+
 /** The moment it was all for: a language has a spell checker. */
-export function Cover({ project: { language }, words, measurement }: { project: Project; words: number; measurement: Measurement }) {
+export function Cover({ project: { language }, words, standing }: { project: Project; words: number; standing: Standing }) {
   const [isKnown, setKnown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setKnown(true), HOLD);
     return () => clearTimeout(timer);
   }, []);
 
-  const { report, isCurrent, hasNoText } = measurement;
-  const isMeasured = isCurrent && report !== null && report.grade !== 'not-enough-text';
-  const isUnmeasured = hasNoText || (isCurrent && report?.grade === 'not-enough-text');
+  const isGood = standing === 'usable' || standing === 'strong';
+  const numbers = <a href={href({ name: 'project', id: store.summary.value!.id, place: 'try' })}>{t('home.coverWhy')}</a>;
   return (
     <header class="cover on-field">
       <h1 class="cover-title">{t('home.title')}</h1>
@@ -36,12 +37,15 @@ export function Cover({ project: { language }, words, measurement }: { project: 
       </p>
       <p class="cover-line">{t('home.coverLine')}</p>
       <p class="cover-words">{t('home.coverWords', { count: words })}</p>
-      {isUnmeasured || (isMeasured && isDraft(report)) ? (
-        <p class="cover-note">
-          {t(isUnmeasured ? 'home.coverUnmeasured' : 'home.coverDraft')}{' '}
-          <a href={href({ name: 'project', id: store.summary.value!.id, place: 'try' })}>{t('home.coverWhy')}</a>
+      <div class="turns cover-note">
+        <p data-hidden={!isGood || undefined}>
+          <strong>{isGood && t(`try.grade_${standing}`)}</strong> {numbers}
         </p>
-      ) : null}
+        {/* Keeps its room while nobody knows yet, or everything below would move once it is known. */}
+        <p data-hidden={isGood || standing === null || undefined}>
+          {t(standing === 'unmeasured' ? 'home.coverUnmeasured' : 'home.coverDraft')} {numbers}
+        </p>
+      </div>
     </header>
   );
 }

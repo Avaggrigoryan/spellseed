@@ -2,7 +2,7 @@ import type { LanguageSettings, Project, SuspicionReason } from '@spellseed/core
 import { locale, t, tx } from '../../../i18n/index.ts';
 import { UserText } from '../../../ui/index.ts';
 import type { WordCard } from '../../../worker/word-cards.ts';
-import { decisionOn } from './answers.ts';
+import { answerOn } from './answers.ts';
 
 /** What speaks for asking about a word, or how it got where it is, and the sentences it stands in. */
 export function WordFacts({ project, card }: { project: Project; card: WordCard }) {
@@ -16,7 +16,7 @@ export function WordFacts({ project, card }: { project: Project; card: WordCard 
             <li key={index}>{reason}</li>
           ))}
         </ul>
-        <DecidedBy project={project} word={card.word} />
+        <DecidedBy project={project} card={card} />
       </section>
       <Sentences project={project} card={card} />
     </>
@@ -24,8 +24,9 @@ export function WordFacts({ project, card }: { project: Project; card: WordCard 
 }
 
 /** The sentences a word stands in. */
-export function Sentences({ project: { language }, card }: { project: Project; card: WordCard }) {
-  if (card.count === 0) return null;
+export function Sentences({ project: { language, sources }, card }: { project: Project; card: WordCard }) {
+  const isWithoutTexts = sources.length === 0 || sources.some(({ text }) => text === undefined);
+  if (card.count === 0 || (card.sentences.length === 0 && !isWithoutTexts)) return null;
   return (
     <section class="word-sentences">
       <h3>{t('words.sentences')}</h3>
@@ -87,8 +88,8 @@ function reasonText(reason: SuspicionReason, language: LanguageSettings) {
 }
 
 /** Who decided, when that was kept, and what a merge left as a note. */
-function DecidedBy({ project, word }: { project: Project; word: string }) {
-  const { by, at, note } = decisionOn(project, word) ?? {};
+function DecidedBy({ project, card }: { project: Project; card: WordCard }) {
+  const { by, at, note } = answerOn(project, card) ?? {};
   const name = <bdi translate={false}>{by}</bdi>;
   return (
     <>

@@ -1,4 +1,5 @@
 import { applyOp, irregularForms } from '../../src/patterns/ops.ts';
+import { isRefused } from '../../src/review/index.ts';
 import { wordCleaner } from '../../src/text/words.ts';
 import type { Decision, LanguageSettings, Pattern, Project } from '../../src/types.ts';
 import { lowerCase, seededRandom, titleCase, upperCase } from '../../src/util.ts';
@@ -74,6 +75,10 @@ export function invent(seed: number): Invented {
     ...(chance(0.1) ? { noSuggest: true as const } : {}),
   }));
   const roots = [...decisions.map((decision) => decision.word), ...Array.from({ length: 5 }, word)];
+  // Refused although both halves may be fine.
+  for (let i = Math.floor(random() * 3); i > 0; i--) {
+    decisions.push({ word: clean(`${dressed(pick(roots))}-${dressed(pick(roots))}`), verdict: 'no' });
+  }
   const patterns = Array.from({ length: Math.floor(random() * 4) }, (): Partial<Pattern> => {
     const ops: Pattern['ops'] = [];
     if (chance(0.3)) {
@@ -102,17 +107,20 @@ export function invent(seed: number): Invented {
   return { project: made, accepted: acceptedWords(made), word, random };
 }
 
-function acceptedWords({ decisions, language: settings, patterns }: Project): Set<string> {
-  const words: (string | null)[] = [...decisions.values()].filter(({ verdict }) => verdict === 'yes').map(({ word }) => word);
+function acceptedWords(made: Project): Set<string> {
+  const { decisions, language: settings, patterns } = made;
+  const words = [...decisions.values()].filter(({ verdict }) => verdict === 'yes').map(({ word }) => word);
+  const forms: (string | null)[] = [];
   for (const pattern of patterns) {
     if (!pattern.enabled) continue;
-    words.push(...irregularForms(pattern));
+    forms.push(...irregularForms(pattern));
     for (const { word, verdict, except } of pattern.members) {
-      if (verdict === 'yes') words.push(word, ...pattern.ops.map((op, i) => (except.includes(i) ? null : applyOp(word, op))));
+      if (verdict === 'yes') forms.push(word, ...pattern.ops.map((op, i) => (except.includes(i) ? null : applyOp(word, op))));
     }
   }
   const clean = wordCleaner(settings, false);
-  return new Set(words.filter((word) => word !== null).map(clean).filter((word) => word !== '' && !isNumber(word)));
+  const allowed = forms.filter((form) => form !== null).map(clean).filter((form) => !isRefused(form, made));
+  return new Set([...words.map(clean), ...allowed].filter((word) => word !== '' && !isNumber(word)));
 }
 
 export const isNumber = (word: string) => /^[0-9]+([.,-][0-9]+)*$/.test(word);
@@ -134,20 +142,27 @@ export function shouldAccept({ accepted, project: { decisions, language: setting
   const capitals = new Set<string>();
   /** Accepted words without regard to capitals, if Hunspell treats their capitals in a way of its own. */
   const odd = new Set<string>();
-  for (const word of accepted) {
+  /** A word as it is, at the start of a sentence and in a headline. */
+  const inCapitals = (word: string): string[] => {
     // և opens up in capitals; Greek capitals may go without their accents.
-    capitals.add(title(tag === 'hy' ? word.replace(/^և/, 'եվ') : word));
-    capitals.add(upper(tag === 'hy' ? word.replaceAll('և', 'եվ') : word));
+    const start = title(tag === 'hy' ? word.replace(/^և/, 'եվ') : word);
+    const headline = upper(tag === 'hy' ? word.replaceAll('և', 'եվ') : word);
     // 'tis, 'Tis; ʻokina, ʻOkina.
     const mark = /^['ʻ]*/.exec(word)![0];
-    if (mark !== '') capitals.add(mark + title(word.slice(mark.length)));
-    if (tag === 'el') capitals.add(upper(word).normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC'));
+    return [
+      word, start, headline,
+      ...(mark === '' ? [] : [mark + title(word.slice(mark.length))]),
+      ...(tag === 'el' ? [headline.normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC')] : []),
+    ];
+  };
+  for (const word of accepted) {
+    for (const spelling of inCapitals(word)) capitals.add(spelling);
     const small = lowerCase(word, casing);
     if ((word !== small && word !== title(small)) || /[ßʉӏΐև]/u.test(small)) odd.add(fold(word));
   }
-  // "foo-bar" can be refused although foo and bar are fine.
+  // "foo-bar" can be refused although foo and bar are fine, and with it "Foo-bar" and "FOO-BAR".
   const refusals = [...decisions.values()].filter(({ verdict, word }) => verdict === 'no' && word.includes('-'));
-  const refused = new Set(refusals.map(({ word }) => clean(word)).filter((word) => !accepted.has(word)));
+  const refused = new Set(refusals.map(({ word }) => clean(word)).filter((word) => !accepted.has(word)).flatMap(inCapitals));
   const isKnown = (word: string): boolean => {
     if (word === '' || word === '-') return false;
     if (isNumber(word) || accepted.has(word) || capitals.has(word)) return true;
@@ -188,10 +203,10 @@ export function shouldAccept({ accepted, project: { decisions, language: setting
   };
 }
 
-/** Words to ask about: the accepted ones and everything close to them that is easy to get wrong. */
-export function questions({ accepted, project: { language: settings, patterns }, word, random }: Invented): Set<string> {
+/** Words to ask about: the accepted and the refused ones, and everything close to them that is easy to get wrong. */
+export function questions({ accepted, project: { language: settings, patterns, decisions }, word, random }: Invented): Set<string> {
   const { casing } = settings;
-  const asked = new Set<string>(accepted);
+  const asked = new Set<string>([...decisions.keys(), ...accepted]);
   const words = [...accepted];
   const pick = () => words[Math.floor(random() * words.length)] ?? word();
   // Forms nobody confirmed: endings on words that do not take them, and two patterns at once.

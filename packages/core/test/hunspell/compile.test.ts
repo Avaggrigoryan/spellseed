@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { compileDictionary, DictionaryError, expandDictionary } from '../../src/hunspell/index.ts';
 import { suspicion, wordStates } from '../../src/review/index.ts';
 import { buildLexicon, newSource } from '../../src/text/index.ts';
-import type { CompiledDictionary, Decision } from '../../src/types.ts';
+import type { CompiledDictionary, Decision, LanguageSettings } from '../../src/types.ts';
 import { both, compile, members, NO_TEXT, prefix, project, suffix, type ProjectParts } from './helpers.ts';
 
 /** Lines of a table or an affix class without their first word, or the values of a directive. */
@@ -239,9 +239,62 @@ describe('words', () => {
     expect(await verdicts(compiled, ['ev-göl', 'göl-ev'])).toEqual({ 'ev-göl': false, 'göl-ev': true });
   });
 
-  it('refused but made by a pattern cause a warning', () => {
-    const { warnings } = compile({ decisions: [{ word: 'childs', verdict: 'no' }], patterns: [{ ops: [suffix('s')], members: members('child') }] });
-    expect(warnings).toEqual(['Refused, but still accepted as a form of another word (1): "childs"']);
+  it('refused with a hyphen stay refused in capitals although only names and the other capitals have the halves', async () => {
+    const names = compile({ words: ['Ev', 'göl'], decisions: [{ word: 'ev-göl', verdict: 'no' }] });
+    expect(await verdicts(names, ['ev-göl', 'Ev-göl', 'EV-GÖL', 'göl-Ev'])).toEqual({ ...all(false, 'ev-göl', 'Ev-göl', 'EV-GÖL'), 'göl-Ev': true });
+    const small = compile({ words: ['ev', 'göl'], decisions: [{ word: 'Ev-göl', verdict: 'no' }] });
+    expect(await verdicts(small, ['ev-göl', 'Ev-göl', 'EV-GÖL', 'göl-ev'])).toEqual({ ...all(false, 'ev-göl', 'Ev-göl', 'EV-GÖL'), 'göl-ev': true });
+  });
+
+  it.each<[string, string, string[], Partial<LanguageSettings>?]>([
+    ['after an ʻokina', 'ʻohana-nui', ['ʻOhana-nui'], { tag: 'haw', apostrophe: 'ʻ', wordChars: 'ʻ-', edgeChars: 'ʻ' }],
+    ['after a click', 'ǂgao-ǂgao', ['ǂGao-ǂgao']],
+    ['after an apostrophe', "'tis-so", ["'Tis-so"]],
+    ['before others inside', 'foo-isiZulu', ['Foo-isiZulu', 'FOO-ISIZULU', 'foo-isizulu']],
+    ['newer than Hunspell', 'ʉla-foo', ['Ʉla-foo', 'ɄLA-FOO']],
+    ['of Greek headlines', 'φόο-μπάρ', ['Φόο-μπάρ', 'ΦΌΟ-ΜΠΆΡ', 'ΦΟΟ-ΜΠΑΡ'], { tag: 'el' }],
+    ['of a ligature', 'ան-և', ['Ան-և', 'ԱՆ-ԵՎ'], { tag: 'hy' }],
+    ['that take two letters for one', 'foo-straße', ['Foo-straße', 'FOO-STRASSE', 'FOO-STRAßE'], { tag: 'de' }],
+  ])('refused with a hyphen stay refused in capitals %s', async (_, word, capitals, settings = {}) => {
+    const [start, end] = word.split('-') as [string, string];
+    const compiled = compile({ language: settings, words: [start, end, 'xa'], decisions: [{ word, verdict: 'no' }] });
+    const others = [start, end, `xa-${end}`, `${start}-xa`];
+    expect(await verdicts(compiled, [word, ...capitals, ...others])).toEqual({ ...all(false, word, ...capitals), ...all(true, ...others) });
+  });
+
+  it('refused with a hyphen stay refused where only our own line for capitals has one half', async () => {
+    for (const [word, half] of [['foo-IsiZulu', 'isiZulu'], ['foo-Ʉla', 'ʉla'], ['Ʉla-foo', 'ʉla']] as const) {
+      const compiled = compile({ words: ['foo', half], decisions: [{ word, verdict: 'no' }] });
+      expect(await verdicts(compiled, [word, word.toUpperCase(), 'foo', half])).toEqual({ ...all(false, word, word.toUpperCase()), ...all(true, 'foo', half) });
+    }
+  });
+
+  it('refused with a hyphen and capitals leave the word in small letters alone', async () => {
+    const compiled = compile({ words: ['x', 'ray', 'ʉla'], decisions: [
+      { word: 'X-Ray', verdict: 'no' }, { word: 'x-ray', verdict: 'yes' }, { word: 'Ʉla-Ray', verdict: 'no' }, { word: 'ʉla-ray', verdict: 'yes' },
+    ] });
+    expect(await verdicts(compiled, ['x-ray', 'X-ray', 'X-RAY', 'ʉla-ray', 'Ʉla-ray', 'ɄLA-RAY'])).toEqual(all(true, 'x-ray', 'X-ray', 'X-RAY', 'ʉla-ray', 'Ʉla-ray', 'ɄLA-RAY'));
+  });
+
+  it('refused with a hyphen do not take the name of the same letters along', async () => {
+    const decisions: Decision[] = [{ word: 'ev-göl', verdict: 'no' }, { word: 'Ev-Göl', verdict: 'yes' }];
+    const compiled = compile({ words: ['Ev', 'göl'], decisions });
+    expect(await verdicts(compiled, ['Ev-Göl', 'EV-GÖL', 'ev-göl', 'Ev-göl'])).toEqual({ ...all(true, 'Ev-Göl', 'EV-GÖL'), ...all(false, 'ev-göl', 'Ev-göl') });
+  });
+
+  it('refused stay refused when a pattern makes them, in any capitals, and take nothing else along', async () => {
+    const refused: Decision[] = [{ word: 'Childs', verdict: 'no' }, { word: 'dog', verdict: 'no' }, { word: 'Went', verdict: 'no' }];
+    const pattern = { ops: [suffix('s'), suffix('ish')], members: members('child', 'dog', 'cat') };
+    const compiled = compile({ decisions: refused, patterns: [{ ...pattern, example: { base: 'go', forms: ['went', 'ybuh'] } }] });
+    expect(await verdicts(compiled, ['childs', 'Childs', 'CHILDS', 'dog', 'Dog', 'went'])).toEqual(all(false, 'childs', 'Childs', 'CHILDS', 'dog', 'Dog', 'went'));
+    expect(await verdicts(compiled, ['child', 'childish', 'dogs', 'dogish', 'cat', 'cats', 'ybuh'])).toEqual(all(true, 'child', 'childish', 'dogs', 'dogish', 'cat', 'cats', 'ybuh'));
+    expect(wordLines(compiled)).toEqual(['cat/1', 'child', 'childish', 'dogish', 'dogs', 'ybuh']);
+    expect(compiled.warnings).toEqual([]);
+  });
+
+  it('refused in small letters leave the forms of a name alone', async () => {
+    const compiled = compile({ decisions: [{ word: 'balian', verdict: 'no' }, { word: 'Balian', verdict: 'yes' }], patterns: [{ ops: [suffix('an')], members: members('Bali', 'bali') }] });
+    expect(await verdicts(compiled, ['bali', 'Balian', 'balian'])).toEqual({ ...all(true, 'bali', 'Balian'), balian: false });
   });
 
   it('make an empty dictionary when there are none', async () => {

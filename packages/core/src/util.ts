@@ -36,16 +36,29 @@ export function lowerCase(text: string, casing: Casing): string {
   return casing === 'turkic' ? text.toLocaleLowerCase('tr') : text.toLowerCase();
 }
 
+/** In NFC like all words. The small letters of İ are two characters, and the capital of those would be two as well. */
 export function upperCase(text: string, casing: Casing): string {
   if (casing === 'none') return text;
-  return casing === 'turkic' ? text.toLocaleUpperCase('tr') : text.toUpperCase();
+  return (casing === 'turkic' ? text.toLocaleUpperCase('tr') : text.toUpperCase()).normalize('NFC');
 }
 
 /** First character upper case, the rest untouched. */
-export function titleCase(text: string, casing: Casing): string {
-  const first = [...text][0];
-  return first === undefined ? text : upperCase(first, casing) + text.slice(first.length);
+export const titleCase = (text: string, casing: Casing): string => changeFrom(0, text, (letter) => upperCase(letter, casing));
+
+/** What stands before the first letter with a capital and has none itself: the ʻokina or another apostrophe, a click like ǂ. */
+const IN_FRONT = /^(?:['’‘ʼʻ`´′ꞌꞋ]|\p{Lo}|\p{Lm})+(?=[\p{Lu}\p{Lt}\p{Ll}])/u;
+
+/** Changes the first letter of a word. What has no capital in front of it stays as it is. */
+export const changeFirst = (word: string, change: (letter: string) => string): string =>
+  changeFrom(IN_FRONT.exec(word)?.[0].length ?? 0, word, change);
+
+function changeFrom(place: number, word: string, change: (letter: string) => string): string {
+  const [first] = word.slice(place);
+  return first === undefined ? word : (word.slice(0, place) + change(first) + word.slice(place + first.length)).normalize('NFC');
 }
+
+/** A word as it begins a sentence: "Water", "ʻOhana", "ǂGao". */
+export const capitalized = (word: string, casing: Casing): string => changeFirst(word, (letter) => upperCase(letter, casing));
 
 /** Made when it is needed: a browser without it must get as far as saying so. */
 let segmenter: Intl.Segmenter | undefined;

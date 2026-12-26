@@ -34,6 +34,19 @@ function moveTo(element: HTMLElement): void {
   element.focus({ preventScroll: true });
 }
 
+const isNowhere = () => document.activeElement === null || document.activeElement === document.body;
+
+/**
+ * Takes the keyboard to another place as soon as the page is drawn again. On a slow computer somebody may have gone on by
+ * then and be typing in another field: that stays as it is.
+ */
+export function focusSoon(find: () => HTMLElement | null | undefined, options?: FocusOptions): void {
+  const before = document.activeElement;
+  requestAnimationFrame(() => {
+    if (isNowhere() || document.activeElement === before) find()?.focus(options);
+  });
+}
+
 /**
  * A button that does its work often goes away with it: the last word put off, the text that was removed. The browser
  * then sends the keyboard back to the top of the page, and a screen reader falls silent. This takes both to the nearest
@@ -44,6 +57,7 @@ export function keepFocus(): () => void {
   let place: Place = [];
   /** The last place that was not a passing message at the edge. */
   let inMain: Place = [];
+  let frame = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const onFocus = ({ target }: FocusEvent) => {
@@ -52,19 +66,28 @@ export function keepFocus(): () => void {
     if (place.some((element) => element.localName === 'main')) inMain = place;
   };
 
-  const isNowhere = () => document.activeElement === null || document.activeElement === document.body;
   const isLost = () => place.length > 0 && isNowhere() && (!isShown(place[0]!) || isDisabled(place[0]!));
 
-  const look = (patience: number) => {
+  const look = (from: Place, patience: number) => {
     timer = undefined;
     if (!isLost()) return;
+    // It has been somewhere else in the meantime, and is lost anew.
+    if (place !== from) return wait(60, 2);
     // Busy for a moment, and back again soon.
     if (patience > 0 && isShown(place[0]!)) return wait(200, patience - 1);
     const main = document.querySelector<HTMLElement>('main');
     const target = (place === inMain ? undefined : nearest(inMain)) ?? nearest(place) ?? main?.querySelector<HTMLElement>('h1') ?? main;
     if (target) moveTo(target);
   };
-  const wait = (delay: number, patience: number): void => void (timer ??= setTimeout(() => look(patience), delay));
+  // Later than the screens, which set the focus when the page is drawn. That can take a while on a slow computer.
+  const wait = (delay: number, patience: number): void => {
+    if (frame || timer) return;
+    const from = place;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      timer = setTimeout(() => look(from, patience), delay);
+    });
+  };
 
   let wasBusy = false;
   const observer = new MutationObserver(() => {
@@ -73,12 +96,12 @@ export function keepFocus(): () => void {
     const isBusy = isDisabled(last);
     if (wasBusy && !isBusy && isShown(last) && isNowhere()) last.focus({ preventScroll: true });
     wasBusy = isBusy;
-    // Later than the screens, which set the focus once they are drawn.
     if (isLost()) wait(60, 2);
   });
   document.addEventListener('focusin', onFocus);
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'open'] });
   return () => {
+    cancelAnimationFrame(frame);
     clearTimeout(timer);
     observer.disconnect();
     document.removeEventListener('focusin', onFocus);

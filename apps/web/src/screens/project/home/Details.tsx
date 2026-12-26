@@ -1,9 +1,9 @@
 import { useSignal } from '@preact/signals';
-import type { Project, ProjectInfo } from '@spellseed/core';
+import { isVersion, type Project, type ProjectInfo } from '@spellseed/core';
 import { t } from '../../../i18n/index.ts';
-import { store, useLive, worker } from '../../../state/index.ts';
+import { store } from '../../../state/index.ts';
 import { RadioGroup, TextArea, TextField } from '../../../ui/index.ts';
-import { useTyped } from './use-typed.ts';
+import { useTyped } from '../use-typed.ts';
 
 /** The ones that say in a sentence what people usually want. Every other one can be written in. */
 const LICENCES = ['CC0-1.0', 'CC-BY-4.0', 'CC-BY-SA-4.0'] as const;
@@ -19,11 +19,6 @@ export function setInfo(change: Partial<ProjectInfo>): void {
 /** What stands on the dictionary: what it is called, who made it, and what others may do with it. */
 export function Details({ project, usualTitle }: { project: Project; usualTitle: string }) {
   const { info } = project;
-  const problems = useLive(
-    () => store.project.value?.info,
-    () => worker.call('problems'),
-  );
-  const hasBadVersion = problems.value.value?.some(({ code }) => code === 'bad-version');
   const title = useTyped(info.title, (value) => setInfo({ title: value.trim() }));
   const authors = useTyped(info.authors.join('\n'), (value) => setInfo({ authors: value.split('\n').map((name) => name.trim()).filter(Boolean) }));
   const version = useTyped(info.version, (value) => setInfo({ version: value.trim() }));
@@ -46,7 +41,7 @@ export function Details({ project, usualTitle }: { project: Project; usualTitle:
         <TextField
           label={t('home.fieldVersion')}
           hint={t('home.fieldVersionHint')}
-          error={hasBadVersion ? t('home.badVersion', { version: info.version }) : undefined}
+          error={isVersion(info.version) ? undefined : t('home.badVersion', { version: info.version })}
           {...version}
         />
         <TextArea label={t('home.fieldDescription')} hint={t('home.fieldDescriptionHint')} optional rows={3} {...description} />
@@ -57,9 +52,12 @@ export function Details({ project, usualTitle }: { project: Project; usualTitle:
 }
 
 function Licence({ licence }: { licence: string }) {
-  /** "Something else" was chosen, and nothing is written there yet. */
+  /** "Something else" was chosen, or something was written there, which may be one of the list all the same. */
   const wantsOther = useSignal(false);
-  const other = useTyped(isListed(licence) ? '' : licence, (value) => setInfo({ licence: value.trim() }));
+  const other = useTyped(isListed(licence) && !wantsOther.value ? '' : licence, (value) => {
+    wantsOther.value = true;
+    setInfo({ licence: value.trim() });
+  });
   const choice: Choice = wantsOther.value || !isListed(licence) ? 'other' : licence;
   const choose = (next: Choice) => {
     wantsOther.value = next === 'other';
@@ -87,7 +85,7 @@ function Licence({ licence }: { licence: string }) {
 function LicenceLabel({ name }: { name: (typeof LICENCES)[number] }) {
   return (
     <>
-      <strong>{name}</strong> {t(`home.licence_${name}`)}
+      <strong translate={false}>{name}</strong> {t(`home.licence_${name}`)}
     </>
   );
 }

@@ -23,6 +23,7 @@
   .more > summary {
     display: list-item;
     inline-size: fit-content;
+    min-block-size: var(--target);
     padding-block: var(--space-2);
     color: var(--action);
     cursor: pointer;

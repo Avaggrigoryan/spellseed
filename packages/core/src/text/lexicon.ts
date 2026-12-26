@@ -1,27 +1,37 @@
 import type { Block, Lexicon, Project, Sample, WordEntry } from '../types.ts';
-import { compareWords, lowerCase, titleCase, type Casing } from '../util.ts';
+import { capitalized, compareWords, lowerCase, upperCase, type Casing } from '../util.ts';
 import { characterTable } from './characters.ts';
 import { normalizeTexts } from './normalize.ts';
 import { scanWords } from './scan.ts';
-import { PALOCHKA } from './scripts.ts';
+import { PALOCHKA, SMALL_PALOCHKA } from './scripts.ts';
 import { wordCleaner } from './words.ts';
 
 const BLOCK_WORDS = 500;
 const SAMPLES = 3;
 
-type Shape = 'lower' | 'title' | 'upper' | 'mixed';
+/** Where a word has capitals: nowhere, at the front, everywhere, or in other places too. */
+export type Shape = 'lower' | 'title' | 'upper' | 'mixed';
 
 const CAPITAL = /[\p{Lu}\p{Lt}]/u;
-/** Palochka looks the same large and small, and most text has the capital in all places. */
-const WITHOUT_CASE = new RegExp(`[^\\p{Lu}\\p{Lt}\\p{Ll}]|${PALOCHKA}`, 'gu');
+/**
+ * Palochka looks the same large and small, and most text has the capital in all places. The apostrophe ꞌ has a capital
+ * that hardly anybody uses.
+ */
+const WITHOUT_CASE = new RegExp(`[^\\p{Lu}\\p{Lt}\\p{Ll}]|${PALOCHKA}|ꞌ`, 'gu');
 
 /** One capital alone counts as "title": it is how a one-letter word looks at the start of a sentence. */
-function shapeOf(word: string, casing: Casing): Shape {
+export function shapeOf(word: string, casing: Casing): Shape {
   if (casing === 'none' || !CAPITAL.test(word)) return 'lower';
   const cased = word.replace(WITHOUT_CASE, '');
   if (!CAPITAL.test(cased)) return 'lower';
   if (/^[\p{Lu}\p{Lt}]\p{Ll}*$/u.test(cased)) return 'title';
-  return /^\p{Lu}+$/u.test(cased) ? 'upper' : 'mixed';
+  return [...cased].every((letter) => CAPITAL.test(letter) || hasNoCapital(letter, casing)) ? 'upper' : 'mixed';
+}
+
+/** Such a letter stays small when all others are capitals: "ԼևՈՆ", "STRAßE". */
+function hasNoCapital(letter: string, casing: Casing): boolean {
+  const capital = upperCase(letter, casing);
+  return capital === letter || [...capital].length > 1;
 }
 
 /** The key that groups all capitalisations of a word. */
@@ -30,12 +40,34 @@ export function wordKey(word: string, casing: Casing): string {
   return lowerCase(word, casing).normalize('NFC');
 }
 
+/** A word in small letters, as it stands in the dictionary. Of palochka, which looks the same, the dictionary has only the capital. */
+export function smallLetters(word: string, casing: Casing): string {
+  const key = wordKey(word, casing);
+  return word.includes(PALOCHKA) ? key.replaceAll(SMALL_PALOCHKA, PALOCHKA) : key;
+}
+
+type Counts = Pick<WordEntry, 'lower' | 'title' | 'mixed' | 'titleMid'>;
+
+/** How the dictionary has a word that the texts have in these ways. Null when they only have it where a capital says nothing. */
+export function dictionaryShape({ lower, title, mixed, titleMid }: Counts): Shape | null {
+  // One "isizulu" must not outweigh fifty times "isiZulu", which does not pass with it.
+  if (lower > 0) return mixed > lower + title ? 'mixed' : 'lower';
+  // Nor one "Iphone" fifty times "iPhone".
+  if (mixed > titleMid) return 'mixed';
+  return titleMid > 0 ? 'title' : null;
+}
+
+/** Dutch begins a sentence with "IJs" for "ijs". */
+const DUTCH_START = /^IJ\p{Ll}+$/u;
+
 /** One spelling of an entry, capitals included. */
 interface Spelling {
   entry: number;
   word: string;
   shape: Shape;
   count: number;
+  /** How often it stands elsewhere than at the start of a sentence. */
+  mid: number;
 }
 
 class LexiconBuilder {
@@ -57,7 +89,7 @@ class LexiconBuilder {
     const word = this.#cleanWord(surface);
     spelling = this.#spellings.get(word);
     if (spelling === undefined) {
-      spelling = { entry: this.#entryFor(word), word, shape: shapeOf(word, this.#casing), count: 0 };
+      spelling = { entry: this.#entryFor(word), word, shape: shapeOf(word, this.#casing), count: 0, mid: 0 };
       this.#spellings.set(word, spelling);
     }
     this.#spellings.set(surface, spelling);
@@ -82,13 +114,20 @@ class LexiconBuilder {
   finish(): WordEntry[] {
     /** Spellings such as "IsiZulu" whose word was seen as "isiZulu" too. */
     const small = new Set<string>();
-    for (const spelling of this.#spellings.values()) if (this.#atStart(spelling) !== spelling.word) small.add(this.#atStart(spelling));
+    /** Words such as "ijs", whose capitals inside only say that a sentence begins. */
+    const dutch = new Set<WordEntry>();
+    for (const spelling of this.#spellings.values()) {
+      const entry = this.entries[spelling.entry]!;
+      if (this.#atStart(spelling) !== spelling.word) small.add(this.#atStart(spelling));
+      if (entry.lower > 0 && spelling.mid <= entry.lower && DUTCH_START.test(spelling.word)) dutch.add(entry);
+    }
     const best = new Map<number, { word: string; count: number }>();
     // Both keys of a respelled word lead to the same object, hence the Set.
     for (const spelling of new Set(this.#spellings.values())) {
       const { word, entry, count } = spelling;
+      const seen = this.entries[entry]!;
       // As with "Rose" and "rose", the small letter wins once it was seen, and speaks for both.
-      if (spelling.shape !== this.#dictionaryShape(this.entries[entry]!) || small.has(word)) continue;
+      if (spelling.shape !== (dutch.has(seen) ? 'lower' : dictionaryShape(seen)) || small.has(word)) continue;
       const capital = this.#atStart(spelling);
       const all = count + (capital === word ? 0 : (this.#spellings.get(capital)?.count ?? 0));
       const other = best.get(entry);
@@ -98,23 +137,17 @@ class LexiconBuilder {
     }
     for (const entry of this.entries) {
       const spelling = best.get(entry.id);
-      if (spelling === undefined) entry.caseGuess = true;
-      else entry.word = spelling.word;
+      if (spelling === undefined) {
+        entry.caseGuess = true;
+        if (entry.key.includes(SMALL_PALOCHKA)) entry.word = this.#cleanWord(entry.key);
+      } else entry.word = spelling.word;
     }
     return this.entries;
   }
 
   /** How a word with capitals inside begins a sentence: "IsiZulu" for "isiZulu". Other words stay as they are. */
   #atStart({ word, shape }: Spelling): string {
-    return shape === 'mixed' ? titleCase(word, this.#casing) : word;
-  }
-
-  /** Null when the word was only seen where a capital says nothing. */
-  #dictionaryShape(entry: WordEntry): Shape | null {
-    if (entry.lower > 0) return 'lower';
-    // One "Iphone" must not outweigh fifty times "iPhone".
-    if (entry.mixed > entry.titleMid) return 'mixed';
-    return entry.titleMid > 0 ? 'title' : null;
+    return shape === 'mixed' ? capitalized(word, this.#casing) : word;
   }
 }
 
@@ -165,6 +198,7 @@ function addSharedCounts(builder: LexiconBuilder, counts: ReadonlyMap<string, nu
     if (!(missing > 0)) continue;
     entry.count += missing;
     spelling.count += missing;
+    spelling.mid += missing;
     entry[spelling.shape] += missing;
     if (spelling.shape === 'title') entry.titleMid += missing;
   }
@@ -193,7 +227,10 @@ export function buildLexicon(project: Project): Lexicon {
       spelling.count++;
       entry.count++;
       entry[spelling.shape]++;
-      if (spelling.shape === 'title' && !sentenceStart) entry.titleMid++;
+      if (!sentenceStart) {
+        spelling.mid++;
+        if (spelling.shape === 'title') entry.titleMid++;
+      }
       const isNewSource = entry.sources.length === 0 || entry.sources.at(-1) !== index;
       if (isNewSource) entry.sources.push(index);
       if (isNewSource || entry.samples.length < SAMPLES) addSample(entry.samples, { source: index, start, end }, isNewSource);

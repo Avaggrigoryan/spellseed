@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, expectNoSidewaysScroll, goToPlace, openExample, openProject, test } from './support.ts';
+import { EXAMPLE, expect, expectNoSidewaysScroll, goToPlace, nextStop, openExample, openProject, switchLanguage, test } from './support.ts';
 
 const word = (page: Page) => page.getByRole('textbox', { name: 'One word' });
 const form = (page: Page, number: number) => page.getByRole('textbox', { name: `Form ${number}` });
@@ -47,7 +47,7 @@ test('shows what each form adds and takes off while it is typed', async ({ page 
   await expect(form(page, 4)).toHaveValue('');
 });
 
-test('checks words in a grid, without a mouse', async ({ page }) => {
+test('checks words in a grid, without a mouse', async ({ page, browserName }) => {
   await openEndings(page);
   await teach(page, 'tala', ['talano', 'talaka', 'talan']);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('tala');
@@ -70,7 +70,7 @@ test('checks words in a grid, without a mouse', async ({ page }) => {
   await expect(cell(page, 2, 0)).toHaveAttribute('aria-pressed', 'false');
   await expect(cell(page, 2, 1)).toHaveAttribute('aria-pressed', 'false');
   // One stop for the Tab key, then the button.
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextStop(browserName));
   await expect(page.getByRole('button', { name: 'Accept 7 words, leave out 1' })).toBeFocused();
   await page.keyboard.press('Enter');
 
@@ -82,6 +82,21 @@ test('checks words in a grid, without a mouse', async ({ page }) => {
   await page.locator('.alike').getByRole('button', { name: 'Undo' }).click();
   await expect(words(page)).toHaveText(first);
   await expect(cell(page, 1, 2)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByText('Only this word takes these forms so far.')).toBeVisible();
+});
+
+test('the button beside checked words takes back that step and no other', async ({ page }) => {
+  await openEndings(page);
+  await teach(page, 'tala', ['talano', 'talaka', 'talan']);
+  await page.getByRole('button', { name: 'Accept 8 words' }).click();
+  const isUsed = page.getByRole('checkbox', { name: 'Use it in the dictionary' });
+  await isUsed.uncheck();
+  await page.locator('.alike').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Other steps came after this one.')).toBeVisible();
+  await expect(isUsed).not.toBeChecked();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(isUsed).toBeChecked();
+  await page.locator('.alike').getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Only this word takes these forms so far.')).toBeVisible();
 });
 
@@ -119,9 +134,110 @@ test('accepts the rest together only when what was checked speaks for it', async
   await accept.click();
   await expect(page.getByText(`${count} words were accepted without looking.`)).toBeVisible();
   await expect(page.getByText(`${17 + Number(count)} words take these forms.`)).toBeVisible();
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByText(`Undone: accepting ${count} words without looking`)).toBeVisible();
   await expect(page.getByText('17 words take these forms.')).toBeVisible();
+});
+
+/** A project in which "dog" and "llop" behave like "gat", which was taught. */
+async function openCatalan(page: Page): Promise<void> {
+  const language = { ...defaultLanguage('ca'), name: 'Català', englishName: 'Catalan' };
+  const text = 'gat gats gata dog dogs doga llop llops llopa';
+  await openProject(page, { ...createProject(language, { title: 'Català' }), sources: [newSource({ title: 'Un', text }, language)] }, 'endings');
+  await teach(page, 'gat', ['gats', 'gata']);
+}
+
+/** Says no to words in the word list, and comes back. */
+async function refuse(page: Page, ...refused: string[]): Promise<void> {
+  await goToPlace(page, 'words');
+  await page.getByRole('button', { name: 'All words' }).click();
+  for (const each of refused) {
+    await page.getByRole('button', { name: each, exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /^No/ }).click();
+  }
+  await goToPlace(page, 'endings');
+}
+
+/** What the dictionary does not know of the words in this project, under "Try it". */
+async function expectUnderlined(page: Page, ...unknown: string[]): Promise<void> {
+  await goToPlace(page, 'try');
+  await page.getByRole('textbox').fill('gat gats gata dog dogs doga');
+  await expect(page.locator('.try-copy .squiggle:not(.is-held):not([data-known])')).toHaveText(unknown);
+  await goToPlace(page, 'endings');
+}
+
+test('a form that was kept out stays out until somebody brings it back', async ({ page }) => {
+  await openCatalan(page);
+  await page.getByRole('button', { name: 'Accept 2 words' }).click();
+  await expect(page.getByText('3 words take these forms.')).toBeVisible();
+  await refuse(page, 'gats', 'dogs');
+  await expectUnderlined(page, 'gats', 'dogs');
+
+  // Neither is said anything about by a change that is not about it.
+  const isUsed = page.getByRole('checkbox', { name: 'Use it in the dictionary' });
+  await isUsed.uncheck();
+  await isUsed.check();
+  await expectUnderlined(page, 'gats', 'dogs');
+
+  await page.getByText('2 words with an answer').click();
+  const dog = page.locator('.member', { hasText: 'dog' });
+  await expect(dog).toContainText('doga');
+  await expect(dog).not.toContainText('dogs');
+  await dog.click();
+  const form = page.getByRole('dialog').getByRole('button', { name: /^dogs/ });
+  await expect(form).toHaveAttribute('aria-pressed', 'false');
+  await form.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+  await expect(dog).toContainText('dogs');
+  await expectUnderlined(page, 'gats');
+  // Both in one step.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expectUnderlined(page, 'gats', 'dogs');
+});
+
+test('a no in the word list counts for a row in which something else was marked before', async ({ page }) => {
+  await openCatalan(page);
+  const form = (name: string) => page.locator('.form-cell', { hasText: new RegExp(`^${name}`) });
+  const expectOn = async (states: Record<string, boolean>) => {
+    for (const [name, isOn] of Object.entries(states)) await expect(form(name)).toHaveAttribute('aria-pressed', String(isOn));
+  };
+  await form('doga').click();
+  await expectOn({ dogs: true, doga: false, llops: true, llopa: true });
+  await refuse(page, 'dogs');
+  await expectOn({ dogs: false, doga: false, llops: true, llopa: true });
+  await page.getByRole('button', { name: 'Accept 2 words' }).click();
+  await expect(page.getByText('3 words take these forms.')).toBeVisible();
+  await expectUnderlined(page, 'dogs', 'doga');
+
+  // Whoever wants to be asked again is asked as if for the first time.
+  await page.getByText('2 words with an answer').click();
+  await page.locator('.member', { hasText: 'dog' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ask me again' }).click();
+  await expectOn({ dogs: false, doga: true });
+  // Taking this back, and then the answer itself, brings back what was marked.
+  for (const words of ['3 words take these forms.', 'Only this word takes these forms so far.']) {
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('menuitem', { name: 'Undo' }).click();
+    await expect(page.getByText(words)).toBeVisible();
+  }
+  await expectOn({ dogs: false, doga: false, llops: true, llopa: true });
+});
+
+test('a press on a form of a word that is left out brings back the word with this form', async ({ page }) => {
+  await openEndings(page);
+  await teach(page, 'tala', ['talano', 'talaka', 'talan']);
+  const expectOn = async (...states: boolean[]) => {
+    for (const [column, isOn] of states.entries()) await expect(cell(page, 0, column)).toHaveAttribute('aria-pressed', String(isOn));
+  };
+  await cell(page, 0, 2).click();
+  await expectOn(true, true, false, true);
+  await cell(page, 0, 0).click();
+  await expectOn(false, false, false, false);
+  await cell(page, 0, 1).click();
+  await expectOn(true, true, false, true);
+  await cell(page, 0, 0).click();
+  await cell(page, 0, 2).click();
+  await expectOn(true, true, true, true);
 });
 
 test('nothing is offered together after many were left out', async ({ page }) => {
@@ -183,6 +299,11 @@ test('asks about endings that the texts suggest, and applies none by itself', as
   await expect(word(page)).not.toHaveValue('');
   await expect(form(page, 1)).not.toHaveValue('');
   await expect(form(page, 2)).toBeFocused();
+  // Coming back to the form as well.
+  await page.goto('./#/');
+  await expect(page.getByRole('button', { name: EXAMPLE })).toBeVisible();
+  await page.goBack();
+  await expect(form(page, 2)).toBeFocused();
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.locator('.taught-item')).toHaveCount(0);
 });
@@ -201,6 +322,84 @@ test('fits on a phone: forms go over several lines instead of off the side', asy
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator('.form-grid-frame')).not.toHaveAttribute('data-stacked', 'true');
+});
+
+test('a word that is left out has room for the note about that, in long words too', async ({ page }) => {
+  const language = { ...defaultLanguage('ca'), name: 'Català', englishName: 'Catalan' };
+  const text = ['gat', 'dog', 'llop'].flatMap((stem) => ['', 's', 'a', 'as'].map((ending) => stem + ending)).join(' ');
+  await openProject(page, { ...createProject(language, { title: 'Català' }), sources: [newSource({ title: 'Un', text }, language)] }, 'endings');
+  await teach(page, 'gat', ['gats', 'gata', 'gatas']);
+  // In English the forms fit side by side here, in French they do not.
+  await page.setViewportSize({ width: 390, height: 800 });
+  await switchLanguage(page, 'fr');
+  await expect(page.locator('.alike .form-grid-frame')).toHaveAttribute('data-stacked', 'true');
+  await expectNoSidewaysScroll(page);
+  const leaveOut = async (grid: Locator) => {
+    const word = grid.locator('.form-word').first();
+    const over = () => grid.locator('.form-grid-frame').evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth);
+    for (const width of [360, 390, 412, 430, 445, 460]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(word).toHaveAttribute('aria-pressed', 'true');
+      // On a slow computer it takes a moment until the forms stand below each other.
+      await expect.poll(over).toBeLessThanOrEqual(0);
+      await word.click();
+      await expect(word).toContainText('laissé de côté');
+      expect(await over(), `at ${width} pixels`).toBeLessThanOrEqual(0);
+      await word.click();
+    }
+  };
+  await leaveOut(page.locator('.alike'));
+  await page.locator('.alike .button-primary').click();
+  await page.locator('.drawer summary').click();
+  await page.locator('.member').first().click();
+  await leaveOut(page.getByRole('dialog'));
+});
+
+test('what somebody has begun to teach is still there after a look at another place', async ({ page }) => {
+  await openProject(page, { ...createProject(defaultLanguage('yo'), { title: 'Ìwé' }), sources: [newSource({ title: 'Ìwé', text: 'ilé wa' }, defaultLanguage('yo'))] }, 'endings');
+  const other = page.url();
+  await openEndings(page);
+  await word(page).fill('tala');
+  await form(page, 1).fill('talano');
+  await form(page, 2).fill('talak');
+  await goToPlace(page, 'words');
+  await goToPlace(page, 'endings');
+  await expect(word(page)).toHaveValue('tala');
+  await expect(form(page, 2)).toHaveValue('talak');
+  await form(page, 2).fill('talaka');
+  await page.getByRole('button', { name: 'Find words that behave alike' }).click();
+  await expect(page.getByRole('grid')).toBeVisible();
+  await page.getByRole('button', { name: 'All endings' }).click();
+
+  // What was taught or given up does not come back.
+  await page.getByRole('button', { name: 'Teach another word' }).click();
+  await expect(word(page)).toHaveValue('');
+  await word(page).fill('suni');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Teach another word' }).click();
+  await expect(word(page)).toHaveValue('');
+  // Nor does it go into another project, also when the page is not loaded again on the way there.
+  await word(page).fill('suni');
+  await page.goto(other);
+  await expect(page.locator('.workspace-title')).toHaveText('Ìwé');
+  await expect(word(page)).toHaveValue('');
+});
+
+test('a grid that is measured again leaves the page where it is', async ({ page }) => {
+  await openEndings(page);
+  // Each word is a block with its forms below it, and much higher than its line in the table.
+  await teach(page, 'tala', ['talano', 'talaka', 'talan', 'talashi', 'talari', 'talamu', 'talapo']);
+  await expect(page.locator('.form-grid-frame')).toHaveAttribute('data-stacked', 'true');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  const before = await page.evaluate(() => scrollY);
+  await page.getByRole('checkbox', { name: 'Use it in the dictionary' }).uncheck();
+  await expect(page.getByText('Switched off')).toBeVisible();
+  expect(await page.evaluate(() => scrollY)).toBe(before);
+  // Here it is measured for sure. Whoever is at the end of the page stays there.
+  await page.setViewportSize({ width: 1240, height: 720 });
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done)))));
+  await expect(page.locator('.form-grid-frame')).toHaveAttribute('data-stacked', 'true');
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeLessThan(50);
 });
 
 test('arrow keys follow the direction of the writing', async ({ page }) => {

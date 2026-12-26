@@ -1,8 +1,8 @@
 import { useSignal } from '@preact/signals';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect } from 'preact/hooks';
 import { locale, t } from '../../i18n/index.ts';
 import { useLive } from '../../state/index.ts';
-import { Button, Dialog, Main, Notice, PageHead, Progress } from '../../ui/index.ts';
+import { askBeforeClosing, Button, Dialog, Main, Notice, PageHead, Progress } from '../../ui/index.ts';
 import { EditWords } from './EditWords.tsx';
 import { Facts } from './Facts.tsx';
 import { FreshText } from './FreshText.tsx';
@@ -39,7 +39,6 @@ function Workbench({ dictionary }: { dictionary: Opened }) {
     <>
       <header class="repair-head">
         <h1>{t('repair.heading', { name: dictionary.pkg.name })}</h1>
-        {now && <Facts facts={now} />}
         <div class="row">
           <Button kind="quiet" icon="undo" disabled={!canUndo.value} onClick={undo}>
             {t('repair.undo')}
@@ -48,6 +47,7 @@ function Workbench({ dictionary }: { dictionary: Opened }) {
             {t('repair.another')}
           </Button>
         </div>
+        {now && <Facts facts={now} />}
       </header>
       {facts.error.value && (
         <Notice kind="problem" title={t('repair.checkFailed')}>
@@ -82,7 +82,7 @@ function Workbench({ dictionary }: { dictionary: Opened }) {
 }
 
 function useUndoKey(): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
       // Text fields have an undo of their own.
@@ -97,10 +97,9 @@ function useUndoKey(): void {
 
 /** The browser asks before it closes the page while something would be lost. */
 function useUnloadGuard(isNeeded: boolean): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isNeeded) return;
-    const guard = (event: BeforeUnloadEvent) => event.preventDefault();
-    addEventListener('beforeunload', guard);
-    return () => removeEventListener('beforeunload', guard);
+    addEventListener('beforeunload', askBeforeClosing);
+    return () => removeEventListener('beforeunload', askBeforeClosing);
   }, [isNeeded]);
 }

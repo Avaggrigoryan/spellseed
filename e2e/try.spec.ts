@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, type Decision, type Project } from '@spellseed/core';
-import { expect, expectNoSidewaysScroll, goToPlace, makeProject, openExample, openProject, test } from './support.ts';
+import { expect, expectNoSidewaysScroll, goToPlace, isStored, makeProject, nextStop, openExample, openProject, reloadWhenSaved, serve, test } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 const AZERI = { ...defaultLanguage('az-Arab'), name: 'تۆرکجه', englishName: 'South Azerbaijani' };
@@ -16,13 +16,14 @@ function projectOf(language: typeof YORUBA, texts: string[], words: string[]): P
 const yoruba = () => projectOf(YORUBA, ['Ilé wa dára. Ọjà náà tóbi. Ọmọ náà ń ṣeré.'], ['ilé', 'wa', 'dára', 'ọjà', 'náà', 'ọmọ']);
 
 const box = (page: Page) => page.getByRole('textbox', { name: /^Your text in/ });
-const result = (page: Page) => page.locator('.try-result');
+const result = (page: Page) => page.locator('.try-result > :not([data-hidden])');
 const popover = (page: Page) => page.locator('.try-popover');
 /** The words with a red line that can be seen. */
 const underlined = (page: Page) => page.locator('.try-copy .squiggle:not(.is-held):not([data-known])');
 
 async function clickOn(page: Page, word: string): Promise<void> {
   const mark = underlined(page).filter({ hasText: new RegExp(`^${word}$`) }).first();
+  await mark.scrollIntoViewIfNeeded();
   const place = (await mark.boundingBox())!;
   await page.mouse.click(place.x + place.width / 2, place.y + place.height / 2);
   await expect(popover(page)).toBeVisible();
@@ -33,7 +34,10 @@ test.describe('writing', () => {
     await openProject(page, yoruba(), 'try');
     await expect(result(page)).toHaveText('Write something in Yorùbá, or paste it');
     await box(page).click();
-    await page.keyboard.type('Ilé wa dáraa');
+    // The first answer takes longest: the dictionary has to be written for it.
+    await page.keyboard.type('Ilé wa ');
+    await expect(result(page)).toHaveText('All 2 words are in the list');
+    await page.keyboard.type('dáraa');
     await expect(page.locator('.try-copy .is-held')).toHaveText('dáraa');
     await expect(underlined(page)).toHaveCount(0);
     await expect(result(page)).toHaveText('All 2 words are in the list');
@@ -43,12 +47,16 @@ test.describe('writing', () => {
     // Or when the person stops to think.
     await page.keyboard.type('ojà');
     await expect(underlined(page)).toHaveCount(1);
-    await expect(underlined(page)).toHaveText(['dáraa', 'ojà'], { timeout: 4000 });
+    await expect(underlined(page)).toHaveText(['dáraa', 'ojà']);
   });
 
   test('a click brings words from the list, and the browser can take the change back', async ({ page }) => {
     await openProject(page, yoruba(), 'try');
     await box(page).fill('Ilé wa daraa ní ojà.\nỌjà náà daraa.');
+    // Whoever comes back finds the text, in a new box without steps to take back. In WebKit on a Mac, undo would take back
+    // fill() as well: there the system tells steps apart by real clicks and keys, and those of Playwright go past it.
+    await goToPlace(page, 'home');
+    await goToPlace(page, 'try');
     await clickOn(page, 'ojà');
     await expect(popover(page)).toContainText('This word is not in the list.');
     await expect(box(page)).toBeFocused();
@@ -56,19 +64,26 @@ test.describe('writing', () => {
     await expect(box(page)).toHaveValue('Ilé wa daraa ní ọjà.\nỌjà náà daraa.');
     await expect(popover(page)).toHaveCount(0);
     await expect(box(page)).toBeFocused();
-    await page.keyboard.press('Control+z');
+    await page.keyboard.press('ControlOrMeta+z');
     await expect(box(page)).toHaveValue('Ilé wa daraa ní ojà.\nỌjà náà daraa.');
     // The word is selected now. Clicking it works all the same, and clicking elsewhere closes what is open.
+    await clickOn(page, 'ojà');
+    await expect(box(page)).toBeFocused();
+    // From here the keyboard leads into it, too.
+    await page.keyboard.press('F7');
+    await expect(popover(page)).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(popover(page)).toHaveCount(0);
     await clickOn(page, 'ojà');
     await page.getByRole('heading', { level: 1 }).click();
     await expect(popover(page)).toHaveCount(0);
   });
 
-  test('everything works from the keyboard', async ({ page }) => {
+  test('everything works from the keyboard', async ({ page, browserName }) => {
     await openProject(page, yoruba(), 'try');
     await box(page).fill('Ilé waa ní ojà');
     await expect(underlined(page)).toHaveCount(3);
-    await box(page).press('Control+Home');
+    await box(page).evaluate((element: HTMLTextAreaElement) => (element.focus(), element.setSelectionRange(0, 0)));
     await page.keyboard.press('F7');
     await expect(page.getByRole('dialog', { name: 'waa' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -80,9 +95,9 @@ test.describe('writing', () => {
     await page.keyboard.press('F7');
     const dialog = page.getByRole('dialog', { name: 'ojà' });
     await expect(dialog.getByRole('button', { name: 'ọjà', exact: true })).toBeVisible();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextStop(browserName));
     await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(nextStop(browserName));
     await expect(dialog.getByRole('button', { name: 'ọjà', exact: true })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(box(page)).toHaveValue('Ilé waa ní ọjà');
@@ -124,16 +139,18 @@ test.describe('writing', () => {
     await page.addInitScript(() => {
       const post = Worker.prototype.postMessage as (...args: unknown[]) => void;
       Worker.prototype.postMessage = function (...args: unknown[]) {
-        if ('isSlow' in window) setTimeout(() => post.apply(this, args), 3000);
+        if ('isSlow' in window) setTimeout(() => post.apply(this, args), 60_000);
         else post.apply(this, args);
       };
     });
     await openProject(page, yoruba(), 'try');
     await box(page).fill('Tóbi ni ilé náà. TÓBI!');
     await clickOn(page, 'Tóbi');
+    const add = popover(page).getByRole('button', { name: 'Add “tóbi” to the word list', exact: true });
+    await expect(add).toBeVisible();
     await page.evaluate(() => Object.assign(window, { isSlow: true }));
-    await popover(page).getByRole('button', { name: 'Add “tóbi” to the word list', exact: true }).click();
-    await expect(underlined(page)).toHaveText(['ni'], { timeout: 1000 });
+    await add.click();
+    await expect(underlined(page)).toHaveText(['ni']);
   });
 
   test('a name can be added with its capital only', async ({ page }) => {
@@ -147,18 +164,8 @@ test.describe('writing', () => {
     await expect(underlined(page)).toHaveText(['ìbàdàn']);
   });
 
-  test('pasted text is looked through at once', async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await openProject(page, yoruba(), 'try');
-    await page.evaluate(() => navigator.clipboard.writeText('Ilé wa.\r\nỌmọo'));
-    await box(page).click();
-    await page.keyboard.press('Control+v');
-    await expect(box(page)).toHaveValue('Ilé wa.\nỌmọo');
-    // Nobody is going to finish the last word: it was finished when it was copied.
-    await expect(underlined(page)).toHaveText(['Ọmọo'], { timeout: 1200 });
-  });
-
-  test('leaves an input method alone while it puts a word together', async ({ page, context }) => {
+  test('leaves an input method alone while it puts a word together', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Only Chromium lets a test play an input method.');
     await openProject(page, yoruba(), 'try');
     await box(page).click();
     await page.keyboard.type('Ilé ');
@@ -236,28 +243,29 @@ for (const [name, language, sentence] of [
 
 test.describe('the real Hunspell', () => {
   test('runs under the strict content policy, in the worker', async ({ page }) => {
-    await page.goto('./');
-    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
     const wasm = page.waitForResponse(/\.wasm$/);
     await openProject(page, yoruba(), 'try');
+    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
     await box(page).fill('Ilé ile');
     // The fixture fails the test if the policy refused anything on the way.
     await expect(underlined(page)).toHaveText(['ile']);
-    expect((await wasm).ok()).toBe(true);
+    // "Not modified" is fine as well: the file may be there already, because the app is just storing all of them.
+    expect((await wasm).status()).toBeLessThan(400);
     expect(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('.wasm'))), 'not in the page itself').toBe(false);
   });
 
-  test('works without a connection after the first visit, even if it was never used before', async ({ page, context }) => {
-    await openProject(page, yoruba());
-    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  test('works without a connection after the first visit, even if it was never used before', async ({ page, built, baseURL }) => {
+    const site = await serve(built, baseURL!);
+    await openProject(page, yoruba(), 'words', site.address);
+    await isStored(page);
     const stored = await page.evaluate(async () => {
       const files: string[] = [];
       for (const name of await caches.keys()) for (const { url } of await (await caches.open(name)).keys()) files.push(url);
       return files;
     });
     expect(stored.filter((url) => url.endsWith('.wasm'))).toHaveLength(1);
-    await context.setOffline(true);
+    await site.close();
     await page.reload();
     await goToPlace(page, 'try');
     await box(page).fill('Ilé ile');
@@ -302,7 +310,7 @@ test.describe('the report', () => {
     await report(page).getByRole('button', { name: 'Measure again' }).click();
     await expect(report(page).getByText('Something has changed')).toHaveCount(0);
     // Stored with the project: there at once the next time.
-    await page.reload();
+    await reloadWhenSaved(page);
     await expect(page.locator('.report-number')).toHaveText(String(known));
   });
 

@@ -36,6 +36,10 @@
   .dialog-body {
     padding: 0 var(--space-5) var(--space-5);
   }
+  /* It would come up small and grow a moment later, with its buttons moving under the hand. */
+  .dialog:has(> .dialog-body > .progress:only-child) {
+    animation: appear 1ms 400ms backwards;
+  }
   .dialog-actions {
     display: flex;
     flex-wrap: wrap;

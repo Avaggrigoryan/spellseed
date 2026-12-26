@@ -1,11 +1,11 @@
 import { useSignal } from '@preact/signals';
-import { passingSpellings, type Project } from '@spellseed/core';
+import { passesWith, type Project } from '@spellseed/core';
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatNumber, t, tx } from '../../../i18n/index.ts';
-import { errorText } from '../../../state/errors.ts';
+import { errorText, unexpectedText } from '../../../state/errors.ts';
 import { store, worker } from '../../../state/index.ts';
-import { announce, Button, Notice, Sheet, toast, UserText } from '../../../ui/index.ts';
-import { deciding } from '../words/answers.ts';
+import { AS_TYPED, announce, Button, Notice, Sheet, toast, UserText } from '../../../ui/index.ts';
+import { asWritten, deciding } from '../words/answers.ts';
 import { signature } from '../words/reviewer.ts';
 import { MarkedText, type Findings, type Place } from './marked-text.ts';
 import { WordPopover } from './WordPopover.tsx';
@@ -102,19 +102,22 @@ export function TryText({ project }: { project: Project }) {
   const showPassage = async () => {
     try {
       const at = passage.value ? passage.value.at + 1 : 0;
+      const before = box.current!.value;
       const { pieces, source } = await worker.call('page', { at });
+      // Somebody may have gone elsewhere, or written something meanwhile.
+      if (box.current?.value !== before) return;
       typeAll(pieces.map(([text]) => text).join(''));
       passage.value = { at, source };
     } catch (error) {
-      toast(t('common.unexpected', { reason: errorText(error) }));
+      toast(unexpectedText(error));
     }
   };
 
   const add = (word: string) => {
     // "Tóbi" and "TÓBI" pass once "tóbi" is in the list.
-    marked.current!.expect((written) => passingSpellings(written, language.casing).includes(word));
+    marked.current!.expect((written) => passesWith(written, word, language.casing));
     close(box.current);
-    store.edit({ decisions: deciding(project, [{ word, verdict: 'yes', ...signature() }]) }, { key: 'try.stepAdd', values: { word } });
+    store.edit({ decisions: deciding(project, [asWritten(project, word)], { verdict: 'yes', ...signature() }) }, { key: 'try.stepAdd', values: { word } });
   };
 
   const showFirst = (word: string, opener: HTMLElement) => {
@@ -134,9 +137,15 @@ export function TryText({ project }: { project: Project }) {
 
   const found = findings.value;
   const isEmpty = !found || found.words === 0;
+  const invitation = t('try.write', { language: language.name });
   return (
     <section class="try" aria-label={t('try.boxTitle')}>
-      <p class="try-result">{found ? resultText(found, language.name) : t('try.write', { language: language.name })}</p>
+      <p class="try-result turns">
+        <span>{found ? resultText(found, language.name) : invitation}</span>
+        {/* The longest ones keep their room, so that the box below stays where it is while somebody writes. */}
+        <span data-hidden>{invitation}</span>
+        <span data-hidden>{t('try.unlisted', { count: 999, total: formatNumber(9999) })}</span>
+      </p>
       {failure.value && (
         <Notice kind="problem" title={t('try.failedTitle')}>
           <p>{t('try.failedBody', { reason: failure.value })}</p>
@@ -158,10 +167,7 @@ export function TryText({ project }: { project: Project }) {
                   ref={box}
                   class="try-box"
                   aria-describedby={`${boxId}-keys`}
-                  spellcheck={false}
-                  autocapitalize="off"
-                  autocorrect="off"
-                  autocomplete="off"
+                  {...AS_TYPED}
                   onInput={(event) => {
                     drafts.set(id, event.currentTarget.value);
                     if (event.currentTarget.value === '') passage.value = null;

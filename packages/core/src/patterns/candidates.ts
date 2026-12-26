@@ -1,13 +1,16 @@
-import type { Lexicon, Pattern, PatternCandidate, WordState } from '../types.ts';
+import { decisionOf, refusedBy } from '../review/spelling.ts';
+import type { Lexicon, Pattern, PatternCandidate, Project, WordState } from '../types.ts';
 import { compareWords, lowerCase, type Casing } from '../util.ts';
 import { learn, type Answer } from './model.ts';
-import { applyOp } from './ops.ts';
+import { formsOf } from './ops.ts';
 
 export interface CandidateOptions {
   /** `language.casing`. Default "default". */
   casing?: Casing;
   /** From `wordStates`. Words the user rejected are neither offered nor taken as evidence. */
   states?: readonly WordState[];
+  /** With these a word is offered in the capitals that somebody said yes to, whatever others the texts have, and without refused forms. */
+  decisions?: Project['decisions'];
   /** At most this many, best first. Default: all. */
   limit?: number;
 }
@@ -23,8 +26,10 @@ export function findCandidates(
   lexicon: Lexicon,
   options: CandidateOptions = {},
 ): PatternCandidate[] {
-  const { casing = 'default', states, limit = Infinity } = options;
+  const { casing = 'default', states, decisions = new Map(), limit = Infinity } = options;
   const { entries } = lexicon;
+  const said = { decisions, language: { casing } };
+  const isRefused = refusedBy(said);
   const answers = answersOf(pattern.members.filter(({ via }) => via !== 'bulk'), lexicon, casing);
   const known = answersOf(pattern.members, lexicon, casing);
   const { rows, forms: found, scores } = learn(pattern.ops, lexicon, casing, answers, refusedEntries(states));
@@ -39,8 +44,10 @@ export function findCandidates(
     return scores[b]! - scores[a]! || y.count - x.count || compareWords(x.word, y.word);
   });
   return order.slice(0, limit).map((row) => {
-    const { word } = entries[rows[row]!]!;
-    const forms = pattern.ops.map((op) => applyOp(word, op));
+    const entry = entries[rows[row]!]!;
+    const decision = decisionOf(entry, said);
+    const word = decision?.verdict === 'yes' ? decision.word : entry.word;
+    const forms = formsOf(pattern, word).map((form) => (form !== null && isRefused(form) ? null : form));
     const seen = forms.filter((form, i): form is string => form !== null && found[row * forms.length + i]! >= 0);
     return { word, seen, forms, score: scores[row]! };
   });

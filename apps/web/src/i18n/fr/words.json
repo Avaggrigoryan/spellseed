@@ -11,6 +11,7 @@
   "nextAnswers": { "one": "La prochaine réponse couvre environ {share} de votre texte.", "many": "Les {count} prochaines réponses couvrent environ {share} de votre texte.", "other": "Les {count} prochaines réponses couvrent environ {share} de votre texte." },
   "nextAnswersFew": { "one": "Le mot qui reste est rare : la prochaine réponse couvre moins de 0,1 % de votre texte.", "many": "Les mots qui restent sont rares : les {count} prochaines réponses couvrent moins de 0,1 % de votre texte.", "other": "Les mots qui restent sont rares : les {count} prochaines réponses couvrent moins de 0,1 % de votre texte." },
   "waiting": { "one": "Encore {count} mot.", "many": "Encore {count} de mots. Arrêtez-vous quand vous voulez.", "other": "Encore {count} mots. Arrêtez-vous quand vous voulez." },
+  "goOn": "Continuer",
   "tryEndings": "<link>Apprendre des terminaisons à Spellseed</link> en règle beaucoup d’un coup.",
   "putOff": { "one": "Vous avez remis {count} mot à plus tard.", "many": "Vous avez remis {count} de mots à plus tard.", "other": "Vous avez remis {count} mots à plus tard." },
   "lookAtLater": { "one": "Le regarder maintenant", "many": "Les regarder maintenant", "other": "Les regarder maintenant" },

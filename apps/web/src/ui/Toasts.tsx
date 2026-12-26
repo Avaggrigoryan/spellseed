@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { t } from '../i18n/index.ts';
 import { Button } from './Button.tsx';
 import './notice.css';
@@ -6,6 +6,8 @@ import './notice.css';
 export interface ToastAction {
   label: string;
   run: () => void;
+  /** Reads signals. When it turns false, the message goes. */
+  isPossible?: () => boolean;
 }
 
 interface ToastItem {
@@ -22,6 +24,11 @@ let nextId = 1;
 const dismiss = (id: number) => {
   toasts.value = toasts.value.filter((toast) => toast.id !== id);
 };
+
+effect(() => {
+  const possible = toasts.value.filter(({ action }) => action?.isPossible?.() ?? true);
+  if (possible.length < toasts.value.length) toasts.value = possible;
+});
 
 /** Says that something happened, and can offer one way to react. One with an action stays until it is used or closed. */
 export function toast(text: string, action?: ToastAction): void {

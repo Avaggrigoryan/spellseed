@@ -46,6 +46,7 @@
   "redone": "Rétabli : {what}",
   "nothingToUndo": "Rien à annuler",
   "nothingToRedo": "Rien à rétablir",
+  "undoLater": "D’autres étapes ont suivi celle-ci. Utilisez Annuler dans le menu jusqu’à ce que celle-ci soit annulée aussi.",
   "differences": { "one": "Sur {count} point, deux personnes ont répondu différemment. Il attend que quelqu’un le règle.", "many": "Sur {count} de points, deux personnes ont répondu différemment. Ils attendent que quelqu’un les règle.", "other": "Sur {count} points, deux personnes ont répondu différemment. Ils attendent que quelqu’un les règle." },
   "differencesOpen": "Regarder les différences",
   "goToTexts": "Ajouter un texte"

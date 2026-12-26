@@ -29,24 +29,37 @@ export function FormGrid({ language, pattern, rows, markOf, onMark, describedBy 
   const stopRow = Math.min(row, rows.length - 1);
   // A form that does not fit is no button, so the word itself takes its place.
   const stop = [stopRow, column > 0 && !rows[stopRow]?.forms[column - 1] ? 0 : column];
+  /** What decides how much room it takes, in the language of the interface too. */
+  const content = JSON.stringify([
+    t('endings.word'), t('endings.rowOut'), pattern.example.base, pattern.ops, rows.map(({ word, forms }) => [word, forms.map((form) => form?.text)]),
+  ]);
 
   useLayoutEffect(() => {
     const element = box.current!;
     const fit = () => {
-      // Measured as a table each time: only that says whether it would fit.
+      // Measured as a table each time: only that says whether it would fit. A table is lower, and a page that gets shorter
+      // even for a moment is moved by Safari when somebody has scrolled down to its end.
+      element.style.minBlockSize = `${element.offsetHeight}px`;
       delete element.dataset.stacked;
       if (element.scrollWidth > element.clientWidth) element.dataset.stacked = 'true';
+      element.style.minBlockSize = '';
     };
     fit();
     let width = element.clientWidth;
+    let frame = 0;
     const observer = new ResizeObserver(() => {
       if (element.clientWidth === width) return;
       width = element.clientWidth;
-      fit();
+      // Not at once: browsers call it an error when what is watched changes its size again while they tell of it.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
     });
     observer.observe(element);
-    return () => observer.disconnect();
-  }, [rows, pattern]);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [content]);
 
   const cellAt = (y: number, x: number) => box.current!.querySelector<HTMLElement>(`[data-at="${y}/${x}"]`);
 
@@ -68,8 +81,8 @@ export function FormGrid({ language, pattern, rows, markOf, onMark, describedBy 
     const mark = markOf(row);
     if (column === null) return onMark(row, { ...mark, out: !mark.out });
     const off = new Set(mark.off);
-    if (!off.delete(column)) off.add(column);
-    // Whoever says something about a form of the word means the word to belong.
+    // Whoever says something about a form of the word means the word to belong. All forms of one that is left out are struck out.
+    if (!off.delete(column) && !mark.out) off.add(column);
     onMark(row, { out: false, off });
   };
 
@@ -84,7 +97,10 @@ export function FormGrid({ language, pattern, rows, markOf, onMark, describedBy 
     <div class="form-grid-frame" ref={box} dir={language.direction}>
       <div class="form-grid" role="grid" aria-label={t('endings.grid')} aria-describedby={describedBy} onKeyDown={onKeyDown}>
         <div role="row" class="form-grid-head">
-          <div role="columnheader">{t('endings.word')}</div>
+          <div role="columnheader">
+            {t('endings.word')}
+            <span class="form-note" data-hidden>{t('endings.rowOut')}</span>
+          </div>
           {pattern.ops.map((op, index) => (
             <div role="columnheader" key={index}>
               {applyOp(pattern.example.base, op) !== null && <OpWord language={language} op={op} base={pattern.example.base} size="plain" />}

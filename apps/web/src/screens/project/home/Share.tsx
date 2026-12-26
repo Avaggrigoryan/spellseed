@@ -1,7 +1,7 @@
 import type { Project } from '@spellseed/core';
 import { formatNumber, t } from '../../../i18n/index.ts';
 import { href } from '../../../router.ts';
-import { errorText } from '../../../state/errors.ts';
+import { unexpectedText } from '../../../state/errors.ts';
 import { download, fileName, saveAsFile } from '../../../state/files.ts';
 import { store, worker } from '../../../state/index.ts';
 import { Button, Icon, toast } from '../../../ui/index.ts';
@@ -12,7 +12,7 @@ async function saveWithoutTexts({ info, language }: Project): Promise<void> {
     download(file, await worker.call('packToShare', { texts: false }), 'application/zip');
     toast(t('shell.savedFile', { file }));
   } catch (error) {
-    toast(t('common.unexpected', { reason: errorText(error) }));
+    toast(unexpectedText(error));
   }
 }
 

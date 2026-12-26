@@ -1,11 +1,11 @@
 import { useSignal } from '@preact/signals';
-import type { Project } from '@spellseed/core';
+import { passesWith, type Project } from '@spellseed/core';
 import type { ComponentChildren, Ref } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { Button, Squiggle, TextField, UserText } from '../../../ui/index.ts';
 import type { WordCard } from '../../../worker/word-cards.ts';
-import { decisionOn, readWord } from './answers.ts';
+import { answerOn, readWord, rightCapitals } from './answers.ts';
 import { keysOn } from './keys.ts';
 import type { Answer } from './record.ts';
 
@@ -19,6 +19,9 @@ interface Props {
   withKeys?: boolean;
 }
 
+/** Two clicks within so many milliseconds are one double click, on nearly every computer. */
+const DOUBLE_CLICK = 400;
+
 /** The likely right word, when one is known. */
 export function likelyWord({ word, reasons }: WordCard): string | undefined {
   const near = reasons.find((reason) => reason.kind === 'near-common');
@@ -28,13 +31,22 @@ export function likelyWord({ word, reasons }: WordCard): string | undefined {
 /** One word, very large, and the ways to answer. The buttons stay the same ones from word to word, and so does the focus. */
 export function Ask({ project, card, onAnswer, writing, onWriting, withKeys = false }: Props) {
   const { language } = project;
-  const { word, otherCase } = card;
-  const decision = decisionOn(project, word);
+  const { word } = card;
+  const decision = answerOn(project, card);
   const verdict = decision?.verdict;
+  const accepted = verdict === 'yes' ? decision!.word : undefined;
+  const otherCase = accepted && accepted !== word ? accepted : card.otherCase;
   const isKnown = verdict ? verdict === 'yes' : !['open', 'later', 'no'].includes(card.standing);
-  const likely = likelyWord(card);
+  const likely = likelyWord(card) ?? rightCapitals(project, card);
   const theirs = (text: string) => <UserText language={language} size="plain">{text}</UserText>;
   const key = (letter: string) => (withKeys ? <Key>{letter}</Key> : null);
+
+  const since = useRef(0);
+  useLayoutEffect(() => void (since.current = performance.now()), [word]);
+  /** The second half of a double click would be an answer about the next word, which has come under the hand by then. */
+  const answer = (given: Answer) => ({ detail, timeStamp }: MouseEvent) => {
+    if (detail < 2 || timeStamp - since.current > DOUBLE_CLICK) onAnswer(given);
+  };
 
   return (
     <div class="ask">
@@ -45,27 +57,27 @@ export function Ask({ project, card, onAnswer, writing, onWriting, withKeys = fa
       </p>
       <p class="soft ask-times"><Times card={card} /></p>
       <div class="ask-answers">
-        <Button icon="check" pressed={verdict === 'yes'} onClick={() => onAnswer({ verdict: 'yes', word })}>
+        <Button icon="check" pressed={accepted === word} onClick={answer({ verdict: 'yes', word })}>
           {t('words.yes')}
           {key('Y')}
         </Button>
-        <Button icon="cross" pressed={verdict === 'no'} onClick={() => onAnswer({ verdict: 'no', word })}>
+        <Button icon="cross" pressed={verdict === 'no'} onClick={answer({ verdict: 'no', word })}>
           {t('words.no')}
           {key('N')}
         </Button>
-        <Button pressed={verdict === 'later'} onClick={() => onAnswer({ verdict: 'later', word })}>
+        <Button pressed={verdict === 'later'} onClick={answer({ verdict: 'later', word })}>
           {t('words.later')}
           {key('L')}
         </Button>
       </div>
       <div class="ask-more">
         {otherCase && (
-          <Button onClick={() => onAnswer({ verdict: 'yes', word, as: otherCase })}>
+          <Button pressed={accepted === otherCase} onClick={answer({ verdict: 'yes', word, as: otherCase })}>
             <span>{tx('words.yesWritten', { word: theirs(otherCase) })}</span>
           </Button>
         )}
         {likely && (
-          <Button pressed={decision?.fix === likely} onClick={() => onAnswer({ verdict: 'fix', word, fix: likely })}>
+          <Button pressed={decision?.fix === likely} onClick={answer({ verdict: 'fix', word, fix: likely })}>
             <span>{tx('words.should', { word: theirs(likely) })}</span>
           </Button>
         )}
@@ -93,12 +105,12 @@ function Times({ card: { count, sources } }: { card: WordCard }) {
 /** Free entry of the right word. The likely one stands there already, marked, so that Enter takes it and typing replaces it. */
 function Write({ project, card, onAnswer, onClose }: Pick<Props, 'project' | 'card' | 'onAnswer'> & { onClose: () => void }) {
   const { language } = project;
-  const { word } = card;
-  const text = useSignal(decisionOn(project, word)?.fix ?? likelyWord(card) ?? word);
+  const { word, otherCase } = card;
+  const text = useSignal(answerOn(project, card)?.fix ?? likelyWord(card) ?? rightCapitals(project, card) ?? word);
   const error = useSignal<'words.writeNotAWord' | 'words.writeSame' | null>(null);
   const input: Ref<HTMLInputElement> & { current: HTMLInputElement | null } = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = document.activeElement;
     input.current!.focus();
     input.current!.select();
@@ -113,6 +125,8 @@ function Write({ project, card, onAnswer, onClose }: Pick<Props, 'project' | 'ca
     const fix = readWord(text.value, language);
     if (!fix) error.value = 'words.writeNotAWord';
     else if (fix === word) error.value = 'words.writeSame';
+    // In these capitals the word passes too, so it does not stay out.
+    else if (fix === otherCase || passesWith(word, fix, language.casing)) onAnswer({ verdict: 'yes', word, as: fix });
     else onAnswer({ verdict: 'fix', word, fix });
   };
 

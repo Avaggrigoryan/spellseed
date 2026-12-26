@@ -78,6 +78,13 @@ describe('renderServiceWorker', () => {
     expect(await renderServiceWorker(source, [['a.js', '1'], ['b.js', '3']])).not.toBe(one);
     expect(one).not.toMatch(/__VERSION__|__PRECACHE__|interface|as unknown/);
   });
+
+  it('runs in strict mode, which WebKit from around the time of Safari 16.4 needs', async () => {
+    const code = await renderServiceWorker(`${source}\nresult = (function () { return this === undefined; })();`, []);
+    const context = { registration: { scope: SCOPE }, addEventListener: () => undefined, result: false };
+    runInNewContext(code, context);
+    expect(context.result).toBe(true);
+  });
 });
 
 describe('service worker', () => {

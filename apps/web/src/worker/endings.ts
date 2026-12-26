@@ -1,6 +1,6 @@
 import {
-  applyOp, bulkAdvice, findCandidates, formsOf, rowsToCheck, suggestEndings, titleCase, wordKey, type EndingSuggestion, type Pattern,
-  type PatternCandidate, type PatternMember, type Project,
+  applyOp, bulkAdvice, findCandidates, formsOf, isRefused, refusedBy, rowsToCheck, shapeOf, suggestEndings, wordKey,
+  type EndingSuggestion, type Pattern, type PatternCandidate, type PatternMember, type Project,
 } from '@spellseed/core';
 import type { View } from './view.ts';
 
@@ -45,14 +45,13 @@ export interface PatternFacts {
 
 const find = (project: Project, id: string) => project.patterns.find((pattern) => pattern.id === id);
 
-function rowMaker(project: Project, { lexicon, states }: View, pattern: Pattern) {
+function rowMaker(project: Project, { lexicon }: View, pattern: Pattern) {
   const { casing } = project.language;
   return (word: string): FormRow => {
     const forms = formsOf(pattern, word).map((text): FormCell | null => {
       if (text === null) return null;
-      const id = lexicon.byKey.get(wordKey(text, casing));
-      const isRefused = project.decisions.get(text)?.verdict === 'no' || (id !== undefined && states[id] === 'no');
-      return { text, standing: isRefused ? 'refused' : id === undefined ? 'guessed' : 'seen' };
+      // It would go into the dictionary just like this. So a yes to the name "Bali" does not speak for a form "bali".
+      return { text, standing: isRefused(text, project) ? 'refused' : lexicon.byKey.has(wordKey(text, casing)) ? 'seen' : 'guessed' };
     });
     const id = lexicon.byKey.get(wordKey(word, casing));
     return { word, count: id === undefined ? 0 : lexicon.entries[id]!.count, forms };
@@ -74,7 +73,7 @@ export function patternRows(project: Project, view: View, { id, now, passed, cou
   const pattern = find(project, id);
   if (!pattern) return { rows: [], next: [], candidates: 0, bulk: null };
   const { lexicon, states } = view;
-  const candidates = findCandidates(pattern, lexicon, { casing: project.language.casing, states });
+  const candidates = findCandidates(pattern, lexicon, { casing: project.language.casing, states, decisions: project.decisions });
   const byWord = new Map(candidates.map((candidate) => [candidate.word, candidate]));
   const kept = now.map((word) => byWord.get(word)).filter((candidate): candidate is PatternCandidate => candidate !== undefined);
   const waiting = candidates.filter(({ word }) => !passed.includes(word));
@@ -104,16 +103,20 @@ export function formRow(project: Project, view: View, id: string, word: string):
 
 export function patternFacts(project: Project, { lexicon, knownBy }: View): PatternFacts[] {
   const { casing } = project.language;
+  const isOut = refusedBy(project);
   return project.patterns.map((pattern) => {
     const yes = pattern.members.filter(({ verdict }) => verdict === 'yes');
     const made = new Set<string>();
+    const add = (word: string) => {
+      if (!isOut(word)) made.add(word);
+    };
     for (const { word, except } of yes) {
-      made.add(word);
+      add(word);
       formsOf(pattern, word).forEach((form, index) => {
-        if (form !== null && !except.includes(index)) made.add(form);
+        if (form !== null && !except.includes(index)) add(form);
       });
     }
-    for (const form of pattern.example.forms) if (!hasForm(pattern, form)) made.add(form);
+    for (const form of pattern.example.forms) if (!hasForm(pattern, form)) add(form);
     const entries = new Set([...made].map((form) => lexicon.byKey.get(wordKey(form, casing))).filter((id) => id !== undefined));
     return {
       id: pattern.id,
@@ -139,7 +142,7 @@ export function relativesOf(project: Project, { lexicon, states }: View, word: s
   const key = wordKey(word.normalize('NFC').trim(), project.language.casing);
   if (key.length < 2) return [];
   const stem = key.slice(0, Math.max(3, Math.ceil(key.length * 0.6), key.length - MAY_CHANGE));
-  const isName = (other: string) => other === titleCase(wordKey(other, project.language.casing), project.language.casing);
+  const isName = (other: string) => shapeOf(other, project.language.casing) === 'title';
   const wantsNames = isName(word);
   const rank = (other: string) => {
     if (other.length > key.length + LONGEST_ENDING) return 0;
@@ -186,7 +189,7 @@ export function starters(project: Project, view: View, count: number): Starter[]
   const ops = suggestions(project, view).slice(0, TELLING).map(({ op }) => op);
   const taught = new Set(project.patterns.flatMap(({ members }) => members.map(({ word }) => wordKey(word, casing))));
   return lexicon.entries
-    .filter(({ id, key, word }) => states[id] !== 'no' && key.length > 2 && word !== titleCase(key, casing) && !taught.has(key))
+    .filter(({ id, key, word }) => states[id] !== 'no' && key.length > 2 && shapeOf(word, casing) !== 'title' && !taught.has(key))
     .map(({ key, word, count: seen }) => ({
       word,
       seen,

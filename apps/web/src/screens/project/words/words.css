@@ -10,6 +10,12 @@
     gap: var(--space-3);
     scroll-margin-block-start: var(--space-4);
   }
+  /* What stands below the words comes with them. Before that it would be where their buttons are going to be. What somebody
+     is using stays: hidden, it would lose the focus. */
+  .words-head ~ .progress ~ :not(:focus-within),
+  .one-by-one:has(> .progress) ~ :not(:focus-within) {
+    display: none;
+  }
   .one-by-one {
     display: flex;
     flex-direction: column;
@@ -115,6 +121,11 @@
   @media (max-width: 26rem) {
     .ask-answers kbd {
       display: none;
+    }
+    /* "Después" is as long as it gets. */
+    .ask-answers .button {
+      padding-inline: var(--space-1);
+      font-size: var(--text-body);
     }
   }
 
@@ -234,7 +245,7 @@
   }
 
   .similar-list {
-    max-block-size: 45dvh;
+    max-block-size: 45svh;
     margin-block-start: var(--space-3);
     padding-inline-start: var(--space-1);
     border-block: 1px solid var(--margin-line);

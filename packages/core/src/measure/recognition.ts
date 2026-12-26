@@ -1,6 +1,6 @@
 import type { Lexicon, Pattern, Project, ReviewSettings, WordEntry, WordState } from '../types.ts';
-import { passingSpellings, settlingSpellings, usualSpelling } from '../review/spelling.ts';
-import { wordKey } from '../text/index.ts';
+import { decisionOf, decisionsApart, isRefused, passingSpellings, settlingSpellings, timesPassing, usualSpelling } from '../review/spelling.ts';
+import { smallLetters, wordKey } from '../text/index.ts';
 import { titleCase, upperCase, type Casing } from '../util.ts';
 import { indexForms } from './forms.ts';
 
@@ -10,9 +10,8 @@ interface Piece {
   spellings: string[];
   /** The entry with the same letters, or -1. */
   entry: number;
-  isForm: boolean;
-  /** The confirmed words in the text from which a pattern makes the piece. */
-  bases: number[];
+  /** Those of the spellings that a pattern makes, with the confirmed words in the text from which it does. */
+  forms: { spelling: string; bases: number[] }[];
 }
 
 /** What follows from lexicon, patterns and language alone. The slow part, but no decision changes it. */
@@ -23,7 +22,7 @@ interface Fixed {
   splitAtHyphen: boolean;
   /** Occurrences by entry id. */
   counts: Uint32Array;
-  /** 1 for entries that a pattern makes from a confirmed word. */
+  /** 1 for entries that a pattern makes from a confirmed word. A refused one stays out all the same. */
   isForm: Uint8Array;
   /** The confirmed words behind entry i that occur in the text: bases[baseStart[i] .. baseStart[i + 1]]. */
   baseStart: Uint32Array;
@@ -45,6 +44,8 @@ export interface Recognition {
   fixed: Fixed;
   /** The pieces of hyphenated entries. */
   parts: Map<number, Part[]>;
+  /** By entry id: how many times a name passes whose word does not. "Lagos", where somebody refused "lagos". */
+  names: Map<number, number>;
 }
 
 /**
@@ -61,21 +62,34 @@ export function indexRecognition(project: Project, lexicon: Lexicon, previous?: 
 
   const saidYes = (spelling: string): boolean => decisions.get(spelling)?.verdict === 'yes';
   /** The entry's own spelling, unless the yes was given to another one: then only that is in the dictionary. */
-  const ownSpelling = (entry: WordEntry): string | undefined =>
-    saidYes(entry.word) || !settlingSpellings(entry, casing).some(saidYes) ? entry.word : undefined;
+  const ownSpelling = (entry: WordEntry): string | undefined => {
+    const said = decisionOf(entry, project);
+    return said?.verdict === 'yes' && said.word !== entry.word ? undefined : entry.word;
+  };
 
   const parts = new Map<number, Part[]>();
   for (const [hyphenated, pieces] of fixed.pieces) {
-    parts.set(hyphenated, pieces.map(({ spellings, entry, isForm, bases }) => {
+    parts.set(hyphenated, pieces.map(({ spellings, entry, forms }) => {
       const own = entry >= 0 ? ownSpelling(lexicon.entries[entry]!) : undefined;
+      const made = forms.filter(({ spelling }) => !isRefused(spelling, project));
       return {
         id: own !== undefined && spellings.includes(own) ? entry : -1,
-        listed: isForm || spellings.some((s) => s !== own && saidYes(s)),
-        bases,
+        listed: made.length > 0 || spellings.some((s) => s !== own && saidYes(s)),
+        bases: made.flatMap(({ bases }) => bases),
       };
     }));
   }
-  return { fixed, parts };
+  return { fixed, parts, names: namesApart(project, lexicon) };
+}
+
+function namesApart(project: Project, lexicon: Lexicon): Map<number, number> {
+  const { casing } = project.language;
+  const spellings = new Map<number, string[]>();
+  for (const { word, verdict } of decisionsApart(project, lexicon)) {
+    const id = entryOf(lexicon, word, casing);
+    if (verdict === 'yes' && id >= 0) spellings.set(id, [...(spellings.get(id) ?? []), word]);
+  }
+  return new Map(Array.from(spellings, ([id, names]) => [id, timesPassing(names, lexicon.entries[id]!, casing)]));
 }
 
 function indexFixed(lexicon: Lexicon, patterns: readonly Pattern[], casing: Casing, splitAtHyphen: boolean): Fixed {
@@ -101,18 +115,18 @@ function indexFixed(lexicon: Lexicon, patterns: readonly Pattern[], casing: Casi
   for (const entry of splitAtHyphen ? entries : []) {
     if (!entry.word.includes('-')) continue;
     const usual = usualSpelling(entry, casing);
+    const small = smallLetters(entry.word, casing);
     // Hunspell splits a word in full capitals only after making small letters of all but the first.
-    const inCapitals = usual !== entry.key && usual === upperCase(entry.key, casing);
-    const split = (inCapitals ? titleCase(entry.key, casing) : usual).split('-').filter((piece) => piece !== '');
+    const inCapitals = usual !== small && usual === upperCase(small, casing);
+    const split = (inCapitals ? titleCase(small, casing) : usual).split('-').filter((piece) => piece !== '');
     if (split.length === 0) continue;
     pieces.set(entry.id, split.map((piece) => {
       const spellings = passingSpellings(piece, casing);
-      const made = spellings.flatMap((s) => forms.basesOf(s));
       return {
         spellings,
         entry: entryOf(lexicon, piece, casing),
-        isForm: made.length > 0,
-        bases: made.map((base) => entryOf(lexicon, base, casing)).filter((base) => base >= 0),
+        forms: spellings.map((spelling) => ({ spelling, made: forms.basesOf(spelling) })).filter(({ made }) => made.length > 0)
+          .map(({ spelling, made }) => ({ spelling, bases: made.map((base) => entryOf(lexicon, base, casing)).filter((base) => base >= 0) })),
       };
     }));
   }
@@ -163,6 +177,7 @@ export function chancesFrom(
     const chance = new Float64Array(states.length);
     for (let id = 0; id < chance.length; id++) {
       chance[id] = listed(id, seen[id]!);
+      if (states[id] === 'no') continue;
       // A form made by a pattern counts when the confirmed word behind it is in the text.
       for (let i = baseStart[id]!; i < baseStart[id + 1]!; i++) if (seen[bases[i]!]! > 0) chance[id] = 1;
     }
@@ -232,11 +247,11 @@ export interface Coverage {
  * in, so for anything said about new text use `measure`.
  */
 export function coverageOf(recognition: Recognition, states: readonly WordState[], includeOpen = false): Coverage {
-  const { parts } = recognition;
+  const { parts, names } = recognition;
   const { counts, isForm } = recognition.fixed;
   const accepted = (state: WordState | undefined): boolean => state === 'yes' || state === 'auto' || (includeOpen && state === 'open');
   const known = new Uint8Array(states.length);
-  for (let id = 0; id < known.length; id++) if (isForm[id] || accepted(states[id])) known[id] = 1;
+  for (let id = 0; id < known.length; id++) if ((isForm[id] && states[id] !== 'no') || accepted(states[id])) known[id] = 1;
   for (const [id, pieces] of parts) {
     // A hyphenated word that was refused is forbidden outright, whatever its pieces are.
     if (states[id] !== 'no' && pieces.every((p) => p.listed || accepted(states[p.id]))) known[id] = 1;
@@ -246,7 +261,12 @@ export function coverageOf(recognition: Recognition, states: readonly WordState[
   let distinct = 0;
   let knownDistinct = 0;
   for (let id = 0; id < known.length; id++) {
-    if (states[id] === 'no') continue;
+    const named = (states[id] === 'no' || !known[id] ? names.get(id) : 0) ?? 0;
+    knownWords += named;
+    if (states[id] === 'no') {
+      words += named;
+      continue;
+    }
     words += counts[id]!;
     distinct++;
     if (known[id]) {

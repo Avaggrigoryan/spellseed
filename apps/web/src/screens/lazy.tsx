@@ -19,7 +19,7 @@ export function lazyScreen<Props extends object>(load: () => Promise<ComponentTy
     }, []);
     if (Screen) return <Screen {...props} />;
     if (!failed) return <p class="screen-wait">{t('common.loading')}</p>;
-    // Browsers remember that a module did not arrive. Only loading the page again asks for it again.
+    // Some browsers remember that a module did not arrive, and ask for it again only when the page is loaded again.
     return (
       <ScreenMessage title={t('common.screenFailedTitle')}>
         <p>{t('common.screenFailedBody')}</p>

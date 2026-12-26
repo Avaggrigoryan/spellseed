@@ -12,6 +12,8 @@ export interface CallOptions {
 
 interface Pending {
   request: Extract<Request, { type: 'call' }>;
+  /** The one that was open when the call was made. */
+  project: Project | null;
   onProgress: CallOptions['onProgress'];
   started: boolean;
   /** The page no longer waits, but the worker may still be busy with it. */
@@ -33,7 +35,7 @@ const PATIENCE = 1000;
 
 /**
  * The page's side. Holds a reference to the open project too: when the worker crashes or has to be
- * replaced, a new one gets the project and the calls still waiting, and nobody notices.
+ * replaced, a new one gets the calls still waiting, each with the project it was made for, and nobody notices.
  */
 export class WorkerClient {
   #create: () => WorkerLike;
@@ -78,6 +80,7 @@ export class WorkerClient {
       const done = () => signal?.removeEventListener('abort', abort);
       this.#pending.set(id, {
         request,
+        project: this.#project,
         onProgress,
         started: false,
         abandoned: false,
@@ -141,12 +144,19 @@ export class WorkerClient {
     this.#worker = null;
     const waiting = [...this.#pending.values()].filter((pending) => !pending.abandoned);
     this.#pending.clear();
-    if (this.#project) this.#post({ type: 'open', project: this.#project });
+    let open: Project | null = null;
+    const turnTo = (project: Project | null) => {
+      if (project !== open) this.#post(project ? { type: 'open', project } : { type: 'close' });
+      open = project;
+    };
     for (const pending of waiting) {
       pending.started = false;
       this.#pending.set(pending.request.id, pending);
+      // By now another one may be open, or none.
+      turnTo(pending.project);
       this.#post(pending.request);
     }
+    turnTo(this.#project);
   }
 
   /** The worker itself fell over, for lack of memory for example. Its calls fail, the next ones get a new one. */

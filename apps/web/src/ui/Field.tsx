@@ -54,14 +54,30 @@ interface TextProps extends Common {
   user?: { lang: string; dir: 'ltr' | 'rtl' };
   placeholder?: string;
   maxLength?: number;
+  /**
+   * Only for the name of the person who is typing: the browser may offer it, and WCAG 1.3.5 asks for it. The field is then called
+   * so, too. Without that, Firefox files what it remembers under the `id`: here a number that is another one the next time, and
+   * that fields of quite different websites may have.
+   */
+  autocomplete?: 'name';
   /** When the field is left: the moment to put the value into the project. */
   onBlur?: () => void;
 }
 
-const userProps = (user: TextProps['user']) =>
-  user
-    ? { ...user, class: 'input input-user', spellcheck: false, autocapitalize: 'off' as const, autocorrect: 'off' as const }
-    : { class: 'input' };
+/**
+ * Firefox and Chrome remember what was typed into a field, and on another day they lay a list of it over the buttons below.
+ * They also keep it when the project is gone.
+ */
+const NOT_KEPT = { autocomplete: 'off' } as const;
+
+/**
+ * For fields that take words of the user's language. Phones and browsers only know other languages, so they should leave
+ * every word as it is typed. `autoCorrect` needs its capital letter: as `autocorrect`, Preact would set the property of
+ * that name, which is a yes or no, and takes the text "off" for a yes.
+ */
+export const AS_TYPED = { ...NOT_KEPT, spellcheck: false, autocapitalize: 'none', autoCorrect: 'off' } as const;
+
+const ownProps = (user: TextProps['user']) => (user ? { ...user, ...AS_TYPED, class: 'input input-user' } : { ...NOT_KEPT, class: 'input' });
 
 export function TextField({
   label, hint, error, optional, value, onValue, user, inputRef, ...rest
@@ -69,7 +85,7 @@ export function TextField({
   return (
     <Field label={label} hint={hint} error={error} optional={optional}>
       {(control) => (
-        <input {...rest} {...userProps(user)} {...control} ref={inputRef} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
+        <input {...ownProps(user)} {...rest} {...control} name={rest.autocomplete} ref={inputRef} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
       )}
     </Field>
   );
@@ -79,7 +95,7 @@ export function TextArea({ label, hint, error, optional, value, onValue, user, .
   return (
     <Field label={label} hint={hint} error={error} optional={optional}>
       {(control) => (
-        <textarea {...rest} {...userProps(user)} {...control} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
+        <textarea {...ownProps(user)} {...rest} {...control} value={value} onInput={(event) => onValue(event.currentTarget.value)} />
       )}
     </Field>
   );
@@ -117,10 +133,12 @@ export function Checkbox({ label, hint, checked, onChecked, disabled }: Checkbox
         type="checkbox"
         checked={checked}
         disabled={disabled}
+        // The hint would be read twice if it were a part of the name, too.
+        aria-labelledby={hint ? `${id}-label` : undefined}
         aria-describedby={hint ? id : undefined}
         onChange={(event) => onChecked(event.currentTarget.checked)}
       />
-      <span>{label}</span>
+      <span id={`${id}-label`}>{label}</span>
       {hint && (
         <span class="field-hint" id={id}>
           {hint}

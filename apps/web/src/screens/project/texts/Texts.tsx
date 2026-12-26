@@ -1,8 +1,9 @@
 import { useSignal } from '@preact/signals';
 import { IMPORT_EXTENSIONS, writingFit, type Project } from '@spellseed/core';
-import { useEffect } from 'preact/hooks';
+import { useLayoutEffect } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
-import { Button, Empty, FileDrop, Notice, PlaceHead, UserText } from '../../../ui/index.ts';
+import { overview } from '../../../state/index.ts';
+import { Button, Empty, FileDrop, Notice, PlaceHead, Progress, UserText } from '../../../ui/index.ts';
 import { AddFiles } from './AddFiles.tsx';
 import { useTextFacts } from './facts.ts';
 import { HowMuch } from './HowMuch.tsx';
@@ -23,6 +24,7 @@ export function Texts({ project }: { project: Project }) {
   const listing = useSignal<ListFile | 'choose' | null>(null);
   const news = intake();
   const facts = useTextFacts();
+  const now = overview.value.value;
   const over = useFilesFromAnywhere((files) => void news.take(files), (text) => (pasting.value = text));
 
   const otherWays = (
@@ -61,8 +63,14 @@ export function Texts({ project }: { project: Project }) {
         </div>
       )}
       <IntakeNews news={news} language={language} onList={(file) => (listing.value = file)} />
-      {sources.length > 0 && <HowMuch facts={facts.value.value} />}
-      {sources.length > 0 && <TextList project={project} facts={facts} fresh={news.fresh.value} />}
+      {sources.length > 0 && (now || !overview.busy.value ? (
+        <>
+          {now && <HowMuch now={now} sources={sources} facts={facts.value.value} />}
+          <TextList project={project} facts={facts} fresh={news.fresh.value} />
+        </>
+      ) : (
+        <Progress label={t('texts.checking')} />
+      ))}
       {over.value && <p class="texts-drop-here">{t('texts.dropNow')}</p>}
       {pasting.value !== null && <PasteDialog language={language} text={pasting.value} onClose={() => (pasting.value = null)} />}
       {listing.value !== null && (
@@ -79,7 +87,7 @@ const isBusyElsewhere = (target: EventTarget | null) =>
 /** Files dropped anywhere on the page, and files or text from the clipboard. Tells whether files are held over it. */
 function useFilesFromAnywhere(onFiles: (files: File[]) => void, onText: (text: string) => void) {
   const over = useSignal(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const listeners = {
       dragover(event: DragEvent) {
         if (!hasFiles(event) || document.querySelector('dialog[open]')) return;
@@ -97,10 +105,17 @@ function useFilesFromAnywhere(onFiles: (files: File[]) => void, onText: (text: s
         event.preventDefault();
         onFiles([...event.dataTransfer!.files]);
       },
+      // Outside of text fields, Safari only offers "Paste" in its menus when the page cancels this event.
+      beforepaste(event: Event) {
+        if (!isBusyElsewhere(event.target)) event.preventDefault();
+      },
       paste(event: ClipboardEvent) {
         if (isBusyElsewhere(event.target)) return;
-        const files = [...(event.clipboardData?.files ?? [])];
+        // Otherwise the browser would paste it, too, into the field of the dialog that opens for it.
+        event.preventDefault();
         const text = event.clipboardData?.getData('text/plain') ?? '';
+        // Cells of a spreadsheet come with a picture of themselves.
+        const files = [...(event.clipboardData?.files ?? [])].filter(({ type }) => text.trim() === '' || !type.startsWith('image/'));
         if (files.length > 0) onFiles(files);
         else if (text.trim() !== '') onText(text);
       },

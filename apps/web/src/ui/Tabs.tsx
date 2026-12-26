@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import './tabs.css';
 
 interface Props {
@@ -15,7 +15,7 @@ export function Tabs({ label, items }: Props) {
   const row = useRef<HTMLElement>(null);
   const current = items.findIndex((item) => item.current);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const link = row.current?.querySelector<HTMLElement>('[aria-current]');
     if (!row.current || !link) return;
     // Not scrollIntoView: that would move the page as well.

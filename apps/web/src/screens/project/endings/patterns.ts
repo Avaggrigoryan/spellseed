@@ -1,4 +1,5 @@
-import { derivePattern, makeId, type FormOp, type Pattern, type PatternMember, type Project } from '@spellseed/core';
+import { derivePattern, makeId, refusalsOf, type FormOp, type Pattern, type PatternMember, type Project } from '@spellseed/core';
+import type { ProjectChange } from '../../../state/change.ts';
 import type { FormRow } from '../../../worker/endings.ts';
 
 /** What somebody wrote into the form: one word, its forms, and a name if they wanted one. */
@@ -13,8 +14,26 @@ export function newPattern(project: Project, { base, forms, name }: Lesson): Pat
   return { ...derivePattern(base, forms), id: makeId(base, taken), name: name || base };
 }
 
-const sameOp = (a: FormOp) => (b: FormOp) =>
-  a.pre.strip === b.pre.strip && a.pre.add === b.pre.add && a.suf.strip === b.suf.strip && a.suf.add === b.suf.add;
+/**
+ * Puts a pattern in the place of the one with its id, or behind the others. Null takes it away. `right` are words that
+ * are right after all, whatever was said about them before.
+ */
+export function patternChange(project: Project, id: string, pattern: Pattern | null, right: readonly string[] = []): ProjectChange {
+  const old = project.patterns.find((other) => other.id === id);
+  const others = project.patterns.filter((other) => other !== old);
+  const patterns = !pattern ? others : old ? project.patterns.map((other) => (other === old ? pattern : other)) : [...others, pattern];
+  // So is every word that somebody writes down. But it can have been refused since, and that has to stay.
+  const before = writtenIn(old);
+  const written = writtenIn(pattern).filter((word) => !before.includes(word));
+  return { set: { patterns }, decisions: refusalsOf([...written, ...right], project).map((spelling) => [spelling, null]) };
+}
+
+const writtenIn = (pattern: Pattern | null | undefined): string[] => (pattern ? [pattern.example.base, ...pattern.example.forms] : []);
+
+/** What tells a form apart from the others, whatever its place among them. */
+export const opKey = ({ pre, suf }: FormOp): string => JSON.stringify([pre.strip, pre.add, suf.strip, suf.add]);
+
+const sameOp = (a: FormOp) => (b: FormOp) => opKey(a) === opKey(b);
 
 /** Forms of the lesson that the pattern does not have yet. */
 export function newOps(pattern: Pattern, { base, forms }: Lesson): FormOp[] {
@@ -35,11 +54,13 @@ export function reshape(pattern: Pattern, lesson: Lesson, toAll: boolean): Patte
       const isOff = (old: number) => (old < 0 ? !toAll : member.except.includes(old));
       return { ...member, except: before.flatMap((old, index) => (isOff(old) ? [index] : [])) };
     });
+  const isSame = ops.length === pattern.ops.length && before.every((old, index) => old === index);
   return {
     ...pattern,
     name: lesson.name || lesson.base,
     example,
-    ops: ops.map((op, index) => pattern.ops[before[index]!] ?? op),
+    // The same list, so that whatever was worked out with it still holds.
+    ops: isSame ? pattern.ops : ops.map((op, index) => pattern.ops[before[index]!] ?? op),
     members: [...taught, ...members],
   };
 }
@@ -55,6 +76,10 @@ export interface RowMark {
 export function untouched({ forms }: FormRow): RowMark {
   return { out: false, off: new Set(forms.flatMap((form, index) => (form?.standing === 'refused' ? [index] : []))) };
 }
+
+/** The forms that were kept out of the word list until somebody switched them on here. */
+export const backIn = ({ forms }: FormRow, { out, off }: RowMark): string[] =>
+  out ? [] : forms.flatMap((form, index) => (form?.standing === 'refused' && !off.has(index) ? [form.text] : []));
 
 export function toMember({ word }: Pick<FormRow, 'word'>, { out, off }: RowMark): PatternMember {
   return out ? { word, verdict: 'no', except: [] } : { word, verdict: 'yes', except: [...off].sort((a, b) => a - b) };

@@ -13,7 +13,7 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.browser.json --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run --exclude \"**/*.slow.test.ts\"",
     "test:slow": "vitest run .slow.test.ts",

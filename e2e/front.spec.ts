@@ -1,5 +1,5 @@
 import { openDisagreeing } from './disagreeing.ts';
-import { EXAMPLE, expect, expectNoSidewaysScroll, goToPlace, openExample, test } from './support.ts';
+import { EXAMPLE, expect, expectNoSidewaysScroll, goToPlace, openDetails, openExample, openScreen, test } from './support.ts';
 import { everyState } from './words-and-endings.ts';
 import { everyRepair } from './troubled-dictionaries.ts';
 import { openLetterDetails, openTroubledLetters, openTroubledTexts } from './troubled-texts.ts';
@@ -87,30 +87,34 @@ test('still for people who asked for less motion', async ({ browser, baseURL }) 
   await context.close();
 });
 
-test('on a slow line the search waits for the list of languages', async ({ page }) => {
-  let arrive = () => {};
-  const line = new Promise<void>((resolve) => (arrive = resolve));
-  await page.route(/\/languages-[^/]*\.js$/, async (route) => {
-    const response = await route.fetch();
-    // The code that searches the list may be in a file of the same name.
-    if ((await response.text()).includes('Yoruba')) await line;
-    await route.fulfill({ response });
+test.describe('on the way from the network', () => {
+  // Otherwise the browser may have put the file aside already.
+  test.use({ serviceWorkers: 'block' });
+
+  test('on a slow line the search waits for the list of languages', async ({ page }) => {
+    let arrive = () => {};
+    const line = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route(/\/languages-[^/]*\.js$/, async (route) => {
+      const response = await route.fetch();
+      // The code that searches the list may be in a file of the same name.
+      if ((await response.text()).includes('Yoruba')) await line;
+      await route.fulfill({ response });
+    });
+    await page.goto('./#/new');
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('combobox', { name: 'Which language?' }).fill('yor');
+    await expect(dialog.getByText('Loading…')).toBeVisible();
+    await expect(dialog.getByRole('option')).toHaveCount(0);
+    arrive();
+    await expect(dialog.getByRole('option').first()).toContainText('Yoruba');
   });
-  await page.goto('./#/new');
-  const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox', { name: 'Which language?' }).fill('yor');
-  await expect(dialog.getByText('Loading…')).toBeVisible();
-  await expect(dialog.getByRole('option')).toHaveCount(0);
-  arrive();
-  await expect(dialog.getByRole('option').first()).toContainText('Yoruba');
 });
 
 for (const width of [320, 390, 820, 1440]) {
   test(`fits at ${width} pixels`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    for (const address of ['./', './#/new', './#/kit', './#/about', './#/repair']) {
-      await page.goto(address);
-      await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toHaveCount(1);
+    for (const name of ['front', 'new', 'kit', 'about', 'repair'] as const) {
+      await openScreen(page, name);
       await expectNoSidewaysScroll(page);
     }
   });
@@ -126,7 +130,7 @@ for (const width of [320, 390, 820, 1440]) {
     await openExample(page);
     for (const place of ['texts', 'letters', 'words', 'endings', 'try', 'home']) {
       await goToPlace(page, place);
-      await page.evaluate(() => document.querySelectorAll('details').forEach((details) => (details.open = true)));
+      await openDetails(page);
       await expectNoSidewaysScroll(page);
     }
     await goToPlace(page, 'try');

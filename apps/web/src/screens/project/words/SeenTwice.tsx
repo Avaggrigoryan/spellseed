@@ -9,20 +9,18 @@ const LONG_TEXT = 100_000;
 const USUAL = 3;
 const TWICE = 2;
 
+export const useSeenTwice = () => useLive(() => store.project.value, () => worker.call('seenTwice'));
+
+interface Props {
+  project: Project;
+  facts: { textWords: number; words: string[] };
+  onSet: (change: Partial<ReviewSettings>) => void;
+}
+
 /** Offers to accept words seen twice, with what that brings and costs, and advises against it once the text is long. */
-export function SeenTwice({ project, onSet }: { project: Project; onSet: (change: Partial<ReviewSettings>) => void }) {
+export function SeenTwice({ project, facts: { textWords, words }, onSet }: Props) {
   const isOpen = useSignal(false);
   const { autoMinCount } = project.review;
-  const live = useLive(
-    () => {
-      const now = store.project.value;
-      return now && [TWICE, USUAL].includes(now.review.autoMinCount) ? now : null;
-    },
-    () => worker.call('seenTwice'),
-  );
-  const facts = live.value.value;
-  if (!facts) return null;
-  const { textWords, words } = facts;
   const isLong = textWords >= LONG_TEXT;
   if (autoMinCount === TWICE && isLong) {
     return (
@@ -51,7 +49,7 @@ export function SeenTwice({ project, onSet }: { project: Project; onSet: (change
         <Dialog title={t('words.twiceListTitle', { count })} onClose={() => (isOpen.value = false)}>
           <p>{t('words.twiceListBody')}</p>
           <div class="seen-twice-list">
-            <LongList label={t('words.list')} items={words} keyOf={(word) => word} rowHeight={48} height="40dvh">
+            <LongList label={t('words.list')} items={words} keyOf={(word) => word} rowHeight={48} height="40svh">
               {(word) => <UserText language={project.language}>{word}</UserText>}
             </LongList>
           </div>

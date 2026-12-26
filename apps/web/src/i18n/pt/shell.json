@@ -46,6 +46,7 @@
   "redone": "Refeito: {what}",
   "nothingToUndo": "Nada para desfazer",
   "nothingToRedo": "Nada para refazer",
+  "undoLater": "Outros passos vieram depois deste. Use Desfazer no menu até que este também seja desfeito.",
   "differences": { "one": "Em {count} ponto, duas pessoas responderam de forma diferente. Ele espera até que alguém o resolva.", "many": "Em {count} de pontos, duas pessoas responderam de forma diferente. Eles esperam até que alguém os resolva.", "other": "Em {count} pontos, duas pessoas responderam de forma diferente. Eles esperam até que alguém os resolva." },
   "differencesOpen": "Ver as diferenças",
   "goToTexts": "Colocar um texto"

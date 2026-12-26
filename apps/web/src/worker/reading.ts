@@ -1,5 +1,5 @@
 import {
-  importFile, ImportError, importWordList, newSource, passingSpellings, wordKey, type EncodingPreview, type ImportProblem, type Project, type Source,
+  acceptedAs, importFile, ImportError, importWordList, newSource, wordKey, type EncodingPreview, type ImportProblem, type Project, type Source,
 } from '@spellseed/core';
 import { respell } from './respell.ts';
 
@@ -100,7 +100,7 @@ export function readList(
     const notYes = new Set([...decisions.values()].filter(({ verdict }) => verdict !== 'yes').map(({ word }) => wordKey(word, casing)));
     /** A yes to "Polish" leaves "polish" open; the other way round it holds for both. */
     const isDecided = (word: string): boolean =>
-      notYes.has(wordKey(word, casing)) || passingSpellings(word, casing).some((spelling) => decisions.get(spelling)?.verdict === 'yes');
+      notYes.has(wordKey(word, casing)) || acceptedAs(word, project) !== undefined;
     const words = new Set<string>();
     const unfit: string[] = [];
     let decided = 0;

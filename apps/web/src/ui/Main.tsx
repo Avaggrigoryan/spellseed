@@ -12,7 +12,8 @@ export function Main({ class: name, children }: { class?: string; children: Comp
   useLayoutEffect(() => {
     if (!isFirst) {
       scrollTo(0, 0);
-      main.current!.focus({ preventScroll: true });
+      // A form that starts in one of its fields has the focus already.
+      if (!main.current!.contains(document.activeElement)) main.current!.focus({ preventScroll: true });
     }
     isFirst = false;
   }, []);

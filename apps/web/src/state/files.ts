@@ -2,7 +2,7 @@ import type { Project } from '@spellseed/core';
 import { t } from '../i18n/index.ts';
 import { go } from '../router.ts';
 import { toast } from '../ui/index.ts';
-import { errorText } from './errors.ts';
+import { errorText, unexpectedText } from './errors.ts';
 import { store, worker } from './index.ts';
 
 /** Hands a finished file to the browser's downloads. */
@@ -33,7 +33,7 @@ export async function saveAsFile(other?: Project): Promise<void> {
   try {
     download(file, await worker.call('pack', other && { project: other }), 'application/zip');
   } catch (error) {
-    toast(t('common.unexpected', { reason: errorText(error) }));
+    toast(unexpectedText(error));
     return;
   }
   const missing = project.sources.filter((source) => !source.shareText && source.text !== undefined).length;
@@ -54,7 +54,7 @@ export async function openInRepair(file: File): Promise<void> {
     if (isUnsaved.value) toast(t('repair.notReplaced', { file: file.name }));
     else await openFiles([file]);
   } catch (error) {
-    toast(t('common.unexpected', { reason: errorText(error) }));
+    toast(unexpectedText(error));
   }
 }
 
@@ -76,16 +76,18 @@ export async function openProjectFile(file: File): Promise<void> {
 }
 
 /** Brings the work of a colleague's copy into the open project, as one step that can be undone. */
-export async function mergeProjectFile(file: File): Promise<void> {
+export async function mergeProjectFile(file: File, into = store.summary.value?.id): Promise<void> {
   if (isDictionary(file)) return leadToRepair(file);
   try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
     const before = store.project.value;
-    const merged = await worker.call('merge', { bytes: new Uint8Array(await file.arrayBuffer()), name: file.name });
+    if (store.summary.value?.id !== into) return;
+    const merged = await worker.call('merge', { bytes, name: file.name });
     if ('otherLanguage' in merged) {
       toast(t('shell.mergeOther', { file: file.name, language: merged.otherLanguage }));
     } else if (store.project.value !== before) {
       // The answer was worked out for a project that has moved on. Rare, and quick to do again.
-      await mergeProjectFile(file);
+      await mergeProjectFile(file, into);
     } else {
       store.edit(merged.change, { key: 'shell.mergeStep', values: { file: file.name, count: merged.conflicts } });
       // That place says how the merge went. A message on top of it would hide the first question.
@@ -105,7 +107,7 @@ export async function openExample(): Promise<void> {
     const id = existing?.id ?? (await store.add(await worker.call('example'), { example: true }));
     go({ name: 'project', id, place: 'words' });
   } catch (error) {
-    toast(t('common.unexpected', { reason: errorText(error) }));
+    toast(unexpectedText(error));
   }
 }
 

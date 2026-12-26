@@ -1,6 +1,6 @@
-import { useSignal } from '@preact/signals';
+import { batch, useSignal } from '@preact/signals';
 import { wordKey, type LanguageSettings } from '@spellseed/core';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatPercent, t, tx } from '../../i18n/index.ts';
 import { href } from '../../router.ts';
 import { overview, store, useLive, worker } from '../../state/index.ts';
@@ -11,6 +11,11 @@ import './page-sheet.css';
 
 /** Long enough to see the squiggle let go before the page is turned. */
 const TURN_AFTER = 1100;
+
+/** These lines are as long as they get, with the longest of the plurals in every language. */
+const LONGEST = [{ pages: 1, underlined: 103, words: 140 }, { pages: 1, underlined: 0, words: 140 }];
+/** Nobody says no to more words of one page. */
+const MANY_REFUSED = 99;
 
 /** False for what is folded away. Safari has checkVisibility only since 17.4. */
 const isShown = (element: HTMLElement): boolean => element.checkVisibility?.() ?? element.getClientRects().length > 0;
@@ -30,51 +35,84 @@ export function PageSheet() {
     (question) => worker.call('page', question),
   );
   const { language, sources } = store.project.value!;
-  const cameWithout = sources.length > 0 && sources.every(({ text }) => text === undefined);
+  const hasText = sources.some(({ text }) => text !== undefined);
   const current = page.value.value;
+  const hasPage = current !== undefined && current.pages > 0;
+  const refused = current?.refused ?? 0;
   const wanted = pageWord.value;
   const isThere = Boolean(wanted && current?.pieces.some((piece) => isWord(piece, wanted, language)));
+  /** The passage that was there when somebody unfolded the page, and the one with the word had to be fetched. */
+  const old = useSignal<Page | undefined>(undefined);
+  const isOld = page.busy.value && current !== undefined && current === old.value;
+
+  /** The word that was asked about when somebody turned the page themselves. For that one it does not turn back. */
+  const left = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!wanted || isThere) return;
+    if (left.current !== wanted) left.current = null;
+    if (!wanted || isThere || left.current) return;
     const timer = setTimeout(() => {
       // Folded away, the page stays as it is: its count should only ever go down.
-      if (isShown(body.current!)) word.value = wanted;
+      if (!left.current && isShown(body.current!)) word.value = wanted;
     }, TURN_AFTER);
     return () => clearTimeout(timer);
   }, [wanted, isThere]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = body.current!;
     const mark = box.querySelector<HTMLElement>('[data-here]');
     if (!mark || !isShown(box)) return;
     const [inner, outer] = [mark.getBoundingClientRect(), box.getBoundingClientRect()];
     if (inner.top < outer.top || inner.bottom > outer.bottom) box.scrollBy({ top: inner.top - outer.top - outer.height / 3 });
-  }, [wanted, isThere, current?.source]);
+  }, [wanted, isThere, current?.source, open.value]);
 
   const another = () => {
-    word.value = null;
-    at.value++;
+    left.current = wanted;
+    batch(() => {
+      word.value = null;
+      at.value = current!.at + 1;
+    });
     body.current!.scrollTo({ top: 0 });
+  };
+
+  const unfold = () => {
+    open.value = !open.value;
+    // Whoever unfolds it while a word is asked about wants to see where that stands, and no other passage before: it would
+    // be gone as soon as somebody reaches for a word in it.
+    if (open.value && wanted && !isThere && word.value !== wanted) {
+      word.value = wanted;
+      old.value = current;
+    }
   };
 
   return (
     <aside class="page-sheet" aria-label={t('page.title')} data-open={open.value || undefined}>
       <div class="page-sheet-head">
-        <p class="page-sheet-count">
-          <PageCount page={current} error={page.error.value} />
+        <p class="page-sheet-line turns">
+          <span class="page-sheet-count"><PageCount page={current} error={page.error.value} /></span>
+          {/* On a small screen all this stands above everything else, and changes with every answer and with the first text. */}
+          {LONGEST.map((longest, twin) => (
+            <span key={twin} data-hidden><PageCount page={longest} error={null} /></span>
+          ))}
         </p>
-        {current && current.refused > 0 && <p class="soft small">{t('page.refused', { count: current.refused })}</p>}
+        <p class="soft small turns page-sheet-refused" data-hidden={refused === 0 || undefined}>
+          <span>{t('page.refused', { count: refused || 1 })}</span>
+          <span data-hidden>{t('page.refused', { count: MANY_REFUSED })}</span>
+        </p>
         <KnownShare />
       </div>
-      {current && current.pages > 0 && (
-        <button type="button" class="button-quiet page-sheet-fold" aria-expanded={open.value} onClick={() => (open.value = !open.value)}>
-          {open.value ? t('page.hide') : t('page.show')}
-        </button>
-      )}
+      <button
+        type="button"
+        class="button-quiet page-sheet-fold"
+        data-hidden={(!hasPage && !open.value) || undefined}
+        aria-expanded={open.value}
+        onClick={unfold}
+      >
+        {open.value ? t('page.hide') : t('page.show')}
+      </button>
       {/* Reachable with the keyboard, because a long page scrolls here. */}
-      <div class="page-sheet-body" ref={body} tabIndex={0} role="group" aria-label={t('page.passage')}>
-        {current && current.pages > 0 && (
+      <div class="page-sheet-body" ref={body} tabIndex={0} role="group" aria-label={t('page.passage')} data-hidden={isOld || undefined}>
+        {hasPage && (
           <div class="page-sheet-source">
             <p class="soft small">{tx('page.from', { source: current.source })}</p>
             {current.pages > 1 && (
@@ -85,17 +123,17 @@ export function PageSheet() {
           </div>
         )}
         <Sheet direction={language.direction}>
-          {current && current.pages > 0 ? (
+          {hasPage ? (
             <Passage page={current} language={language} here={isThere ? wanted : null} onFollow={() => (open.value = false)} />
           ) : (
             <p class="page-sheet-text page-sheet-blank" dir="auto">
-              {current && t(cameWithout ? 'page.noText' : 'page.empty')}
+              {(current || !hasText) && t(sources.length > 0 && !hasText ? 'page.noText' : 'page.empty')}
             </p>
           )}
         </Sheet>
         {current && current.underlined > 0 && <p class="soft small page-sheet-hint">{t('page.hint')}</p>}
       </div>
-      {!current && !page.error.value && page.busy.value && <Progress label={t('page.reading')} />}
+      {hasText && (!current || isOld) && !page.error.value && page.busy.value && <Progress label={t('page.reading')} />}
     </aside>
   );
 }
@@ -106,11 +144,15 @@ const isWord = ([, , word]: PagePiece, wanted: string, { casing }: LanguageSetti
 /** How much of all texts is known: the number that keeps growing, whichever page is shown. */
 function KnownShare() {
   const numbers = overview.value.value;
-  if (!numbers || numbers.textWords === 0) return null;
-  return <p class="soft small page-sheet-share">{t('page.coverage', { share: formatPercent(numbers.known, 1) })}</p>;
+  const share = numbers && numbers.textWords > 0 ? numbers.known : undefined;
+  return (
+    <p class="soft small page-sheet-share" data-hidden={share === undefined || undefined}>
+      {t('page.coverage', { share: formatPercent(share ?? 1, 1) })}
+    </p>
+  );
 }
 
-function PageCount({ page, error }: { page: Page | undefined; error: Error | null }) {
+function PageCount({ page, error }: { page: Pick<Page, 'pages' | 'underlined' | 'words'> | undefined; error: Error | null }) {
   if (error) return <>{t('page.failed', { reason: error.message })}</>;
   if (!page || page.pages === 0) return <>{t('page.title')}</>;
   const { underlined, words } = page;

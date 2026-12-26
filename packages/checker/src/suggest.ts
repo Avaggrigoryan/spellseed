@@ -221,7 +221,7 @@ export function createSuggester(dictionary: Dictionary): Suggester {
     const unknown = parts.filter((part) => !isAccepted(dictionary, part));
     if (parts.length < 2 || unknown.length !== 1 || !breaks.includes('-')) return [];
     const at = parts.indexOf(unknown[0]!);
-    return near(unknown[0]!).map((found) => parts.with(at, found).join('-'));
+    return near(unknown[0]!).map((found) => parts.map((part, index) => (index === at ? found : part)).join('-'));
   };
 
   return (input, max) => {

@@ -1,6 +1,6 @@
 import { useSignal } from '@preact/signals';
 import type { Project } from '@spellseed/core';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, worker } from '../../../state/index.ts';
 import { Button, Dialog, FileDrop, Notice, Progress, toast, UserText } from '../../../ui/index.ts';
@@ -8,6 +8,7 @@ import type { NeedsEncoding, ReadList } from '../../../worker/reading.ts';
 import { signature } from '../words/reviewer.ts';
 import { EncodingChoice } from './EncodingChoice.tsx';
 import { problemText, type FileProblem } from './intake.ts';
+import { withoutText } from './without-text.ts';
 
 export interface ListFile {
   name: string;
@@ -31,6 +32,7 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
   const answer = useSignal<ReadList | NeedsEncoding | null>(null);
   const problem = useSignal<{ problem: FileProblem['problem']; detail?: string } | null>(null);
   const { language } = project;
+  const fail = (error: unknown) => (problem.value = { problem: 'failed', detail: error instanceof Error ? error.message : String(error) });
 
   const read = async (next: ListFile, encoding?: string) => {
     file.value = next;
@@ -41,7 +43,7 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
       if ('problem' in result) problem.value = result;
       else answer.value = result;
     } catch (error) {
-      problem.value = { problem: 'failed', detail: error instanceof Error ? error.message : String(error) };
+      fail(error);
     }
   };
   const open = async (chosen: File) => {
@@ -55,15 +57,27 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
     if (given) void read(given);
   }, []);
 
-  const accept = ({ title, words }: ReadList) => {
+  /** For a list that takes the place of a text, the worker may have to count the words that came with the project anew. */
+  const isAccepting = useSignal(false);
+  const isClosed = useRef(false);
+  useLayoutEffect(() => () => void (isClosed.current = true), []);
+  const accept = async ({ title, words }: ReadList) => {
+    // On a slow computer somebody may press twice.
+    if (isAccepting.value) return;
+    isAccepting.value = true;
+    const here = store.summary.value!.id;
+    const { replaces } = file.value!;
+    let set;
+    try {
+      set = replaces === undefined ? null : await withoutText(replaces);
+    } catch (error) {
+      isAccepting.value = false;
+      return fail(error);
+    }
+    if (isClosed.current || store.summary.value?.id !== here) return;
     const by = signature();
-    const now = store.project.value!;
-    const replaced = file.value!.replaces;
     store.edit(
-      {
-        decisions: words.map((word) => [word, { word, verdict: 'yes', ...by, note: title }]),
-        ...(replaced && { set: { sources: now.sources.filter(({ id }) => id !== replaced) } }),
-      },
+      { decisions: words.map((word) => [word, { word, verdict: 'yes', ...by, note: title }]), ...(set && { set }) },
       { key: 'texts.stepList', values: { count: words.length } },
     );
     onClose();
@@ -104,7 +118,7 @@ export function WordListDialog({ project, file: given, onClose }: { project: Pro
       </div>
       <div class="dialog-actions">
         {list && list.words.length > 0 && (
-          <Button kind="primary" onClick={() => accept(list)}>
+          <Button kind="primary" disabled={isAccepting.value} onClick={() => void accept(list)}>
             {t('texts.listAccept', { count: list.words.length })}
           </Button>
         )}

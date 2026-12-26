@@ -54,8 +54,10 @@ export async function data(folder: string, args: string[], more?: Parameters<typ
 
 /** Runs the program the way a shell does. */
 export function program(folder: string, args: string[], env: Record<string, string> = {}, input = ''): Result {
+  // Where FORCE_COLOR is set, as on GitHub, Node.js itself warns on the error output that NO_COLOR is ignored.
+  const { FORCE_COLOR: _, ...surroundings } = process.env;
   const { status, stdout, stderr } = spawnSync(process.execPath, [SOURCE, ...args], {
-    cwd: folder, input, encoding: 'utf8', env: { ...process.env, NO_COLOR: '', SPELLSEED_DEBUG: '', ...env },
+    cwd: folder, input, encoding: 'utf8', env: { ...surroundings, NO_COLOR: '', SPELLSEED_DEBUG: '', ...env },
   });
   return { code: status ?? -1, out: stdout, err: stderr };
 }

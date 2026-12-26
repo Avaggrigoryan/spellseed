@@ -1,8 +1,10 @@
 @layer screens {
   .page-sheet {
     min-inline-size: 0;
+    /* What it says changes with every answer. A browser that takes it for the thing to hold still would move all the rest. */
+    overflow-anchor: none;
   }
-  .page-sheet-count {
+  .page-sheet-line {
     font-size: var(--text-large);
     font-weight: 700;
     line-height: 1.35;
@@ -93,7 +95,8 @@
     .page-sheet-body {
       padding-inline: var(--space-6) var(--gutter);
     }
-    .page-sheet-fold {
+    .page-sheet-fold,
+    .page-sheet-head [data-hidden] {
       display: none;
     }
   }
@@ -103,24 +106,52 @@
     .page-sheet {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
+      /* As high as the bar that is there while the texts are read. */
+      grid-template-rows: minmax(3rem, auto);
       gap: 0 var(--space-4);
       align-items: center;
       padding: var(--space-2) var(--gutter);
       border-block-end: 1px solid var(--margin-line);
     }
-    .page-sheet-count {
+    /* The button stays where it is when the page unfolds. */
+    .page-sheet-head {
+      display: contents;
+    }
+    .page-sheet-line {
+      align-items: center;
       font-size: var(--text-body);
     }
-    .page-sheet:not([data-open]) .page-sheet-share {
+    .page-sheet-line,
+    .page-sheet > .progress {
+      grid-area: 1 / 1;
+    }
+    .page-sheet-fold {
+      grid-area: 1 / 2;
+    }
+    .page-sheet-share {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    /* Its room is always there. Without words that were refused, it is the gap before the passage. */
+    .page-sheet-refused {
+      grid-area: 3 / 1 / auto / -1;
+    }
+    /* While the texts are read, there is nothing to count. */
+    .page-sheet:has(> .progress) .page-sheet-head {
+      visibility: hidden;
+    }
+    .page-sheet:not([data-open]) .page-sheet-line ~ * {
       display: none;
     }
     .page-sheet-body {
       display: none;
-      grid-column: 1 / -1;
+      grid-area: 4 / 1 / auto / -1;
       padding-block: var(--space-3);
     }
     .page-sheet[data-open] .page-sheet-body {
       display: block;
+      /* Always as high: it turns to the word that is asked about, and the question about that stands below. */
+      block-size: min(60svh, 26rem);
+      overflow-y: auto;
     }
   }
 }

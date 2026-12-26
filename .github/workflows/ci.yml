@@ -57,12 +57,7 @@ jobs:
             target: linux-x64
           - runner: windows-latest
             target: windows-x64
-          # Not part of a release yet. It shows how far it is, and stops nothing.
-          - runner: macos-latest
-            target: macos-arm64
-            optional: true
     runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.optional || false }}
     timeout-minutes: 30
     env:
       TARGET: ${{ matrix.target }}
@@ -151,6 +146,69 @@ jobs:
         run: npm run e2e:site
         env:
           SITE: netlify
+      - name: What the pages showed when a test failed
+        if: failure()
+        run: find node_modules/.cache -name error-context.md -exec cat {} +
+
+  browser-oldest:
+    name: App in Chromium 109, on a slow computer
+    if: github.event_name != 'push' || !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install-deps chromium
+      # The app promises to work in Chrome and Edge 109, the last ones for Windows 7 and 8. Playwright 1.29 came with that version.
+      - name: Get Chromium 109
+        run: |
+          docker create --name old mcr.microsoft.com/playwright:v1.29.2-focal@sha256:2c0c1bc5c6ca552bebd01bcf9e108eb3cc503582dba6cf25420ce4e0fb4620d7
+          docker cp old:/ms-playwright/chromium-1041/chrome-linux "$RUNNER_TEMP/chromium-109"
+          "$RUNNER_TEMP/chromium-109/chrome" --version
+      # Windows 7 and 8 run on old computers. So every calculation takes half a second longer here, and what the page puts
+      # off comes after a tenth at the earliest. The tests mostly wait for that, and more of them fit in at once.
+      - run: npm run e2e -- --workers 4
+        env:
+          E2E_PROGRAM: ${{ runner.temp }}/chromium-109/chrome
+          E2E_SLOW: 500
+      - name: What the pages showed when a test failed
+        if: failure()
+        run: find node_modules/.cache -name error-context.md -exec cat {} +
+
+  browsers:
+    name: App in ${{ matrix.browser }}, part ${{ matrix.part }} of 2
+    if: github.event_name != 'push' || !github.event.repository.fork
+    strategy:
+      fail-fast: false
+      matrix:
+        # Safari is made from WebKit. On a Mac it comes closest to Safari: mac.yml runs the same tests there.
+        browser: [firefox, webkit]
+        part: [1, 2]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      E2E_BROWSER: ${{ matrix.browser }}
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps "$E2E_BROWSER"
+      - run: npm run e2e -- --shard "$PART/2"
+      - name: What the pages showed when a test failed
+        if: failure()
+        run: find node_modules/.cache -name error-context.md -exec cat {} +
 
   browser-windows:
     name: App in the browser, Windows
@@ -168,3 +226,6 @@ jobs:
       - run: npm ci
       - run: npx playwright install chromium
       - run: npm run e2e:smoke
+      - name: What the pages showed when a test failed
+        if: failure()
+        run: find node_modules/.cache -name error-context.md -exec cat {} +

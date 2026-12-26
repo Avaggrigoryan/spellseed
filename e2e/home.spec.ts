@@ -4,10 +4,7 @@ import type { Page, TestInfo } from '@playwright/test';
 import { createProject, defaultLanguage, newSource, unpackProject, type Decision, type Project } from '@spellseed/core';
 import { createEngine } from '@spellseed/engine';
 import { strFromU8, unzipSync } from 'fflate';
-import { expect, goToPlace, openExample, openProject, switchLanguage, test } from './support.ts';
-
-// Chromium on Linux gives up on file names with accents where the system is set to no language at all, as in many containers.
-test.use({ launchOptions: { env: { ...process.env, LC_ALL: 'C.UTF-8' } as Record<string, string> } });
+import { expect, goToPlace, holdable, openExample, openProject, reloadWhenSaved, switchLanguage, test, whileBusy } from './support.ts';
 
 const YORUBA = { ...defaultLanguage('yo'), name: 'Yorùbá', englishName: 'Yoruba' };
 const WORDS = ['ilé', 'wa', 'dára', 'ọjà', 'ẹ̀tọ́'];
@@ -71,7 +68,7 @@ test.describe('the title page', () => {
     await page.getByLabel('Made by').fill('Adé\n\n  Bọ́lá \n');
     await page.getByLabel('Contact').fill('https://example.org/yoruba');
     await page.getByLabel('Contact').blur();
-    await page.reload();
+    await reloadWhenSaved(page);
     await expect(page.getByLabel('Made by')).toHaveValue('Adé\nBọ́lá');
     await expect(page.getByLabel('Contact')).toHaveValue('https://example.org/yoruba');
   });
@@ -88,6 +85,60 @@ test.describe('the title page', () => {
     await expect(page.getByLabel('Description')).toHaveValue('');
   });
 
+  test('keeps it, too, when the whole project is left in the middle', async ({ page }) => {
+    await openProject(page, yoruba(), 'home');
+    const home = page.url();
+    await page.goto('./#/');
+    await page.goto(home);
+    await page.getByLabel('Title', { exact: true }).fill('Ìwé Atúmọ̀');
+    await page.goBack();
+    await expect(page.getByRole('link', { name: /Ìwé Atúmọ̀/ })).toBeVisible();
+    await page.goForward();
+    await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Ìwé Atúmọ̀');
+  });
+
+  test('asks before the page closes on something half typed, and stores it when another app comes to the front', async ({ page }) => {
+    await openProject(page, yoruba(), 'home');
+    const description = page.getByLabel('Description');
+    await description.click();
+    await page.keyboard.insertText('Fún ilé-ìwé');
+    const asked = page.waitForEvent('dialog');
+    // Staying is an answer the browser does not report to the one who wanted to load the page again.
+    await page.evaluate(() => void setTimeout(() => location.reload()));
+    const question = await asked;
+    expect(question.type()).toBe('beforeunload');
+    await question.dismiss();
+    await reloadWhenSaved(page);
+    await expect(description).toHaveValue('Fún ilé-ìwé');
+
+    const title = page.getByLabel('Title', { exact: true });
+    const inProject = page.locator('.workspace-title');
+    await title.fill('Ìwé ');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      // Browsers send this to the field as well, although it keeps the focus.
+      document.activeElement!.dispatchEvent(new FocusEvent('blur'));
+    });
+    await expect(inProject).toHaveText('Ìwé');
+    await expect(title).toBeFocused();
+    // It is still as it was left, and one can go on in the middle of the line.
+    await expect(title).toHaveValue('Ìwé ');
+    await page.keyboard.press('End');
+    await page.keyboard.insertText('Atúmọ̀');
+    await title.press('Tab');
+    await expect(inProject).toHaveText('Ìwé Atúmọ̀');
+    // Coming and going without writing makes no further step.
+    await title.focus();
+    await title.evaluate((field) => field.dispatchEvent(new FocusEvent('blur')));
+    await title.press('Tab');
+    for (const before of ['Ìwé', 'Ìwé mi']) {
+      await page.getByRole('main').focus();
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(inProject).toHaveText(before);
+    }
+  });
+
   test('explains what it means to have no licence, and takes any other', async ({ page }, info) => {
     await openProject(page, yoruba(), 'home');
     await expect(page.getByLabel('Not decided yet')).toBeChecked();
@@ -99,21 +150,29 @@ test.describe('the title page', () => {
     await page.getByLabel('Name of the licence').blur();
     const { bytes } = await save(page, info, 'Download the Hunspell files');
     expect(strFromU8(unzipSync(bytes)['LICENSE.txt']!)).toContain('Only for schools');
-    await page.reload();
+    await reloadWhenSaved(page);
     await expect(page.getByLabel('Something else')).toBeChecked();
     await expect(page.getByLabel('Name of the licence')).toHaveValue('Only for schools');
+    // One of those in the list stays there as well when it is typed.
+    await page.getByLabel('Name of the licence').fill('CC0-1.0');
+    await page.getByLabel('Name of the licence').blur();
+    await expect(page.getByLabel('Name of the licence')).toHaveValue('CC0-1.0');
   });
 
-  test('says at the field what is wrong with a version', async ({ page }) => {
+  test('says at the field what is wrong with a version, however busy the worker is', async ({ page }) => {
+    await holdable(page);
     await openProject(page, yoruba(), 'home');
     const version = page.getByLabel('Version');
-    await version.fill('one');
-    await version.blur();
-    await expect(page.getByText('“one” is not a version number.')).toBeVisible();
-    await expect(version).toHaveAttribute('aria-invalid', 'true');
-    await version.fill('1.2');
-    await version.blur();
-    await expect(page.getByText('is not a version number')).toHaveCount(0);
+    await whileBusy(page, async () => {
+      await version.fill('one');
+      await version.blur();
+      await expect(page.getByText('“one” is not a version number.')).toBeVisible();
+      await expect(version).toHaveAttribute('aria-invalid', 'true');
+    }, async () => {
+      await version.fill('1.2');
+      await version.blur();
+      await expect(page.getByText('is not a version number')).toHaveCount(0);
+    });
   });
 });
 
@@ -133,6 +192,7 @@ test.describe('what is downloaded works', () => {
   });
 
   test('Firefox, with an id of its own', async ({ page }, info) => {
+    await holdable(page);
     await openProject(page, yoruba(), 'home');
     const idIn = async () => {
       const { name, bytes } = await save(page, info, 'Download the add-on');
@@ -145,13 +205,16 @@ test.describe('what is downloaded works', () => {
     const firefox = part(page, 'Firefox and Thunderbird');
     await expect(firefox).toContainText('Firefox only takes add-ons that Mozilla has signed');
     const id = firefox.getByLabel('Id of the add-on');
-    await id.fill('my dictionary');
-    await id.blur();
-    await expect(firefox.getByText('Firefox would refuse this id.')).toBeVisible();
-    await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeDisabled();
-    await id.fill('yoruba@example.org');
-    await id.blur();
-    await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeEnabled();
+    await whileBusy(page, async () => {
+      await id.fill('my dictionary');
+      await id.blur();
+      await expect(firefox.getByText('Firefox would refuse this id.')).toBeVisible();
+      await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeDisabled();
+    }, async () => {
+      await id.fill('yoruba@example.org');
+      await id.blur();
+      await expect(firefox.getByRole('button', { name: 'Download the add-on' })).toBeEnabled();
+    });
     expect(await idIn()).toBe('yoruba@example.org');
   });
 
@@ -212,7 +275,7 @@ test('a word that was added in "Try it" is in the page one takes home', async ({
   await page.getByRole('textbox', { name: /^Your text in/ }).fill('Nelami donat zzyx.');
   await page.locator('.try-side').getByRole('button', { name: 'zzyx' }).click();
   await page.locator('.try-popover').getByRole('button', { name: 'Add “zzyx” to the word list' }).click();
-  await expect(page.locator('.try-result')).toHaveText('All 3 words are in the list');
+  await expect(page.locator('.try-result > :not([data-hidden])')).toHaveText('All 3 words are in the list');
   await goToPlace(page, 'home');
   const { path } = await save(page, info, 'Download the page');
   const checker = await context.newPage();
@@ -232,13 +295,14 @@ test('shares the project with or without its texts, and never the private ones',
   await expect(share).toContainText('1 text is kept out of shared files. It is in neither of the two and stays only on this device');
 
   const withTexts = await save(page, info, 'Save the project with texts');
-  expect(withTexts.name).toBe('Ìwé-mi.spellseed');
+  // A Mac may take the accents of a file name apart.
+  expect(withTexts.name.normalize('NFC')).toBe('Ìwé-mi.spellseed');
   const opened = unpackProject(withTexts.bytes);
   expect(opened.sources.map(({ title, text }) => [title, text])).toEqual([['Open book', 'Ilé wa dára. Ẹ̀tọ́ ni ọjà.'], ['Letters', undefined]]);
   expect(opened.sharedCounts?.get('àṣírí')).toBe(1);
 
   const without = await save(page, info, 'Save the project without texts');
-  expect(without.name).toBe('Ìwé-mi-without-texts.spellseed');
+  expect(without.name.normalize('NFC')).toBe('Ìwé-mi-without-texts.spellseed');
   expect(unpackProject(without.bytes).sources.map(({ text }) => text)).toEqual([undefined, undefined]);
   expect(unpackProject(without.bytes).decisions.size).toBe(WORDS.length);
 });
@@ -257,6 +321,17 @@ test('works in Arabic from right to left', async ({ page }) => {
   await expect(page.locator('.cover-name')).toHaveText('Yorùbá');
   const [name, cover] = [(await page.locator('.cover-name .squiggle').boundingBox())!, (await page.locator('.cover').boundingBox())!];
   expect(name.x + name.width).toBeGreaterThan(cover.width / 2);
+});
+
+test('says how good a dictionary is that came without its texts', async ({ page }, info) => {
+  await openExample(page);
+  await goToPlace(page, 'home');
+  const standing = page.locator('.cover-note > :not([data-hidden])');
+  await expect(standing).toContainText('It is still a draft');
+  const { path } = await save(page, info, 'Save the project without texts');
+  await openProject(page, unpackProject(await readFile(path)), 'home');
+  await expect(standing).toContainText('It is still a draft');
+  await save(page, info, 'Download the report card');
 });
 
 test('offers no report card before there is enough text for one', async ({ page }) => {

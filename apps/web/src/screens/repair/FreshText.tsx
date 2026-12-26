@@ -5,7 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { formatNumber, t, tx } from '../../i18n/index.ts';
 import { chooseFile } from '../../state/files.ts';
 import { useLive, worker } from '../../state/index.ts';
-import { announce, Button, Notice, Progress, Sheet, UserText } from '../../ui/index.ts';
+import { AS_TYPED, announce, Button, focusSoon, Notice, Progress, Sheet, UserText } from '../../ui/index.ts';
 import type { Audit } from '../../worker/dictionary.ts';
 import { EncodingChoice } from '../project/texts/EncodingChoice.tsx';
 import { problemText as fileProblem } from '../project/texts/intake.ts';
@@ -16,6 +16,7 @@ import '../project/try/try-text.css';
 
 /** A longer text would make the box slow, and nobody reads it there. */
 const LONGEST_SHOWN = 100_000;
+const isLong = (text: { text: string } | null) => text !== null && text.text.length > LONGEST_SHOWN;
 /** The numbers follow when the typing pauses. */
 const PAUSE = 700;
 const ACCEPT = IMPORT_EXTENSIONS.join(',');
@@ -38,7 +39,6 @@ export function FreshText({ language }: { language: LanguageSettings }) {
     },
     (question) => askAbout('auditFresh', question),
   );
-  const isLarge = text !== null && text.text.length > LONGEST_SHOWN;
   const report = text ? audit.value.value : undefined;
 
   const read = async (file: File, encoding?: string) => {
@@ -75,7 +75,7 @@ export function FreshText({ language }: { language: LanguageSettings }) {
         />
       ) : (
         <>
-          {isLarge ? <p class="reading">{t('repair.textLarge', { file: text.file ?? t('repair.textLabel') })}</p> : <TextBox language={language} />}
+          {isLong(text) ? <p class="reading">{t('repair.textLarge', { file: text!.file ?? t('repair.textLabel') })}</p> : <TextBox language={language} />}
           <div class="row">
             <Button icon="file" onClick={() => chooseFile(ACCEPT, (file) => void read(file))}>
               {t('repair.textFile')}
@@ -119,10 +119,7 @@ function TextBox({ language }: { language: LanguageSettings }) {
       onChecked: () => (failure.value = null),
       onError: (error) => (failure.value = problemText(error)),
     });
-    return () => {
-      clearTimeout(pause.current);
-      marked.current!.stop();
-    };
+    return () => marked.current!.stop();
   }, [language]);
 
   // A text from a file or from before a look at another page. What is being typed is in the box already.
@@ -145,6 +142,14 @@ function TextBox({ language }: { language: LanguageSettings }) {
     const { value } = box.current!;
     if (value !== (freshText.peek()?.text ?? '')) setText(value);
   };
+  // Whoever goes to another page in the middle of a word finds all of it again. When the box goes because a long text came
+  // from a file, that one stays.
+  useLayoutEffect(() => () => {
+    if (pause.current && !isLong(freshText.peek())) take();
+    clearTimeout(pause.current);
+    // Some browsers say only now that the box has lost the focus.
+    pause.current = 0;
+  }, []);
 
   return (
     <div class="try-write">
@@ -162,10 +167,7 @@ function TextBox({ language }: { language: LanguageSettings }) {
               ref={box}
               class="try-box"
               aria-describedby={`${id}-hint`}
-              spellcheck={false}
-              autocapitalize="off"
-              autocorrect="off"
-              autocomplete="off"
+              {...AS_TYPED}
               onInput={() => {
                 clearTimeout(pause.current);
                 pause.current = window.setTimeout(take, PAUSE);
@@ -222,14 +224,13 @@ function Unknown({ report: { unknown, unknownCount }, language }: { report: Audi
   const isCut = unknownCount > unknown.length;
   const count = unknownCount - (unknown.length - words.length);
 
-  /** The row is about to go, so its neighbour gets the focus. */
-  const answer = (index: number, act: () => void, message: string) => {
+  /** The row is about to go, so its neighbour gets the focus: the same button, for whoever presses Enter again means the same again. */
+  const answer = (index: number, button: 'button:first-child' | 'button:last-child', act: () => void, message: string) => {
     act();
     announce(message);
-    requestAnimationFrame(() => {
+    focusSoon(() => {
       const rows = list.current?.querySelectorAll<HTMLElement>('li');
-      const next = rows?.[Math.min(index, rows.length - 1)]?.querySelector('button');
-      (next ?? title.current)?.focus();
+      return rows?.[Math.min(index, rows.length - 1)]?.querySelector<HTMLElement>(button) ?? title.current;
     });
   };
 
@@ -248,13 +249,16 @@ function Unknown({ report: { unknown, unknownCount }, language }: { report: Audi
               <UserText language={language}>{word}</UserText> <span class="soft small">{t('repair.times', { count: times })}</span>
             </span>
             <span class="row">
-              <Button label={t('repair.addLabel', { word })} onClick={() => answer(index, () => addWord(word), t('repair.wordAdded', { word }))}>
+              <Button
+                label={t('repair.addLabel', { word })}
+                onClick={() => answer(index, 'button:first-child', () => addWord(word), t('repair.wordAdded', { word }))}
+              >
                 {t('repair.add')}
               </Button>
               <Button
                 kind="quiet"
                 label={t('repair.leaveLabel', { word })}
-                onClick={() => answer(index, () => (leftOut.value = new Set([...left, word])), t('repair.wordLeft', { word }))}
+                onClick={() => answer(index, 'button:last-child', () => (leftOut.value = new Set([...left, word])), t('repair.wordLeft', { word }))}
               >
                 {t('repair.leave')}
               </Button>

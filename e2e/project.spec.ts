@@ -1,4 +1,5 @@
-import { expect, expectNoSidewaysScroll, makeProject, openExample, test } from './support.ts';
+import { createProject, defaultLanguage } from '@spellseed/core';
+import { expect, expectNoSidewaysScroll, goToPlace, makeProject, openExample, openProject, switchLanguage, test } from './support.ts';
 import { archive, YORUBA } from './troubled-dictionaries.ts';
 
 const places = ['Texts', 'Letters', 'Words', 'Endings', 'Try it', 'Take it home'];
@@ -107,6 +108,35 @@ test('the page shows real text, and another passage on request', async ({ page }
   await expect(sheet.getByText('of all your running text is known')).toBeVisible();
 });
 
+test('another place starts at its top', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await openExample(page);
+  await goToPlace(page, 'try');
+  // What to do next stands at the very end.
+  await page.getByRole('main').getByRole('link', { name: 'Go to the words' }).click();
+  await expect(page.locator('.ask-word')).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('a long title is cut at its end, whichever way the interface and the language run', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 600 });
+  const beginningIsThere = async () => {
+    const [title, first] = await page.locator('.workspace-title').evaluate((element) => {
+      const range = document.createRange();
+      range.setStart(document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()!, 0);
+      range.setEnd(range.startContainer, 1);
+      return [element, range].map((each) => each.getBoundingClientRect()).map(({ left, right }) => ({ left, right }));
+    });
+    return first!.left >= title!.left && first!.right <= title!.right;
+  };
+  await openExample(page);
+  await switchLanguage(page, 'ar');
+  expect(await beginningIsThere()).toBe(true);
+  await switchLanguage(page, 'en');
+  await openProject(page, createProject(defaultLanguage('ur'), { title: 'Urdu word list for schools, 2026' }), 'texts');
+  expect(await beginningIsThere()).toBe(true);
+});
+
 test('folds the page away on a phone, and keeps the current place in view', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await openExample(page);
@@ -174,18 +204,34 @@ test('says when a project is not here', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Your language');
 });
 
-test('says when a screen cannot be fetched', async ({ page, problems }) => {
-  await page.goto('./');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.route('**/assets/About*', (route) => route.abort());
-  await page.getByRole('link', { name: 'Licence and credits' }).click();
-  await expect(page.getByRole('heading', { name: 'This part of Spellseed could not be loaded' })).toBeVisible();
-  await expect(page.getByRole('main')).toBeFocused();
-  await page.unroute('**/assets/About*');
-  await page.getByRole('button', { name: 'Reload the page' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Licence and credits');
-  // The refused file is the point of this test.
-  problems.length = 0;
+test.describe('without what the browser has put aside', () => {
+  // After the first moments everything is on the device, and no file has to be fetched any more.
+  test.use({ serviceWorkers: 'block' });
+
+  test('opens when the page is loaded again after the line broke off the first time', async ({ page, problems }) => {
+    await page.route('**/assets/*.js', (route) => route.abort());
+    await page.goto('./');
+    await expect(page.getByText('If your connection broke off, load the page again.')).toBeVisible();
+    await page.unroute('**/assets/*.js');
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    // The refused files are the point of this test.
+    problems.length = 0;
+  });
+
+  test('says when a screen cannot be fetched', async ({ page, problems }) => {
+    await page.goto('./');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.route('**/assets/About*', (route) => route.abort());
+    await page.getByRole('link', { name: 'Licence and credits' }).click();
+    await expect(page.getByRole('heading', { name: 'This part of Spellseed could not be loaded' })).toBeVisible();
+    await expect(page.getByRole('main')).toBeFocused();
+    await page.unroute('**/assets/About*');
+    await page.getByRole('button', { name: 'Reload the page' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Licence and credits');
+    // The refused file is the point of this test.
+    problems.length = 0;
+  });
 });
 
 test('a dictionary opened as a project is led to where it can be opened', async ({ page }) => {

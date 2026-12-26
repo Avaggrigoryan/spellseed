@@ -16,16 +16,26 @@ interface Wish {
   label: ChangeLabel;
 }
 
-type Wanted = (draft: CleaningDraft, label: ChangeLabel) => void;
+/** What a wish makes of the settings there are. The effect of another one may be applied before it, and has to hold. */
+type Draft = (now: Project) => CleaningDraft;
+type Wanted = (draft: Draft, label: ChangeLabel) => void;
+
+interface SettingProps {
+  title: string;
+  project: Project;
+  children: (want: Wanted, wish: Wish | null) => ComponentChildren;
+}
 
 /** One question about the spelling. What is chosen shows its effect first and holds only when it is applied. */
-function Setting({ title, language, children }: { title: string; language: LanguageSettings; children: (want: Wanted, wish: Wish | null) => ComponentChildren }) {
-  const wish = useSignal<Wish | null>(null);
+function Setting({ title, project, children }: SettingProps) {
+  const wanted = useSignal<{ number: number; draft: Draft; label: ChangeLabel } | null>(null);
+  const want: Wanted = (draft, label) => (wanted.value = { number: (wanted.value?.number ?? 0) + 1, draft, label });
+  const wish = wanted.value && { draft: wanted.value.draft(project), label: wanted.value.label };
   return (
     <div class="stack letter-setting">
       <h3 class="letter-setting-title">{title}</h3>
-      {children((draft, label) => (wish.value = { draft, label }), wish.value)}
-      {wish.value && <EffectPreview draft={wish.value.draft} label={wish.value.label} language={language} onDone={() => (wish.value = null)} />}
+      {children(want, wish)}
+      {wish && <EffectPreview key={wanted.value!.number} {...wish} language={project.language} onDone={() => (wanted.value = null)} />}
     </div>
   );
 }
@@ -50,11 +60,11 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
       </h2>
       <p class="reading">{t('letters.settingsBody')}</p>
 
-      <Setting title={t('letters.apostropheTitle')} language={language}>
+      <Setting title={t('letters.apostropheTitle')} project={project}>
         {(want, wish) => <Apostrophe language={language} facts={facts} all={apostrophes} want={want} wish={wish} />}
       </Setting>
 
-      <Setting title={t('letters.signsTitle')} language={language}>
+      <Setting title={t('letters.signsTitle')} project={project}>
         {(want, wish) => (
           <>
             <p class="reading">{t('letters.signsBody')}</p>
@@ -66,7 +76,9 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
                     <SelectField
                       label={tx('letters.sign', { sign: nameOf(char) ?? theirs(char) })}
                       value={roleOf(char, { ...language, ...(wish?.label.values?.sign === char ? wish.draft.language : {}) })}
-                      onValue={(role) => want({ language: withRole(char, role as Role, language) }, { key: 'letters.stepSign', values: { sign: char } })}
+                      onValue={(role) =>
+                        want((now) => ({ language: withRole(char, role as Role, now.language) }), { key: 'letters.stepSign', values: { sign: char } })
+                      }
                       options={ROLES.map((role) => ({ value: role, label: t(`letters.role_${role}`) }))}
                     />
                     <Examples words={[...new Set([...examples, ...edge.examples])].slice(0, 4)} chars={[char]} language={language} />
@@ -82,7 +94,7 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
       <HyphenSetting language={language} hyphen={hyphen} />
 
       {marks.length > 0 && (
-        <Setting title={t('letters.marksTitle')} language={language}>
+        <Setting title={t('letters.marksTitle')} project={project}>
           {(want, wish) => (
             <>
               <p class="reading">{t('letters.marksBody')}</p>
@@ -95,7 +107,7 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
                         label={t('letters.markIgnored', { count, name: nameOrCode(char) })}
                         checked={(wish?.label.values?.sign === visible(char) ? wish.draft : { language }).language!.ignoreChars!.includes(char)}
                         onChecked={(ignored) =>
-                          want({ language: withIgnored(char, ignored, language) }, { key: 'letters.stepMark', values: { sign: visible(char) } })
+                          want((now) => ({ language: withIgnored(char, ignored, now.language) }), { key: 'letters.stepMark', values: { sign: visible(char) } })
                         }
                       />
                       <Examples words={examples} chars={[char]} language={language} />
@@ -120,7 +132,7 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
       )}
 
       {capitals && (
-        <Setting title={t('letters.capitalsTitle')} language={language}>
+        <Setting title={t('letters.capitalsTitle')} project={project}>
           {(want, wish) => (
             <>
               {capitals.example && (
@@ -129,7 +141,7 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
               <RadioGroup
                 legend={<span class="visually-hidden">{t('letters.capitalsTitle')}</span>}
                 value={wish?.draft.language?.casing ?? language.casing}
-                onValue={(casing) => want({ language: { casing } }, { key: 'letters.stepCapitals' })}
+                onValue={(casing) => want(() => ({ language: { casing } }), { key: 'letters.stepCapitals' })}
                 options={CASINGS.map((casing) => ({ value: casing, label: t(`letters.casing_${casing}`) }))}
               />
             </>
@@ -138,19 +150,19 @@ export function Settings({ project, facts, apostrophes }: { project: Project; fa
       )}
 
       {(mixed.words > 0 || !clean.fixMixedScripts) && (
-        <Setting title={t('letters.repairTitle')} language={language}>
+        <Setting title={t('letters.repairTitle')} project={project}>
           {(want, wish) => (
             <Checkbox
               label={t('letters.repair')}
               hint={t('letters.repairHint', { count: mixed.words })}
               checked={wish?.draft.clean?.fixMixedScripts ?? clean.fixMixedScripts}
-              onChecked={(fixMixedScripts) => want({ clean: { fixMixedScripts } }, { key: 'letters.stepRepair' })}
+              onChecked={(fixMixedScripts) => want(() => ({ clean: { fixMixedScripts } }), { key: 'letters.stepRepair' })}
             />
           )}
         </Setting>
       )}
 
-      <Setting title={t('letters.replaceTitle')} language={language}>
+      <Setting title={t('letters.replaceTitle')} project={project}>
         {(want) => <Replacements project={project} want={want} />}
       </Setting>
     </section>
@@ -186,14 +198,14 @@ function Apostrophe({ language, facts, all, want, wish }: { language: LanguageSe
         value={now ?? AS_TYPED}
         onValue={(value) => {
           const apostrophe = value === AS_TYPED ? null : value;
-          want({ language: withApostrophe(apostrophe, typed, all, language) }, { key: 'letters.stepApostrophe' });
+          want((now) => ({ language: withApostrophe(apostrophe, typed, all, now.language) }), { key: 'letters.stepApostrophe' });
         }}
         options={[...offered.map((char) => ({ value: char, label: `${char}  ${nameOf(char) ?? ''}` })), { value: AS_TYPED, label: t('letters.apostropheAsTyped') }]}
       />
       <SelectField
         label={t('letters.apostropheRole')}
         value={roleOf(own, { ...language, ...wish?.draft.language })}
-        onValue={(role) => want({ language: withRole(own, role as Role, language) }, { key: 'letters.stepSign', values: { sign: own } })}
+        onValue={(role) => want((now) => ({ language: withRole(own, role as Role, now.language) }), { key: 'letters.stepSign', values: { sign: own } })}
         options={ROLES.map((role) => ({ value: role, label: t(`letters.role_${role}`) }))}
       />
       {facts.apostropheEdges.length > 0 && <Examples words={facts.apostropheEdges} chars={all} language={language} />}
@@ -211,7 +223,7 @@ function AddSign({ language, known, want }: { language: LanguageSettings; known:
     else if (known.includes(sign)) error.value = t('letters.addSignKnown');
     else {
       error.value = undefined;
-      want({ language: withRole(sign, 'inside', language) }, { key: 'letters.stepSign', values: { sign } });
+      want((now) => ({ language: withRole(sign, 'inside', now.language) }), { key: 'letters.stepSign', values: { sign } });
     }
   };
   return (
@@ -254,7 +266,10 @@ function Replacements({ project, want }: { project: Project; want: Wanted }) {
     const [before, after] = [from.value, to.value].map((text) => text.normalize('NFC').trim()) as [string, string];
     error.value = before === '' ? t('letters.replaceEmpty') : before === after ? t('letters.replaceSame') : undefined;
     if (error.value === undefined) {
-      want({ clean: { replacements: withReplacement(clean.replacements, before, after, language) } }, { key: 'letters.stepMeant', values: { from: before, to: after } });
+      want((now) => ({ clean: { replacements: withReplacement(now.clean.replacements, before, after, now.language) } }), {
+        key: 'letters.stepMeant',
+        values: { from: before, to: after },
+      });
     }
   };
   return (
@@ -268,7 +283,12 @@ function Replacements({ project, want }: { project: Project; want: Wanted }) {
               <Button
                 kind="quiet"
                 label={t('letters.replaceRemoveOne', { from: visible(entry.from) })}
-                onClick={() => want({ clean: { replacements: withoutReplacement(clean.replacements, entry, language) } }, { key: 'letters.stepReplaceBack', values: { from: entry.from } })}
+                onClick={() =>
+                  want((now) => ({ clean: { replacements: withoutReplacement(now.clean.replacements, entry, now.language) } }), {
+                    key: 'letters.stepReplaceBack',
+                    values: { from: entry.from },
+                  })
+                }
               >
                 {t('letters.replaceRemove')}
               </Button>

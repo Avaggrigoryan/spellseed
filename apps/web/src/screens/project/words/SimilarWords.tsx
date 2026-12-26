@@ -4,11 +4,12 @@ import { useState } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { Button, Checkbox, Dialog, UserText } from '../../../ui/index.ts';
 import type { Similar } from '../../../worker/word-cards.ts';
+import type { Asked } from './answers.ts';
 
 interface Props {
   project: Project;
   similar: Similar;
-  onAnswer: (verdict: Verdict, words: string[]) => void;
+  onAnswer: (verdict: Verdict, words: Asked[]) => void;
   onClose: () => void;
 }
 
@@ -30,7 +31,7 @@ export function SimilarWords({ project, similar, onAnswer, onClose }: Props) {
 function SimilarDialog({ project, similar, onAnswer, onClose }: Props) {
   const { language } = project;
   const left = useSignal<ReadonlySet<string>>(new Set());
-  const chosen = similar.words.map(({ word }) => word).filter((word) => !left.value.has(word));
+  const chosen = similar.words.filter(({ word }) => !left.value.has(word));
   const letters = <UserText language={language} size="plain">{similar.letters}</UserText>;
   const toggle = (word: string, checked: boolean) => {
     const next = new Set(left.value);

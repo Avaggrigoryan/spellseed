@@ -39,6 +39,15 @@ describe('addSources', () => {
     const project: Project = { ...createProject(welsh), sources: [{ ...text('lost', 'IsiZulu', false), text: undefined }], sharedCounts: new Map([['IsiZulu', 2]]) };
     expect(counts(addSources(project, [text('new', 'Ngifunda isiZulu')]))).toMatchObject({ isiZulu: 3 });
   });
+
+  test('a name stays one where somebody said yes to it, whatever another text has', () => {
+    const base = addSources(createProject(welsh), [letters]);
+    const project = reopened({ ...base, decisions: new Map([['Paris', { word: 'Paris', verdict: 'yes' }], ['Fawr', { word: 'Fawr', verdict: 'no' }]]) });
+    const more = text('more', 'Mae paris yn bell. Mae Paris yn fawr. Mae Paris yn hen.');
+    const shared = ({ sharedCounts }: Project) => Object.fromEntries(sharedCounts!);
+    expect(shared(addSources(project, [more]))).toMatchObject({ Paris: 4, fawr: 2 });
+    expect(shared(addSources({ ...project, decisions: new Map() }, [more]))).toMatchObject({ paris: 4, fawr: 2 });
+  });
 });
 
 describe('removeSource', () => {

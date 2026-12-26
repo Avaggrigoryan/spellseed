@@ -1,18 +1,18 @@
 import type { Locator, Page } from '@playwright/test';
 import { createProject, defaultLanguage, newSource } from '@spellseed/core';
-import { expect, goToPlace, makeProject, openExample, openProject, test } from './support.ts';
+import { expect, goToPlace, makeProject, nextStop, openExample, openProject, reloadWhenSaved, test } from './support.ts';
 
-test('makes a project without a mouse', async ({ page }) => {
+test('makes a project without a mouse', async ({ page, browserName }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextStop(browserName));
   await expect(page.getByRole('link', { name: 'Skip to the content' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
   expect(page.url()).not.toContain('#main');
 
   const start = page.getByRole('link', { name: 'Start with my language' });
-  while (!(await start.evaluate((element) => element === document.activeElement))) await page.keyboard.press('Tab');
+  while (!(await start.evaluate((element) => element === document.activeElement))) await page.keyboard.press(nextStop(browserName));
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog');
   const search = dialog.getByRole('combobox', { name: 'Which language?' });
@@ -33,7 +33,7 @@ test('makes a project without a mouse', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await expect(options.first()).toBeVisible();
   await page.keyboard.press('Home');
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.type('wolof');
   await expect(options.first()).toContainText('wo');
   await page.keyboard.press('Enter');
@@ -42,6 +42,61 @@ test('makes a project without a mouse', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Texts');
   await expect(page.getByRole('main')).toBeFocused();
+});
+
+test('no browser corrects words that it does not know', async ({ page }) => {
+  await openExample(page);
+  const fields = page.locator('.input-user, .try-box');
+  for (const place of ['endings', 'try']) {
+    await goToPlace(page, place);
+    await expect(fields.first()).toBeVisible();
+    const found = await fields.evaluateAll((elements) =>
+      (elements as (HTMLInputElement & { autocorrect?: boolean })[]).map((element) => ({
+        corrects: element.getAttribute('autocorrect'),
+        // Some browsers have this, and go by it.
+        correctsToo: element.autocorrect ?? false,
+        capitals: element.getAttribute('autocapitalize'),
+        underlines: element.spellcheck,
+      })),
+    );
+    for (const field of found) expect(field, place).toEqual({ corrects: 'off', correctsToo: false, capitals: 'none', underlines: false });
+  }
+});
+
+test('no browser lays the words of other days over the page', async ({ page }) => {
+  const field = page.locator('.ask-write input');
+  const write = async (word: string) => {
+    await page.locator('.ask-more .button-quiet').click();
+    await field.fill('');
+    await field.pressSequentially(word);
+  };
+  await openExample(page);
+  // Firefox knows a field by its id, and that is the same one whenever somebody begins like this.
+  for (const word of ['donat', 'dorim']) {
+    await write(word);
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveCount(0);
+    await reloadWhenSaved(page);
+  }
+  await write('do');
+  // By then a list would be there, and these keys would choose from it.
+  await page.waitForTimeout(500);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Tab');
+  await expect(field).toHaveValue('do');
+});
+
+test('the list of languages waits while somebody looks something up in another window', async ({ page }) => {
+  await page.goto('./#/new');
+  const search = page.getByRole('combobox', { name: 'Which language?' });
+  const options = page.getByRole('dialog').getByRole('option');
+  await search.fill('quech');
+  await expect(options.first()).toBeVisible();
+  // The browser tells the field, which stays the active one of its page.
+  await search.evaluate((element) => element.dispatchEvent(new FocusEvent('blur')));
+  await expect(options.first()).toBeVisible();
+  await page.getByRole('dialog').getByRole('heading').click();
+  await expect(options).toHaveCount(0);
 });
 
 test('gives the focus back when a dialog closes', async ({ page }) => {
@@ -86,12 +141,12 @@ test('undoes and redoes with the usual keys', async ({ page }, info) => {
   await chooser.setFiles(file);
   await expect(page.getByText('is part of this project now.')).toBeVisible();
   await page.getByRole('main').focus();
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByText('Undone: merging “copy.spellseed”')).toBeVisible();
-  await page.keyboard.press('Control+Shift+z');
+  await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(page.getByText('Done again: merging “copy.spellseed”')).toBeVisible();
-  await page.keyboard.press('Control+z');
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
+  await page.keyboard.press('ControlOrMeta+z');
   await expect(page.getByText('Nothing to undo')).toBeVisible();
 });
 

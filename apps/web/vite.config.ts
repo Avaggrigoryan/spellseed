@@ -11,7 +11,9 @@ export default defineConfig({
   build: {
     // The last versions for Windows 7 and 8, and iPhones from 2017 on. Firefox needs 125 for Intl.Segmenter.
     target: ['chrome109', 'edge109', 'firefox125', 'safari16.4'],
-    modulePreload: { polyfill: false },
+    // No links that ask for scripts ahead. When such a file does not arrive, Safari remembers that, does not ask for it again
+    // after the page is reloaded, and the page stays empty. On a bad line that is worse than waiting a moment longer once.
+    modulePreload: false,
   },
   worker: { format: 'es' },
 });

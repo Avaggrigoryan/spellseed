@@ -41,7 +41,6 @@
   "fieldContactHint": "A web page or an address where people can reach you. Everybody who gets the dictionary can see it.",
   "whereTitle": "Where to?",
   "whereAbout": "Your texts are in none of these files, only single words from them. Most files name the titles, authors and licences of your texts, also of those you keep out of shared files, because that is where the words come from. What you noted under “Permission” is in none of them.",
-  "draftFiles": "Until the numbers are better, every package carries the word “draft”.",
   "writing": "Writing the file…",
   "saved": "“{file}” is in your downloads.",
   "oxtAbout": "An extension for LibreOffice on Windows, Mac and Linux. It checks while you write, and puts your language into the menu if LibreOffice does not have it.",

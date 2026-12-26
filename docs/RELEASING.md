@@ -29,6 +29,7 @@ Signed proofs of origin need a public repository, or a paid plan.
        npm run check -- v1.1.0
 
 4. Rehearse: **Actions > Release > Run workflow** on `main`. It builds and tries everything, and releases nothing.
+   Start **On a Mac** in the same way.
 5. Make the tag and push it:
 
        git tag -a v1.1.0 -m "Spellseed 1.1.0"
@@ -50,6 +51,10 @@ change a release. Make a new one with the next number.
 | Try ... | unpacks each program on its own system, Intel and ARM, and goes the whole way: example, endings, measuring, dictionary, app |
 | Draft of the release | compares the checksums, signs from which commit the files were made, and makes the draft |
 
+**"On a Mac"** is a workflow of its own, and nothing waits for it. It runs the unit tests there, and the tests of the app in
+WebKit, which comes closest to Safari on a Mac. Often GitHub has no Mac free and gives up after 15 minutes: "The job was not
+acquired by Runner". Then nothing is wrong. Open the run and press **Re-run failed jobs**.
+
 Anybody can check a file afterwards: `gh attestation verify <file> --repo <owner>/<repository>`.
 
 They can also build it again. The same commit, the same Bun and the same `VITE_SOURCE_URL` gave the same bytes in two
@@ -60,10 +65,9 @@ folders of one computer; two different computers have not been compared:
 **Not signed for Windows.** The proof above says nothing to Windows, which warns about programs it does not know. A
 certificate costs money every year.
 
-**No program for the Mac.** `npm run build:programs -- macos-arm64` makes one. "Tests" tries it on a Mac, and a failure
-there stops nothing. Once it has worked for a while, take away `optional` in `ci.yml`, and add the target to `release.yml`
-and to `USUAL` in `scripts/build-binaries.mjs`. Macs block programs from the internet that Apple has not checked, so people
-would need instructions, too.
+**No program for the Mac.** `npm run build:programs -- macos-arm64` makes one, and "On a Mac" tries it. Once it has worked
+for a while, add the target to `release.yml` and to `USUAL` in `scripts/build-binaries.mjs`. Macs block programs from the
+internet that Apple has not checked, so people would need instructions, too.
 
 ## npm
 
@@ -95,8 +99,11 @@ A version on npm can never be replaced.
 | `npm run build:programs -- linux-x64` | Bun, in the version of `.bun-version` |
 | `node scripts/try-program.mjs release/<file>` | works with the program for your system and with the npm package |
 | `npm run e2e` | Chromium: `npx playwright install chromium` |
-| `npm run e2e:smoke` | the same. The part that also runs on Windows |
-| `npm run build:site && npm run e2e:site` | the same. See [DEPLOY.md](DEPLOY.md) |
+| `E2E_BROWSER=firefox npm run e2e` | Firefox: `npx playwright install firefox`. The same with `webkit`, which Safari is made from |
+| `E2E_PROGRAM=/path/to/chrome npm run e2e` | an old Chrome or Chromium, down to version 109. GitHub does this with 109 |
+| `E2E_SLOW=500 npm run e2e` | Chromium. Every calculation takes half a second longer, and what the page puts off comes after a tenth at the earliest, as on a slow computer. GitHub does this with version 109 |
+| `npm run e2e:smoke` | Chromium. The part that also runs on Windows |
+| `npm run build:site && npm run e2e:site` | Chromium. See [DEPLOY.md](DEPLOY.md) |
 
 For the Firefox add-on:
 

@@ -120,9 +120,10 @@ export class MarkedText {
     this.#startAtTop();
   }
 
-  /** These words are about to be in the list: their lines go at once, and not when the dictionary has been written again. */
+  /** These words are about to be in the list. Everything goes on as if they were, and not when the dictionary has been written again. */
   expect(isListed: (word: string) => boolean): void {
     for (const [word, answer] of this.#answers) if (!answer && isListed(word)) this.#answers.set(word, true);
+    this.#tell();
   }
 
   /** Words with a red line, from the first to the last. */

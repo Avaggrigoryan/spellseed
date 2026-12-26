@@ -85,7 +85,6 @@
   "removeOne": "Retirer « {title} »",
   "removed": "« {title} » est retiré. Vos réponses sur ses mots restent.",
   "removedWordsStay": "« {title} » est retiré. Ses mots sont toujours comptés : ils sont venus avec le projet, et sans le texte personne ne peut dire lesquels ce sont.",
-  "undoLater": "D’autres étapes ont suivi celle-ci. Utilisez Annuler dans le menu jusqu’au retour du texte.",
 
   "detailsTitle": "À propos de ce texte",
   "fieldTitle": "Titre",

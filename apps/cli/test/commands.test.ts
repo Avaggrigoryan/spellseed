@@ -171,6 +171,47 @@ describe('words', () => {
     expect(refused.words).toMatchObject([{ word: lines[2]!.split(',')[0], correction: 'buruŋ' }]);
   });
 
+  describe('with answers about one word in several capitals, and corrections of corrections', () => {
+    const LISTS = ['yes', 'no', 'open'] as const;
+    let before = '';
+    const isAsBefore = async (args: string[], more?: Parameters<typeof cli>[2]) => {
+      expect(await data(folder, ['words', 'many', ...args], more)).toMatchObject({ yes: 0, no: 0, later: 0, open: 0, problems: [] });
+      expect(read('many/words.tsv')).toBe(before);
+    };
+    beforeAll(async () => {
+      put(folder, 'many.txt', 'Eko kan. Mo rí Eko. Ó wà ní eko. Mo rí lagos. Mo rí lagos. Mo rí Lagos. A teh, a teh, a tteh, a the. Mo rí WhatsApp.');
+      await cli(folder, ['new', 'many', '--language', 'yo']);
+      await cli(folder, ['add', 'many', 'many.txt']);
+      const rows = [
+        'word verdict nosuggest fix by at note', 'Eko yes   Adé 2026-02-01 town', 'Lagos yes     name', 'WhatsApp later', 'bàtà yes 1',
+        'kó later   Mair', 'lagos no  Lagos Adé', 'teh no  the Mair 2026-02-01 often', 'the no  thee', 'thee later', 'tteh no  teh',
+      ];
+      before = rows.map((row) => `${row.replaceAll(' ', '\t')}\n`).join('');
+      put(folder, 'many/words.tsv', before);
+      // Saved once by the program itself, the file is still just this.
+      await cli(folder, ['add', 'many', put(folder, 'more.txt', 'Ìwé tuntun ni èyí.')]);
+      expect(read('many/words.tsv')).toBe(before);
+    });
+
+    it.each(['tsv', 'csv'])('changes nothing when the tables come back as they were (.%s)', async (format) => {
+      for (const list of LISTS) {
+        await cli(folder, ['words', 'many', `--${list}`, '--export', `many-${list}.${format}`]);
+        await isAsBefore(['--import', `many-${list}.${format}`]);
+      }
+      expect(read(`many-no.${format}`).split(/\r?\n/)).toHaveLength(6);
+    });
+
+    it('takes no correction, note or name away with a table or a list that has only words and answers', async () => {
+      for (const list of LISTS) {
+        const table = (await cli(folder, ['words', 'many', `--${list}`, '--export', '-'])).out;
+        const rows = table.trimEnd().split('\n').map((line) => line.split('\t')).filter((cells) => cells[4] !== '');
+        put(folder, 'two.tsv', rows.map((cells) => `${cells[0]}\t${cells[4]}\n`).join(''));
+        await isAsBefore(['--import', 'two.tsv']);
+        if (list !== 'open') await isAsBefore([list === 'yes' ? '--accept' : '--reject', '-'], { stdin: rows.slice(1).map(([word]) => word).join('\n') });
+      }
+    });
+  });
+
   it('uses the good rows of a table and reports the others with exit code 1', async () => {
     put(folder, 'bad.tsv', 'word\tanswer\nhundi\tyes\nvordi\tdunno\n');
     const { code, out } = await cli(folder, ['words', 'talori', '--import', 'bad.tsv']);

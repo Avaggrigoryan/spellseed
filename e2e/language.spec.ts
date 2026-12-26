@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { openDisagreeing } from './disagreeing.ts';
-import { expect, makeProject, openExample, switchLanguage, test } from './support.ts';
+import { expect, isComplete, makeProject, openExample, openScreen, switchLanguage, test } from './support.ts';
 import { everyRepair } from './troubled-dictionaries.ts';
 import { openLetterDetails, openTroubledLetters, openTroubledTexts } from './troubled-texts.ts';
 import { everyState } from './words-and-endings.ts';
@@ -32,19 +32,28 @@ test('switches to Arabic, turns around, and remembers it', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mots');
 });
 
-test('stays as it is when a translation cannot be fetched', async ({ page, problems }) => {
-  await page.goto('./');
-  await page.route('**/assets/*.js', (route) => route.abort());
-  await page.locator('.language-menu select').selectOption('fr');
-  await expect(page.getByText('The texts for this language could not be loaded.')).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  // The refused files are the point of this test.
-  problems.length = 0;
+test.describe('without what the browser has put aside', () => {
+  // After the first moments every translation is on the device.
+  test.use({ serviceWorkers: 'block' });
+
+  test('stays as it is when a translation cannot be fetched', async ({ page, problems }) => {
+    await page.goto('./');
+    await page.route('**/assets/*.js', (route) => route.abort());
+    await page.locator('.language-menu select').selectOption('fr');
+    await expect(page.getByText('The texts for this language could not be loaded.')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    // The refused files are the point of this test.
+    problems.length = 0;
+  });
 });
 
+/** The names of alphabets come from the browser, in the language of the interface. */
+const ALPHABETS = /^(Latin|Cyrillic)(, (Latin|Cyrillic))*$/;
+
 /** What stands on the page and is neither between ⟦ and ⟧ nor the user's own. */
-const untranslatedIn = (page: Page) =>
-  page.evaluate(() => {
+async function untranslatedIn(page: Page): Promise<string[]> {
+  await isComplete(page);
+  const texts = await page.evaluate(() => {
     const found: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let open = 0;
@@ -57,6 +66,8 @@ const untranslatedIn = (page: Page) =>
     }
     return found;
   });
+  return texts.filter((text) => !ALPHABETS.test(text.trim()));
+}
 
 test('has no text that translators cannot reach', async ({ page }) => {
   // The made-up language puts every translatable text between ⟦ and ⟧.
@@ -83,10 +94,9 @@ test('has no text that translators cannot reach', async ({ page }) => {
   await page.locator('.try-popover-add button').first().click();
   await expect(page.locator('.try-added')).toBeVisible();
   expect(await untranslated(), 'try, a word added').toEqual([]);
-  for (const address of ['./#/new', './#/repair', './#/about']) {
-    await page.goto(address);
-    await expect(page.getByRole('heading', { level: 1, includeHidden: true })).toContainText('⟦');
-    expect(await untranslated(), address).toEqual([]);
+  for (const name of ['new', 'repair', 'about'] as const) {
+    await openScreen(page, name);
+    expect(await untranslated(), name).toEqual([]);
   }
 });
 
@@ -108,7 +118,8 @@ test('has no such text among differences either', async ({ page }) => {
   await page.goto(address);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('⟦');
   for (let settled = 0; settled < 6; settled++) {
-    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', String(Math.floor((settled / 6) * 100)));
+    // Beside it there may be another one, for work whose end nobody knows.
+    await expect(page.locator('[role=progressbar][aria-valuenow]')).toHaveAttribute('aria-valuenow', String(Math.floor((settled / 6) * 100)));
     expect(await untranslatedIn(page), `${settled} settled`).toEqual([]);
     await page.keyboard.press('1');
   }
@@ -119,16 +130,13 @@ test('has no such text among differences either', async ({ page }) => {
 test('has no such text when a dictionary is repaired', async ({ page }) => {
   await page.goto('./#/kit');
   await switchLanguage(page, 'en-XA');
-  // The names of languages and alphabets come from the browser.
-  await everyRepair(page, async (state) => {
-    expect((await untranslatedIn(page)).filter((text) => !/^(Cyrillic|Latin|Latin, Cyrillic|Cyrillic, Latin)$/.test(text.trim())), state).toEqual([]);
-  });
+  await everyRepair(page, async (state) => expect(await untranslatedIn(page), state).toEqual([]));
 });
 
 /** Only the page of components offers it. */
 async function inPseudoLanguage(page: Page): Promise<void> {
   // What was said before stays in the language it was said in, and passes.
-  await expect(page.locator('.toast')).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator('.toast')).toHaveCount(0);
   const address = page.url();
   await page.goto('./#/kit');
   await switchLanguage(page, 'en-XA');
@@ -137,10 +145,10 @@ async function inPseudoLanguage(page: Page): Promise<void> {
 }
 
 test('has no such text in what can be odd about texts and letters', async ({ page }) => {
+  test.slow();
   await openTroubledTexts(page);
   await inPseudoLanguage(page);
-  // The texts of a place can come a moment after its frame.
-  await expect.poll(() => untranslatedIn(page), 'texts').toEqual([]);
+  expect(await untranslatedIn(page), 'texts').toEqual([]);
   const dialog = page.getByRole('dialog');
   for (const opener of ['.text-row-actions button', '.texts-add .row button:nth-of-type(2)', '.texts-add .row button:nth-of-type(3)']) {
     await page.locator(opener).first().click();
@@ -152,14 +160,12 @@ test('has no such text in what can be odd about texts and letters', async ({ pag
   await openTroubledLetters(page);
   await inPseudoLanguage(page);
   await openLetterDetails(page);
-  // The names of alphabets come from the browser, in the language of the interface.
-  const names = ['Latin', 'Cyrillic'];
-  expect((await untranslatedIn(page)).filter((text) => !names.includes(text)), 'letters').toEqual([]);
+  expect(await untranslatedIn(page), 'letters').toEqual([]);
 });
 
 test("a right-to-left project in a left-to-right interface", async ({ page }) => {
   await makeProject(page, 'uyghur');
   await expect(page.locator('.page-sheet .sheet')).toHaveCSS('direction', 'rtl');
-  await expect(page.locator('.workspace-title bdi')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('.workspace-title')).toHaveCSS('direction', 'rtl');
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
 });

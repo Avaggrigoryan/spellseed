@@ -68,6 +68,7 @@
   }
   .sample-language {
     flex: none;
+    min-inline-size: var(--target);
     min-block-size: var(--target);
     padding: var(--space-2) 0.9rem;
     border: 0;
@@ -115,18 +116,10 @@
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  /* Both captions share one place, so nothing jumps when one follows the other. */
   .sample-caption {
-    display: grid;
     align-items: baseline;
     max-inline-size: 46rem;
     color: var(--ink-soft);
-  }
-  .sample-caption > * {
-    grid-area: 1 / 1;
-  }
-  .sample-caption > [data-hidden] {
-    visibility: hidden;
   }
 
   .opening-foot {

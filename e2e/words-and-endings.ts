@@ -36,7 +36,7 @@ async function words(page: Page, look: (state: string) => Promise<void>): Promis
   await actions.last().click();
 
   await page.locator('.ask-answers button').nth(2).click();
-  await page.locator('.words-effect button').click();
+  await page.locator('.words-effect p:not([data-hidden]) button').click();
   await expect(page.locator('.words-effect button')).toHaveCount(1);
   await look('words, put off');
 
@@ -69,7 +69,7 @@ async function words(page: Page, look: (state: string) => Promise<void>): Promis
   await expect(page.locator('.finished')).toBeVisible();
   await look('words, finished');
   // Back to where there is something to ask.
-  await page.keyboard.press('Control+z');
+  await page.keyboard.press('ControlOrMeta+z');
 }
 
 async function endings(page: Page, look: (state: string) => Promise<void>): Promise<void> {
@@ -93,8 +93,6 @@ async function endings(page: Page, look: (state: string) => Promise<void>): Prom
   await page.locator('[data-at="0/0"]').click();
   await page.locator('[data-at="1/1"]').click();
   for (const looked of [8, 16]) {
-    // Under load the next eight words come in two parts.
-    await expect(page.locator('[data-at="7/0"]')).toBeVisible();
     await accept.click();
     await expect(answers).toContainText(String(looked));
   }

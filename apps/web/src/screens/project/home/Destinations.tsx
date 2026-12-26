@@ -1,31 +1,30 @@
-import { ENOUGH_TEXT, isDraft, type Project, type ReportCard } from '@spellseed/core';
+import { ENOUGH_TEXT, type Project } from '@spellseed/core';
+import { isGeckoId } from '@spellseed/exporters';
 import type { ComponentChildren } from 'preact';
 import { t, tx } from '../../../i18n/index.ts';
 import { store } from '../../../state/index.ts';
 import { TextField } from '../../../ui/index.ts';
 import type { HomeFacts } from '../../../worker/calls/home.ts';
 import { Part } from '../try/Part.tsx';
+import { useTyped } from '../use-typed.ts';
 import { Download, Steps } from './Download.tsx';
 import { libreOfficeSteps } from './steps.ts';
-import { useTyped } from './use-typed.ts';
 
 const code = (text: ComponentChildren) => <code>{text}</code>;
 
 interface Props {
   project: Project;
   facts: HomeFacts;
-  report: ReportCard | null;
 }
 
 /** One part for each place where the dictionary can be put to use. */
-export function Destinations({ project, facts, report }: Props) {
+export function Destinations({ project, facts }: Props) {
   return (
     <section class="destinations" aria-labelledby="destinations-title">
       <h2 id="destinations-title">{t('home.whereTitle')}</h2>
       <p class="reading">{t('home.whereAbout')}</p>
-      {isDraft(report) && <p class="reading">{t('home.draftFiles')}</p>}
       <div>
-        <Part title="LibreOffice">
+        <Part title={<span translate={false}>LibreOffice</span>}>
           <p class="reading">{t('home.oxtAbout')}</p>
           <Download
             kind="oxt"
@@ -46,7 +45,7 @@ export function Destinations({ project, facts, report }: Props) {
           <Download
             kind="xpi"
             label={t('home.xpiDownload')}
-            disabled={!facts.addon.isFit}
+            disabled={!isFit(project)}
             steps={{
               title: t('home.xpiHow'),
               children: (
@@ -119,24 +118,25 @@ export function Destinations({ project, facts, report }: Props) {
             <p class="reading">{t('home.listTooLong', { count: facts.stats.accepts })}</p>
           )}
         </Part>
-        {report && (
-          <Part title={t('home.reportTitle')}>
-            {report.grade === 'not-enough-text' ? (
-              <p class="reading">{t('home.reportNone', { count: ENOUGH_TEXT })}</p>
-            ) : (
-              <>
-                <p class="reading">{t('home.reportAbout')}</p>
-                <Download kind="report" label={t('home.reportDownload')} />
-              </>
-            )}
-          </Part>
-        )}
+        <Part title={t('home.reportTitle')}>
+          {facts.measurable ? (
+            <>
+              <p class="reading">{t('home.reportAbout')}</p>
+              <Download kind="report" label={t('home.reportDownload')} />
+            </>
+          ) : (
+            <p class="reading">{t('home.reportNone', { count: ENOUGH_TEXT })}</p>
+          )}
+        </Part>
       </div>
     </section>
   );
 }
 
-function AddonId({ project, facts: { addon } }: Pick<Props, 'project' | 'facts'>) {
+/** Whether Firefox takes the id that somebody typed in. */
+const isFit = ({ info: { addonId } }: Project) => addonId === undefined || isGeckoId(addonId);
+
+function AddonId({ project, facts }: Props) {
   const id = useTyped(project.info.addonId ?? '', (value) => {
     const { addonId: _, ...rest } = store.project.value!.info;
     const wanted = value.trim();
@@ -145,8 +145,8 @@ function AddonId({ project, facts: { addon } }: Pick<Props, 'project' | 'facts'>
   return (
     <TextField
       label={t('home.addonId')}
-      hint={tx('home.addonIdHint', { id: <code>{addon.usualId}</code> })}
-      error={addon.isFit ? undefined : t('home.addonIdUnfit')}
+      hint={tx('home.addonIdHint', { id: <code>{facts.addonId}</code> })}
+      error={isFit(project) ? undefined : t('home.addonIdUnfit')}
       optional
       {...id}
     />

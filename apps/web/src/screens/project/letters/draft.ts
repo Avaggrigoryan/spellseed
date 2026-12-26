@@ -29,7 +29,7 @@ export function withoutCapitals(replacements: readonly Replacement[], language: 
 /** Takes one back, together with the capital that follows it. */
 export function withoutReplacement(replacements: readonly Replacement[], entry: Replacement, language: LanguageSettings): Replacement[] {
   const capital = inCapitals(entry, language);
-  return replacements.filter((other) => other !== entry && !(other.from === capital?.from && other.to === capital.to));
+  return replacements.filter((other) => ![entry, capital].some((gone) => other.from === gone?.from && other.to === gone.to));
 }
 
 export type Role = 'ends' | 'inside' | 'edge';

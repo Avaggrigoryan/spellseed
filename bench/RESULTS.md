@@ -36,8 +36,8 @@ anybody gets who only opens a text in Spellseed. *Every word accepted*: the simp
 | Hungarian     |        17,049 |           7,327 |   47.0 (45.7 to 48.2) |        59.0 (57.3 to 60.4) |
 | Icelandic     |        56,224 |           8,376 |   80.4 (77.9 to 82.6) |        88.4 (86.4 to 90.2) |
 | Indonesian    |        79,031 |          16,674 |   76.1 (74.9 to 77.1) |        85.3 (84.3 to 86.3) |
-| Irish         |        85,343 |          12,391 |   79.6 (78.4 to 80.8) |        86.7 (85.7 to 87.6) |
-| Maltese       |        16,888 |           5,822 |   54.6 (53.2 to 55.7) |        68.1 (66.8 to 69.2) |
+| Irish         |        85,343 |          12,391 |   79.7 (78.5 to 81.0) |        86.8 (85.9 to 87.8) |
+| Maltese       |        16,888 |           5,822 |   54.6 (53.2 to 55.7) |        68.1 (66.8 to 69.3) |
 | Northern Sami |        14,014 |           5,113 |   52.8 (51.4 to 54.2) |        66.8 (65.3 to 68.4) |
 | Tamil         |         5,013 |           2,625 |   31.1 (27.4 to 34.0) |        48.4 (43.2 to 52.8) |
 | Turkish       |        29,823 |          12,694 |   48.1 (46.3 to 49.9) |        63.7 (62.1 to 65.3) |
@@ -61,7 +61,7 @@ More text helped in every language and at every step. From 3,000 to 30,000 words
 | Hungarian     |  22.9 |  30.4 |   41.3 |      – |       – |           47.0 |
 | Icelandic     |  41.1 |  52.3 |   65.1 |   75.4 |       – |           80.4 |
 | Indonesian    |  25.0 |  37.2 |   53.2 |   66.2 |       – |           76.1 |
-| Irish         |  39.9 |  49.8 |   61.6 |   71.3 |       – |           79.6 |
+| Irish         |  39.9 |  49.8 |   61.6 |   71.3 |       – |           79.7 |
 | Maltese       |  24.9 |  36.6 |   48.3 |      – |       – |           54.6 |
 | Northern Sami |  23.0 |  34.8 |   48.4 |      – |       – |           52.8 |
 | Tamil         |   9.1 |  23.5 |      – |      – |       – |           31.1 |
@@ -130,8 +130,8 @@ it underlined so many (the rest happen to be other words it knows):
 | Hungarian     |           99.4 |                98.9 |                92.2 |
 | Icelandic     |           97.6 |                96.7 |                90.3 |
 | Indonesian    |           99.0 |                97.0 |                93.0 |
-| Irish         |           97.5 |                96.5 |                93.7 |
-| Maltese       |           98.1 |                97.5 |                   – |
+| Irish         |           97.6 |                96.5 |                93.7 |
+| Maltese       |           98.2 |                97.5 |                   – |
 | Northern Sami |           98.2 |                98.0 |                   – |
 | Tamil         |           99.4 |                99.3 |                96.1 |
 | Turkish       |           98.3 |                97.7 |                91.7 |
@@ -162,7 +162,7 @@ Known words of 100, and what the answers added:
 | Hungarian  |           47.0 |       47.5 (+0.5) |       49.5 (+2.5) |         53.3 (+6.3) |               95.3 |                94.4 |
 | Icelandic  |           80.4 |       80.7 (+0.3) |       81.5 (+1.1) |         83.9 (+3.5) |               85.3 |                94.8 |
 | Indonesian |           76.1 |       76.3 (+0.2) |       76.8 (+0.7) |         78.3 (+2.2) |               61.1 |                86.6 |
-| Irish      |           79.6 |       79.8 (+0.2) |       80.4 (+0.8) |         82.7 (+3.1) |               91.1 |                95.8 |
+| Irish      |           79.7 |       80.0 (+0.2) |       80.5 (+0.8) |         82.8 (+3.1) |               91.1 |                95.8 |
 | Tamil      |           31.1 |       32.3 (+1.2) |       36.5 (+5.4) |        43.4 (+12.3) |               62.0 |                71.2 |
 | Turkish    |           48.1 |       48.4 (+0.3) |       49.9 (+1.7) |         54.3 (+6.1) |               94.3 |                96.0 |
 | Welsh      |           74.2 |       75.0 (+0.8) |       77.1 (+2.9) |         81.5 (+7.3) |               94.8 |                97.8 |
@@ -195,7 +195,7 @@ dictionary does not accept.
 | Icelandic  |            5 |             363 |           +0.6 |                          +0.7 | −0.1 (−0.3 to +0.1) |                          205 |                 0 |
 | Indonesian |            5 |             402 |           +0.3 |                          +0.6 | −0.3 (−0.4 to −0.1) |                          155 |                 0 |
 | Irish      |            5 |             227 |           +0.7 |                          +0.3 | +0.4 (+0.2 to +0.6) |                          397 |                34 |
-| Tamil      |            3 |             297 |           +1.0 |                          +1.7 | −0.7 (−1.2 to −0.1) |                           76 |                 0 |
+| Tamil      |            3 |             297 |           +0.9 |                          +1.7 | −0.8 (−1.4 to −0.2) |                           76 |                 0 |
 | Turkish    |            5 |             627 |           +1.2 |                          +1.9 | −0.8 (−1.1 to −0.3) |                          644 |                 0 |
 | Welsh      |            5 |             212 |           +0.9 |                          +1.2 | −0.3 (−0.6 to −0.1) |                          182 |                 0 |
 
@@ -206,7 +206,7 @@ Teaching was clearly better in 6 of 13 languages, clearly worse in 5, and too cl
 
 | Language   | Words taught | Answers it took | Teaching added | Single words would have added |          Difference | Words the text does not have | of these doubtful |
 | ---------- | -----------: | --------------: | -------------: | ----------------------------: | ------------------: | ---------------------------: | ----------------: |
-| Arabic     |            5 |              89 |           +1.3 |                          +0.1 | +1.3 (+1.1 to +1.4) |                          421 |               103 |
+| Arabic     |            5 |              89 |           +1.3 |                          +0.1 | +1.2 (+1.1 to +1.4) |                          421 |               103 |
 | Armenian   |            5 |             158 |           +1.8 |                          +0.2 | +1.6 (+1.2 to +1.9) |                          209 |                30 |
 | Basque     |            5 |             136 |           +2.5 |                          +0.3 | +2.3 (+2.1 to +2.5) |                          277 |                23 |
 | Estonian   |            5 |             103 |           +0.6 |                          +0.1 | +0.6 (+0.5 to +0.7) |                          564 |                78 |
@@ -216,7 +216,7 @@ Teaching was clearly better in 6 of 13 languages, clearly worse in 5, and too cl
 | Icelandic  |            5 |             211 |           +0.3 |                          +0.4 | −0.1 (−0.3 to +0.1) |                           19 |                 0 |
 | Indonesian |            5 |             255 |           +0.2 |                          +0.4 | −0.2 (−0.4 to −0.1) |                           50 |                 0 |
 | Irish      |            5 |              98 |           +0.5 |                          +0.1 | +0.4 (+0.3 to +0.5) |                          122 |                13 |
-| Tamil      |            3 |              83 |           +0.6 |                          +0.7 | −0.1 (−0.6 to +0.4) |                           10 |                 0 |
+| Tamil      |            3 |              83 |           +0.5 |                          +0.7 | −0.1 (−0.7 to +0.4) |                           10 |                 0 |
 | Turkish    |            5 |             181 |           +0.6 |                          +0.5 | +0.1 (−0.2 to +0.3) |                           80 |                 2 |
 | Welsh      |            5 |              92 |           +1.3 |                          +0.5 | +0.8 (+0.5 to +1.0) |                          161 |                 2 |
 
@@ -246,7 +246,7 @@ knew in the unseen text. In brackets: how much too high (+) or too low (−) it 
 | Hungarian     |  47.0 |           47.7 (+0.7) |                           – |                    49.5 |           50.6 (+1.1) |
 | Icelandic     |  80.4 |           81.4 (+1.0) |                           – |                    81.5 |           82.7 (+1.2) |
 | Indonesian    |  76.1 |           74.0 (−2.1) |                           – |                    76.8 |           75.1 (−1.7) |
-| Irish         |  79.6 |           82.7 (+3.1) |                           – |                    80.4 |           83.7 (+3.2) |
+| Irish         |  79.7 |           82.7 (+3.0) |                           – |                    80.5 |           83.7 (+3.1) |
 | Maltese       |  54.6 |           55.4 (+0.7) |                           – |                       – |                     – |
 | Northern Sami |  52.8 |           54.0 (+1.2) |                           – |                       – |                     – |
 | Tamil         |  31.1 |           27.7 (−3.4) |                           – |                    36.5 |           39.1 (+2.6) |
@@ -277,14 +277,14 @@ text, and what it promised was compared with the report card for the whole text:
 | Icelandic     |             76.5 |                       81.3 |            81.4 |       −0.1 |
 | Indonesian    |             66.6 |                       73.1 |            74.0 |       −0.9 |
 | Irish         |             77.1 |                       82.4 |            82.7 |       −0.3 |
-| Maltese       |             48.2 |                       55.5 |            55.4 |       +0.2 |
+| Maltese       |             48.3 |                       55.6 |            55.4 |       +0.3 |
 | Northern Sami |             44.5 |                       51.2 |            54.0 |       −2.8 |
 | Turkish       |             35.6 |                       42.4 |            45.5 |       −3.0 |
 | Uyghur        |             32.3 |                       40.6 |            41.6 |       −1.0 |
 | Welsh         |             63.8 |                       70.5 |            71.8 |       −1.2 |
 | Wolof         |             70.3 |                       76.3 |            77.1 |       −0.8 |
 
-On average the promise was 1.0 of 100 too low, and never more than 0.2 too high. Tamil had too little text for one.
+On average the promise was 1.0 of 100 too low, and never more than 0.3 too high. Tamil had too little text for one.
 The formula for this promise was chosen with these same texts, so with others it may be further off.
 
 ## 6. How do existing dictionaries do on the same texts?
@@ -354,7 +354,7 @@ How odd may it look?
 | 1                      |               0.1 |          64.7 |         × 0.99 |                              2.2 |                   4.5 |
 | 1                      |      0.25 (today) |          64.9 |         × 1.00 |                              2.4 |                   4.5 |
 | 1                      |               0.4 |          64.9 |         × 1.00 |                              2.7 |                   6.8 |
-| 1                      |                 1 |          65.0 |         × 1.01 |                              3.0 |                   7.2 |
+| 1                      |                 1 |          64.9 |         × 1.01 |                              3.0 |                   7.2 |
 | 3                      |               0.1 |          64.5 |         × 0.99 |                              7.1 |                  19.7 |
 | 3                      |      0.25 (today) |          64.7 |         × 1.00 |                              7.8 |                  21.5 |
 | 3                      |               0.4 |          64.7 |         × 1.00 |                              8.3 |                  22.7 |
@@ -388,7 +388,7 @@ This is the one change that would matter. Known words of 100, and mistakes in 1,
 | Icelandic  |        56,224 |  +2.6 |                        0.9 to 0.6 |                        7.1 to 8.6 |
 | Indonesian |        79,031 |  +4.1 |                        1.0 to 1.0 |                        3.1 to 3.8 |
 | Irish      |        85,343 |  +2.7 |                        2.4 to 2.0 |                        9.1 to 8.5 |
-| Maltese    |        16,888 |  +6.1 |                        0.9 to 0.5 |                        9.6 to 7.3 |
+| Maltese    |        16,888 |  +6.2 |                        0.9 to 0.5 |                        9.6 to 7.3 |
 | Tamil      |         5,013 |  +6.9 |                        4.5 to 2.4 |                        9.2 to 4.8 |
 | Turkish    |        29,823 |  +6.2 |                        2.1 to 1.1 |                        8.5 to 5.5 |
 | Uyghur     |        15,607 |  +5.9 |                        3.6 to 1.9 |                        8.3 to 4.4 |

@@ -1,5 +1,6 @@
 import {
-  similarDecisions, titleCase, wordKey, type Lexicon, type Project, type Sample, type SuspicionReason, type WordEntry,
+  capitalized, decisionAbout, passingSpellings, settlingSpellings, similarDecisions, smallLetters, speaksFor, timesWritten, tokenize, wordKey,
+  type Lexicon, type Project, type Sample, type SuspicionReason,
 } from '@spellseed/core';
 import type { View } from './view.ts';
 import type { Standing } from './word-rows.ts';
@@ -16,17 +17,22 @@ export interface Sentence {
 export interface WordCard {
   /** As it would stand in the dictionary. */
   word: string;
+  /** The spellings in which a yes is one to this word. */
+  settling: string[];
   /** 0 for a word that is in none of the texts. */
   count: number;
-  /** In how many texts. */
+  /** In how many texts. 0 when that is not known. */
   sources: number;
   standing: Standing;
   reasons: SuspicionReason[];
   sentences: Sentence[];
   /** The other way to write its first letter, when the text does not settle whether the word is a name. */
   otherCase?: string;
+  /** Other words with the same odd letters. They come with the card, because they are offered at the moment of the answer. */
+  similar?: Similar;
 }
 
+const SENTENCES = 3;
 /** Letters shown on either side when the sentence is long. */
 const REACH = 120;
 const SENTENCE_BEGINS = /\n|[.!?…։؟۔।॥።]["'”’»)\]]*\s+/gu;
@@ -45,9 +51,9 @@ export function sentenceAround(text: string, { start, end }: Pick<Sample, 'start
   return { before: before.trimStart(), word: text.slice(start, end), after };
 }
 
-function sentencesWith(entry: WordEntry, { sources }: Lexicon): Sentence[] {
+function sentencesAt(places: readonly Sample[], { sources }: Lexicon): Sentence[] {
   const sentences: Sentence[] = [];
-  for (const sample of entry.samples) {
+  for (const sample of places) {
     const { text, title } = sources[sample.source]!;
     const sentence = { source: title, ...sentenceAround(text, sample) };
     if (!sentences.some((other) => other.before === sentence.before && other.after === sentence.after)) sentences.push(sentence);
@@ -55,32 +61,79 @@ function sentencesWith(entry: WordEntry, { sources }: Lexicon): Sentence[] {
   return sentences;
 }
 
-export function cardOf(project: Project, { lexicon, suspicions, states, knownBy }: View, id: number): WordCard {
+export function cardOf(project: Project, view: View, id: number): WordCard {
+  const { lexicon, suspicions, states, knownBy } = view;
   const entry = lexicon.entries[id]!;
-  const { word, key, count, caseGuess, lower, sources } = entry;
-  const title = titleCase(key, project.language.casing);
-  const other = caseGuess ? title : word === title && lower === 0 ? key : word;
+  const { word, count, caseGuess, lower, sources } = entry;
+  const { casing } = project.language;
+  const small = smallLetters(word, casing);
+  const title = capitalized(small, casing);
+  const other = caseGuess ? title : word === title && lower === 0 ? small : word;
+  const similar = similarTo(project, view, id);
   return {
     word,
+    settling: settlingSpellings(entry, casing),
     count,
     sources: sources.length,
     standing: knownBy[id] ?? states[id]!,
     reasons: suspicions[id]!.reasons,
-    sentences: sentencesWith(entry, lexicon),
+    sentences: sentencesAt(entry.samples, lexicon),
     ...(other !== word && { otherCase: other }),
+    ...(similar && { similar }),
   };
 }
 
-/** The card for any word, also one that is not in the texts. */
-export function cardFor(project: Project, view: View, word: string): WordCard {
-  const id = view.lexicon.byKey.get(wordKey(word, project.language.casing));
-  if (id !== undefined) return cardOf(project, view, id);
-  return { word, count: 0, sources: 0, standing: project.decisions.get(word)?.verdict ?? 'open', reasons: [], sentences: [] };
+/** Letters that every text has as they are, unlike apostrophes and palochka. */
+const PLAIN = /(?:(?![Ӏӏꞌ])[\p{Lu}\p{Lt}\p{Ll}\p{M}])+/gu;
+
+/** The first places that have a word in just this spelling. An entry only knows those that have it in any. */
+function placesOf(word: string, most: number, { language, clean }: Project, { sources }: Lexicon): Sample[] {
+  const places: Sample[] = [];
+  const [part = word] = (word.match(PLAIN) ?? []).sort((a, b) => b.length - a.length);
+  for (const [source, { text }] of sources.entries()) {
+    // Only the lines that can have it, because cutting all texts into words takes seconds. No word goes on in the next line.
+    for (let at = text.indexOf(part); at >= 0 && places.length < most; ) {
+      const start = text.lastIndexOf('\n', at) + 1;
+      const next = text.indexOf('\n', at);
+      const end = next < 0 ? text.length : next;
+      for (const token of tokenize(text.slice(start, end), language, clean)) {
+        if (token.word === word) places.push({ source, start: start + token.start, end: start + token.end });
+      }
+      at = text.indexOf(part, end);
+    }
+  }
+  return places.slice(0, most);
+}
+
+/**
+ * The card for any word, also for one that is not in the texts, or a name that they mostly have in small letters. Without
+ * a yes to the name there is only the word in small letters, but a row of the list is still one of the name.
+ */
+export function cardFor(project: Project, view: View, word: string, isRow = false): WordCard {
+  const { lexicon } = view;
+  const { casing } = project.language;
+  const entry = lexicon.entries[lexicon.byKey.get(wordKey(word, casing)) ?? -1];
+  const isName = isRow || project.decisions.get(word)?.verdict === 'yes';
+  const isApart = !entry || (isName && !speaksFor(entry.word, settlingSpellings(entry, casing), word, casing));
+  if (!isApart) return cardOf(project, view, entry.id);
+  const settling = passingSpellings(word, casing);
+  const count = entry ? timesWritten(word, entry, casing) : 0;
+  return {
+    word,
+    settling,
+    count,
+    sources: 0,
+    standing: decisionAbout(word, settling, project)?.verdict ?? 'open',
+    reasons: [],
+    sentences: count > 0 ? sentencesAt(placesOf(word, SENTENCES, project, lexicon), lexicon) : [],
+  };
 }
 
 export interface NextCards {
   which: 'open' | 'later';
   cards: WordCard[];
+  /** How many of these there are, without those passed by. */
+  left: number;
   /** Words nobody has decided, and words put off, without those a pattern explains. */
   open: number;
   later: number;
@@ -95,16 +148,13 @@ const SITTING = 50;
 export function nextCards(project: Project, view: View, which: 'open' | 'later', skip: readonly string[], count: number): NextCards {
   const { queue, lexicon } = view;
   const passed = new Set(skip.map((word) => lexicon.byKey.get(wordKey(word, project.language.casing))));
-  const ids: number[] = [];
-  for (const id of queue[which]) {
-    if (ids.length === count) break;
-    if (!passed.has(id)) ids.push(id);
-  }
+  const left = queue[which].filter((id) => !passed.has(id));
   const sitting = queue[which].slice(0, SITTING);
   const occurrences = sitting.reduce((sum, id) => sum + lexicon.entries[id]!.count, 0);
   return {
     which,
-    cards: ids.map((id) => cardOf(project, view, id)),
+    cards: left.slice(0, count).map((id) => cardOf(project, view, id)),
+    left: left.length,
     open: queue.open.length,
     later: queue.later.length,
     next: { answers: sitting.length, share: lexicon.totalTokens ? occurrences / lexicon.totalTokens : 0 },
@@ -113,20 +163,20 @@ export function nextCards(project: Project, view: View, which: 'open' | 'later',
 
 export interface Similar {
   letters: string;
-  words: { word: string; count: number; standing: Standing }[];
+  words: { word: string; settling: string[]; count: number; standing: Standing }[];
 }
 
 /** Other words with the odd letters of this one, for answering them together. */
-export function similarTo(project: Project, { lexicon, suspicions, states, knownBy }: View, word: string): Similar | null {
-  const id = lexicon.byKey.get(wordKey(word, project.language.casing));
-  const similar = id === undefined ? null : similarDecisions(lexicon, suspicions, states, id);
+export function similarTo(project: Project, { lexicon, suspicions, states, knownBy }: View, id: number): Similar | null {
+  const similar = similarDecisions(lexicon, suspicions, states, id);
   // A single one comes up by itself soon enough.
   if (!similar || similar.ids.length < 2) return null;
   return {
     letters: similar.letters,
     words: similar.ids.map((other) => {
-      const { word, count } = lexicon.entries[other]!;
-      return { word, count, standing: knownBy[other] ?? states[other]! };
+      const entry = lexicon.entries[other]!;
+      const { word, count } = entry;
+      return { word, settling: settlingSpellings(entry, project.language.casing), count, standing: knownBy[other] ?? states[other]! };
     }),
   };
 }

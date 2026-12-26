@@ -62,6 +62,7 @@ export function typoMaker(entries: Iterable<Pick<WordEntry, 'key' | 'count'>>, c
   const letters = new Alphabet(letterWeights);
   const marks = new Alphabet(markWeights);
   const below = (n: number): number => Math.floor(random() * n);
+  const put = (list: string[], at: number, text: string): string[] => list.map((old, index) => (index === at ? text : old));
 
   /** `units` are letters with their marks. Null when the dice pick something that is not a letter. */
   const slip = (units: string[]): string[] | null => {
@@ -79,8 +80,8 @@ export function typoMaker(entries: Iterable<Pick<WordEntry, 'key' | 'count'>>, c
     const [letter, ...accents] = units[at]!;
     if (!LETTER.test(letter!)) return null;
     const accent = below(accents.length + 1) - 1;
-    if (accent < 0) return units.with(at, kind === 2 ? '' : letters.draw(random) + accents.join(''));
-    return units.with(at, letter + (kind === 2 ? accents.toSpliced(accent, 1) : accents.with(accent, marks.draw(random))).join(''));
+    if (accent < 0) return put(units, at, kind === 2 ? '' : letters.draw(random) + accents.join(''));
+    return put(units, at, letter + put(accents, accent, kind === 2 ? '' : marks.draw(random)).join(''));
   };
 
   return (word) => {

@@ -1,6 +1,19 @@
-import { buildLexicon } from '../text/lexicon.ts';
-import type { Project, Source } from '../types.ts';
-import { titleCase } from '../util.ts';
+import { decisionOf } from '../review/spelling.ts';
+import { buildLexicon, dictionaryShape, shapeOf, smallLetters } from '../text/lexicon.ts';
+import type { Project, Source, WordEntry } from '../types.ts';
+import { capitalized, type Casing } from '../util.ts';
+
+/**
+ * How often each word occurs, for those who will have the project without its texts. The spelling is all they will know
+ * about its capitals. So it is the one that the dictionary has: "Lagos", when somebody said yes to that, also where the
+ * texts have it in small letters once.
+ */
+export function countsOf(project: Project, entries: readonly WordEntry[]): Map<string, number> {
+  return new Map(entries.map((entry) => {
+    const said = decisionOf(entry, project);
+    return [said?.verdict === 'yes' ? said.word : entry.word, entry.count];
+  }));
+}
 
 /**
  * The project with more texts at the end. While some of the older texts are not at hand, their words are
@@ -11,20 +24,25 @@ export function addSources(project: Project, added: readonly Source[]): Project 
   const next: Project = { ...project, sources: [...project.sources, ...added] };
   if (project.sharedCounts === undefined || project.sources.every(({ text }) => text !== undefined)) return next;
 
-  const before = buildLexicon(project);
-  const fresh = buildLexicon({ ...project, sources: [...added], sharedCounts: undefined });
-  const counts = new Map(before.entries.map(({ key, word, count }) => [key, { word, count }]));
-  for (const { key, word, count } of fresh.entries) {
-    const known = counts.get(key);
-    // Seen in small letters anywhere, a word is written in small letters. "isiZulu" wins over "IsiZulu" in the same way.
-    if (known !== undefined) {
-      const isSmaller = word === key || titleCase(word, project.language.casing) === known.word;
-      counts.set(key, { word: isSmaller ? word : known.word, count: known.count + count });
-    }
-    else counts.set(key, { word, count });
+  const words = new Map(buildLexicon({ ...project, sources: [] }).entries.map((entry) => [entry.key, entry]));
+  for (const entry of buildLexicon({ ...project, sources: [...added], sharedCounts: undefined }).entries) {
+    const known = words.get(entry.key);
+    words.set(entry.key, known === undefined ? entry : together(known, entry, project.language.casing));
   }
-  next.sharedCounts = new Map([...counts.values()].map(({ word, count }) => [word, count]));
+  next.sharedCounts = countsOf(project, [...words.values()]);
   return next;
+}
+
+/** A word that two texts have. Which spelling it gets is decided as if they were one text. */
+function together(a: WordEntry, b: WordEntry, casing: Casing): WordEntry {
+  const both = { ...a };
+  for (const count of ['count', 'lower', 'title', 'upper', 'mixed', 'titleMid'] as const) both[count] += b[count];
+  const shape = dictionaryShape(both) ?? 'lower';
+  const [first = smallLetters(a.word, casing), second = first] = [a, b].filter(({ word }) => shapeOf(word, casing) === shape)
+    .sort((x, y) => y.mixed - x.mixed).map(({ word }) => word);
+  // "IsiZulu" may stand at the beginning of a sentence.
+  both.word = capitalized(second, casing) === first ? second : first;
+  return both;
 }
 
 /**
@@ -40,10 +58,8 @@ export function removeSource(project: Project, id: string): Project {
 
   const own = new Map(buildLexicon({ ...project, sharedCounts: undefined }).entries.map(({ key, count }) => [key, count]));
   for (const { key, count } of buildLexicon({ ...next, sharedCounts: undefined }).entries) own.set(key, (own.get(key) ?? 0) - count);
-  next.sharedCounts = new Map(
-    buildLexicon(project).entries
-      .map(({ key, word, count }): [string, number] => [word, count - (own.get(key) ?? 0)])
-      .filter(([, count]) => count > 0),
-  );
+  next.sharedCounts = countsOf(project, buildLexicon({ ...project, sources: [] }).entries
+    .map((entry) => ({ ...entry, count: entry.count - (own.get(entry.key) ?? 0) }))
+    .filter(({ count }) => count > 0));
   return next;
 }

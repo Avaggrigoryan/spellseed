@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { Field } from './Field.tsx';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { AS_TYPED, Field } from './Field.tsx';
 import { announce } from './Toasts.tsx';
 import './combobox.css';
 
@@ -38,7 +38,7 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
     return () => clearTimeout(timer);
   }, [shown, status]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [at, shown]);
 
@@ -73,8 +73,7 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
             {...control}
             class="input"
             role="combobox"
-            autocomplete="off"
-            spellcheck={false}
+            {...AS_TYPED}
             aria-autocomplete="list"
             aria-expanded={shown}
             aria-controls={`${control.id}-list`}
@@ -86,7 +85,8 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
               onValue(event.currentTarget.value);
             }}
             onKeyDown={onKeyDown}
-            onBlur={() => setOpen(false)}
+            // Not when only the window was left, perhaps to look the name up: then this is still the field in use.
+            onBlur={(event) => document.activeElement !== event.currentTarget && setOpen(false)}
           />
           {shown && (
             <div class="combobox-list" ref={list}>

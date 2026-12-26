@@ -11,8 +11,8 @@ version of its own, described in [its specification](spec/project-format.md#10-c
 The first version.
 
 - **The app**, in the browser: put in texts, clean up letters, check words, teach endings, measure, and save the
-  dictionary. It works offline, by keyboard, on a phone, and from right to left. In English, with draft translations
-  into Spanish, French, Portuguese, Russian, Armenian and Arabic.
+  dictionary. It works offline, by keyboard, in a window as narrow as that of a phone, and from right to left. In English,
+  with draft translations into Spanish, French, Portuguese, Russian, Armenian and Arabic.
 - **Files to install**: LibreOffice, Firefox and Thunderbird, Hunspell, one page for any browser, Keyman, and a plain
   word list.
 - **Repairing** a Hunspell dictionary that already exists.

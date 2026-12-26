@@ -85,7 +85,6 @@
   "removeOne": "Remove “{title}”",
   "removed": "“{title}” is removed. Your answers about its words stay.",
   "removedWordsStay": "“{title}” is removed. Its words are still counted: they came with the project, and without the text nobody can say which ones they are.",
-  "undoLater": "Other steps came after this one. Use Undo in the menu until the text is back.",
 
   "detailsTitle": "About this text",
   "fieldTitle": "Title",

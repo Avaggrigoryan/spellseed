@@ -1,12 +1,13 @@
 import { signal } from '@preact/signals';
 import { openDifferences, type Project } from '@spellseed/core';
 import type { ComponentType } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { go, href, PLACES, type Place } from '../../router.ts';
 import { chooseFile, mergeProjectFile, openProjectFile, PROJECT_FILES, saveAsFile } from '../../state/files.ts';
 import { store } from '../../state/index.ts';
-import { announce, Button, ButtonLink, LanguageMenu, Main, Mark, Menu, Notice, Tabs, UserText } from '../../ui/index.ts';
+import { loadLettersOf } from '../../typeface.ts';
+import { announce, Button, ButtonLink, LanguageMenu, Main, Mark, Menu, Notice, Tabs, toast } from '../../ui/index.ts';
 import { Differences } from './differences/Differences.tsx';
 import { Endings } from './endings/Endings.tsx';
 import { TakeHome } from './home/TakeHome.tsx';
@@ -36,7 +37,7 @@ const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || target.matches('textarea, select, input:not([type=checkbox], [type=radio])'));
 
 function useUndoKeys(): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || isTyping(event.target)) return;
       if (document.querySelector('dialog[open]')) return;
@@ -61,6 +62,18 @@ export function Workspace({ project, place }: { project: Project; place: Place }
   const open = openDifferences(project).length;
   useUndoKeys();
 
+  const shown = useRef(place);
+  useLayoutEffect(() => {
+    // Like every new screen, another place starts at its top.
+    if (shown.current !== place) scrollTo(0, 0);
+    shown.current = place;
+  }, [place]);
+
+  useEffect(() => {
+    // Another text may bring other letters.
+    void loadLettersOf(project);
+  }, [project.sources]);
+
   useEffect(() => {
     document.title = t('shell.documentTitle', { place: placeName, project: summary.title });
     announce(placeName);
@@ -73,10 +86,9 @@ export function Workspace({ project, place }: { project: Project; place: Place }
           <Mark />
         </a>
         <div>
-          <p class="workspace-title">
-            <UserText language={language} size="plain">
-              {summary.title}
-            </UserText>
+          {/* A long one is cut at its own end, whichever way the interface runs. */}
+          <p class="workspace-title" lang={language.tag} dir="auto" translate={false}>
+            {summary.title}
           </p>
           <SaveNote />
         </div>
@@ -139,16 +151,21 @@ try {
 /** What people have to know about the project as a whole. At most one at a time, the most important first. */
 function StandingNotes({ differences, place }: { differences: number; place: Place }) {
   const { id, example, texts } = store.summary.value!;
-  const save = store.saveState.value;
+  // Until it could be stored, and not only when it has just failed: with the next step, it is tried again.
+  const unsaved = store.unsaved.value.get(id);
   const saveButton = <Button onClick={() => void saveAsFile()}>{t('shell.menuSave')}</Button>;
-  if (!store.lasting || save.state === 'failed') {
+  const saveAgain = async () => {
+    await store.saveAgain();
+    if (store.unsaved.value.has(id)) toast(t('shell.saveFailed'));
+  };
+  if (!store.lasting || unsaved) {
     return (
       <Notice kind="problem" title={t('shell.saveFailed')}>
-        <p>{save.state === 'failed' ? t('shell.saveFailedBody', { reason: save.reason }) : t('shell.notStored')}</p>
+        <p>{unsaved ? t('shell.saveFailedBody', { reason: unsaved.reason }) : t('shell.notStored')}</p>
         <div class="row">
           {saveButton}
           {store.lasting && (
-            <Button kind="quiet" onClick={() => void store.saveAgain()}>
+            <Button kind="quiet" onClick={() => void saveAgain()}>
               {t('shell.saveAgain')}
             </Button>
           )}

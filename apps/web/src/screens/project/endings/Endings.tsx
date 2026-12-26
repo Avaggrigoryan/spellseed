@@ -1,13 +1,13 @@
 import { signal } from '@preact/signals';
 import type { Pattern, Project } from '@spellseed/core';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { t, tx } from '../../../i18n/index.ts';
 import { store, useLive, worker } from '../../../state/index.ts';
 import { Button, Checkbox, PlaceHead, toast, UserText } from '../../../ui/index.ts';
 import type { PatternFacts } from '../../../worker/endings.ts';
 import { hasWords, NeedsText } from '../NeedsText.tsx';
-import { undo } from '../steps.ts';
+import { offerUndo } from '../steps.ts';
 import { changePattern } from './change.ts';
 import { forgetChecking } from './checking.ts';
 import { Facts } from './Facts.tsx';
@@ -15,7 +15,7 @@ import { OpWord } from './OpWord.tsx';
 import { newPattern, reshape } from './patterns.ts';
 import { PatternView } from './PatternView.tsx';
 import { Suggested } from './Suggested.tsx';
-import { Teach } from './Teach.tsx';
+import { forgetUnfinished, Teach } from './Teach.tsx';
 import './endings.css';
 
 type View =
@@ -34,6 +34,7 @@ export function Endings({ project }: { project: Project }) {
     lastProject = id;
     view.value = { name: 'list' };
     forgetChecking();
+    forgetUnfinished();
   }
   const { patterns } = project;
   const facts = useLive(
@@ -81,7 +82,7 @@ export function Endings({ project }: { project: Project }) {
             onClick={() => {
               changePattern(pattern.id, null, { key: 'endings.stepDelete', values: { name: pattern.name } });
               showList();
-              toast(t('endings.deleted', { name: pattern.name }), { label: t('common.undo'), run: undo });
+              toast(t('endings.deleted', { name: pattern.name }), offerUndo());
             }}
           >
             {t('endings.delete')}
@@ -139,9 +140,8 @@ function Theirs({ project, children }: { project: Project; children: string }) {
 /** One of the views behind the list. Its title gets the focus, so that nobody is left where a button used to be. */
 function Page({ title, onBack, children }: { title: ComponentChildren; onBack?: () => void; children: ComponentChildren }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    // A form that starts in one of its fields has the focus already.
-    if (!heading.current!.parentElement!.contains(document.activeElement)) heading.current!.focus();
+  useLayoutEffect(() => {
+    heading.current!.focus();
     scrollTo({ top: 0 });
   }, []);
   return (

@@ -80,9 +80,10 @@ export function lexicon(sources: (string | string[])[], casing: Casing = 'defaul
     }
   });
   for (const entry of entries) {
-    if (entry.lower > 0) continue;
-    if (entry.titleMid > 0) entry.word = titleCase(entry.key, casing);
-    else if (entry.mixed > 0) entry.word = mixedForms.get(entry.id)!;
+    const { lower, title, titleMid, mixed } = entry;
+    if (mixed > (lower > 0 ? lower + title : titleMid)) entry.word = mixedForms.get(entry.id)!;
+    else if (lower > 0) continue;
+    else if (titleMid > 0) entry.word = titleCase(entry.key, casing);
     else entry.caseGuess = true;
   }
   return {

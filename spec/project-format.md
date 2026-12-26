@@ -140,6 +140,8 @@ One line for every word that somebody decided about, sorted by `word`. Words tha
 | `at` | | when, `YYYY-MM-DD` |
 | `note` | | free text |
 
+The same word can have another line for other capitals: *lagos* with `no` beside *Lagos* with `yes` says that the name is right only with its capital. How a word is counted that the texts have in several ways is left to the program.
+
 A decision always outweighs the automatic rule. A word that stands on two lines, as can happen after a merge by lines, is treated as two opinions and settled as in section 9.
 
 ## 5. `counts.tsv`
@@ -147,6 +149,8 @@ A decision always outweighs the automatic rule. A word that stands on two lines,
 Columns `word` and `count`, both needed, sorted by `word`; `count` is a whole number above 0.
 
 The counts are those of the **whole** project, including the texts that are in the folder. Writers include this file only when at least one text is missing from the folder. A reader that has all texts counts for itself and ignores it.
+
+Each word stands here once, whatever capitals the texts have it in: as *Lagos* when `words.tsv` says `yes` to that spelling and most of its places in the texts are written so. Otherwise it is in small letters as soon as the texts have it like that once, and with the capitals of the texts if they never do.
 
 > **Privacy.** A text with `"shareText": false` is not saved, but the words that occur in it still are, here and in `words.tsv`. Names of people may be among them. Programs should tell this to people before they pass a project on.
 
@@ -176,7 +180,7 @@ Forms in `example.forms` that share too little with `base` to make a rule are *i
 | `except` | | forms that are wrong for this word: positions in `ops`, **counted from 0**, with commas between them |
 | `via` | | `bulk`: accepted together with other words, not one by one |
 
-A form with `verdict` `yes` is accepted even if it occurs in no text. The order of `ops` has a meaning, because `except` points into it. The order of the patterns has none.
+A form with `verdict` `yes` is accepted even if it occurs in no text, unless `words.tsv` refuses it. A word that `words.tsv` refuses can still have forms that are accepted. The order of `ops` has a meaning, because `except` points into it. The order of the patterns has none.
 
 ## 7. Ids and file names
 

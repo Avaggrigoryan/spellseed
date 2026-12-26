@@ -24,9 +24,6 @@
     line-height: 1.35;
     letter-spacing: -0.02em;
   }
-  .cover-name:lang(ar, fa, ur, he) {
-    letter-spacing: 0;
-  }
   .cover-name .squiggle {
     --wave-size: 0.4em 0.16em;
     padding-block-end: 0;
@@ -89,10 +86,8 @@
     flex-direction: column;
     gap: var(--space-2);
   }
-  /* Most files are written before anybody could read this. */
   .download-wait {
     max-inline-size: 24rem;
-    animation: appear 1ms 400ms backwards;
   }
   .download-saved:empty {
     display: none;

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { writeZip } from '@spellseed/core';
-import { expect } from './support.ts';
+import { expect, openDetails } from './support.ts';
 
 /** Small dictionaries that together have every kind of mistake the program knows. */
 
@@ -47,17 +47,17 @@ export const archive = (name: string, files: Record<string, Buffer | string>) =>
 
 export async function chooseDictionary(page: Page, files: Upload | Upload[]): Promise<void> {
   if (!page.url().endsWith('#/repair')) await page.goto('./#/repair');
-  await page.locator('.file-drop input').setInputFiles(files);
+  // Only the one of this screen: for a moment the screen before is still there, and it may take files, too.
+  await page.locator('.repair .file-drop input').setInputFiles(files);
 }
 
 export async function openDictionary(page: Page, files: Upload | Upload[]): Promise<void> {
   await chooseDictionary(page, files);
-  await expect(page.locator('.repair-effect')).toBeVisible();
+  await expect(page.locator('.repair-effect > :not([data-hidden])')).toBeVisible();
 }
 
 /** Shows a troubled dictionary in all its states and calls `visit` in each. Uses no texts of the interface, so it works in every language. */
 export async function everyRepair(page: Page, visit: (state: string) => Promise<void>): Promise<void> {
-  const openPlaces = () => page.evaluate(() => document.querySelectorAll('details').forEach((details) => (details.open = true)));
   await chooseDictionary(page, loose('yo', YORUBA)[0]!);
   await expect(page.locator('.notice-problem')).toBeVisible();
   await visit('half a dictionary');
@@ -65,18 +65,24 @@ export async function everyRepair(page: Page, visit: (state: string) => Promise<
   await expect(page.locator('.repair-choice .button')).toHaveCount(2);
   await visit('which one');
   await page.locator('.repair-choice .button').first().click();
-  await expect(page.locator('.repair-effect')).toBeVisible();
-  await openPlaces();
+  await expect(page.locator('.repair-effect > :not([data-hidden])')).toBeVisible();
+  await openDetails(page);
   await visit('Uyghur');
-  await page.locator('.repair-head .button-quiet').last().click();
+  await page.locator('.repair-head .row .button-quiet').last().click();
   await openDictionary(page, archive('yo.xpi', { 'manifest.json': '{"dictionaries":{"yo":"yo.dic"}}', 'yo.aff': YORUBA.aff, 'yo.dic': YORUBA.dic, 'META-INF/mozilla.rsa': 'x' }));
-  await openPlaces();
+  await openDetails(page);
   await page.locator('.try-box').fill(`${YORUBA_TEXT} zzyx zzyx`);
   await expect(page.locator('.repair-known')).toBeVisible();
   await visit('Yoruba');
   await page.locator('.repair-all .button').click();
   await expect(page.locator('.repair-done').first()).toBeVisible();
+  // The new numbers come in above the words and push them down. Nobody is as quick as to press before that.
+  const gained = page.locator('.repair-numbers mark');
+  await expect(gained).toBeVisible();
+  const before = (await gained.textContent())!;
   await page.locator('.repair-words .button').first().click();
+  await expect(page.locator('.repair-edit + div li')).toHaveCount(1);
+  await expect(gained).not.toHaveText(before);
   await page.locator('.repair-words .button-quiet').first().click();
   await page.locator('.repair-edit input').fill('ọmọdé');
   await page.locator('.repair-edit .button').last().click();
@@ -85,7 +91,7 @@ export async function everyRepair(page: Page, visit: (state: string) => Promise<
   await visit('Yoruba, changed');
   await page.locator('.repair-edit .button').first().click();
   await expect(page.locator('.field-error')).toBeVisible();
-  await page.locator('.repair-head .button-quiet').last().click();
+  await page.locator('.repair-head .row .button-quiet').last().click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await visit('leaving it');
   await page.locator('dialog[open] .dialog-actions button').first().click();
