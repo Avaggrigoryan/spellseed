@@ -28,6 +28,8 @@ async function openEndings(page: Page): Promise<void> {
 test('shows what each form adds and takes off while it is typed', async ({ page }) => {
   await openEndings(page);
   await word(page).fill('tala');
+  // Whoever writes a form before these are there gets a button for them instead: see still.spec.ts.
+  await expect(page.getByRole('button', { name: 'talaka', exact: true })).toBeVisible();
   await form(page, 1).fill('talano');
   await expect(page.locator('.teach-made mark')).toHaveText('no');
   await form(page, 2).fill('talori');

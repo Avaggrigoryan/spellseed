@@ -252,6 +252,21 @@ for (const [screen, width, height] of [['a wide screen', 1280, 900], ['a phone',
       await expectStill(page, 'switched off', () => pressAndSee(page.getByRole('checkbox', { name: 'Use it in the dictionary' })));
     });
 
+    test('forms that somebody writes before their word has been looked up', async ({ page }) => {
+      await openProject(page, regular(12), 'endings');
+      const form = page.getByRole('textbox', { name: 'Form 1' });
+      const suggested = page.locator('.teach-forms .picks');
+      await expectStill(page, 'a word and its form', async () => {
+        await page.getByRole('textbox', { name: 'One word' }).fill('balu');
+        await form.fill('baluno');
+      }, '.teach-forms');
+      await expect(suggested).toHaveCount(0);
+      await page.getByRole('button', { name: 'Show words from your texts' }).click();
+      await expect(suggested.getByRole('button').first()).toBeFocused();
+      await suggested.getByRole('button', { name: 'baluka', exact: true }).click();
+      await expect(page.getByRole('textbox', { name: 'Form 2' })).toHaveValue('baluka');
+    });
+
     test('a lesson that somebody has begun', async ({ page }) => {
       await openProject(page, regular(12), 'endings');
       await page.getByRole('textbox', { name: 'One word' }).fill('balu');

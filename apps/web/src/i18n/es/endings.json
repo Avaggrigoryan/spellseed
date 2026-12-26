@@ -15,6 +15,7 @@
   "formsHint": "Pulse Intro después de cada una. No ponga formas que nadie usa.",
   "formNumber": "Forma {number}",
   "relatives": "De sus textos. Toque las que son formas de «{word}» y escriba las demás abajo.",
+  "relativesShow": "Mostrar palabras de sus textos",
   "irregular": "Se guarda como palabra aparte. Tiene muy poco en común con «{word}» para servir de regla a otras palabras.",
   "sameWord": "Es la palabra misma.",
   "key": "En amarillo, lo que se añade; tachado, lo que se quita.",
