@@ -250,7 +250,8 @@ test.describe('the real Hunspell', () => {
     await box(page).fill('Ilé ile');
     // The fixture fails the test if the policy refused anything on the way.
     await expect(underlined(page)).toHaveText(['ile']);
-    expect((await wasm).ok()).toBe(true);
+    // "Not modified" is fine as well: the file may be there already, because the app is just storing all of them.
+    expect((await wasm).status()).toBeLessThan(400);
     expect(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('.wasm'))), 'not in the page itself').toBe(false);
   });
 
