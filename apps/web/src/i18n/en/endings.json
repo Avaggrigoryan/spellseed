@@ -15,6 +15,7 @@
   "formsHint": "Press Enter after each one. Leave out forms that nobody uses.",
   "formNumber": "Form {number}",
   "relatives": "From your texts. Tap the ones that are forms of “{word}”, and write the others below.",
+  "relativesShow": "Show words from your texts",
   "irregular": "Kept as a word of its own. It has too little in common with “{word}” to be a rule for other words.",
   "sameWord": "This is the word itself.",
   "key": "Yellow is what is added, struck through is what is taken off.",

@@ -15,6 +15,7 @@
   "formsHint": "Aperte Enter depois de cada uma. Não coloque formas que ninguém usa.",
   "formNumber": "Forma {number}",
   "relatives": "Dos seus textos. Toque nas que são formas de “{word}” e escreva as outras abaixo.",
+  "relativesShow": "Mostrar palavras dos seus textos",
   "irregular": "Fica como uma palavra à parte. Tem muito pouco em comum com “{word}” para servir de regra a outras palavras.",
   "sameWord": "É a própria palavra.",
   "key": "Em amarelo, o que se adiciona; riscado, o que se tira.",

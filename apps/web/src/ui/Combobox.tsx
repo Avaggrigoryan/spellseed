@@ -27,7 +27,10 @@ interface Props {
 export function Combobox({ label, hint, error, value, onValue, options, onChoose, status }: Props) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  /** What stands in the field was taken from the list, and there is nothing left to offer. */
+  const chosen = useRef(value !== '');
   const shown = open && value.trim() !== '';
   const at = Math.min(active, options.length - 1);
 
@@ -42,9 +45,19 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [at, shown]);
 
+  useLayoutEffect(() => {
+    if (!shown) return;
+    const onClick = ({ target }: MouseEvent) => {
+      if (!box.current?.contains(target as Node)) setOpen(false);
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [shown]);
+
   const choose = (index: number) => {
     const option = options[index];
     if (!option) return;
+    chosen.current = true;
     onChoose(option.id);
     setOpen(false);
   };
@@ -68,7 +81,7 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
   return (
     <Field label={label} hint={hint} error={error}>
       {(control) => (
-        <div class="combobox">
+        <div class="combobox" ref={box}>
           <input
             {...control}
             class="input"
@@ -80,13 +93,17 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
             aria-activedescendant={shown && at >= 0 ? `${control.id}-${at}` : undefined}
             value={value}
             onInput={(event) => {
+              chosen.current = false;
               setOpen(true);
               setActive(0);
               onValue(event.currentTarget.value);
             }}
             onKeyDown={onKeyDown}
-            // Not when only the window was left, perhaps to look the name up: then this is still the field in use.
-            onBlur={(event) => document.activeElement !== event.currentTarget && setOpen(false)}
+            // Whoever comes back to a name that was not chosen yet finds the list again.
+            onClick={() => !chosen.current && setOpen(true)}
+            // Only when another field or button is in use now. An iPhone takes the focus away before a tap on the list counts, and
+            // also when its keyboard is put away. The same goes for a look at another window, perhaps to look the name up.
+            onBlur={({ relatedTarget }) => relatedTarget && !list.current?.contains(relatedTarget as Node) && setOpen(false)}
           />
           {shown && (
             <div class="combobox-list" ref={list}>
@@ -99,7 +116,7 @@ export function Combobox({ label, hint, error, value, onValue, options, onChoose
                     class="combobox-option"
                     role="option"
                     aria-selected={index === at}
-                    // Keeps the focus in the field, so that blur does not close the list before the click counts.
+                    // Keeps the focus in the field where a mouse is used.
                     onPointerDown={(event) => event.preventDefault()}
                     onClick={() => choose(index)}
                   >
