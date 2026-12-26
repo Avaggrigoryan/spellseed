@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect, goToPlace, isStored, openExample, test } from '../../e2e/support.ts';
 
@@ -23,5 +24,10 @@ test('leads to its source code', async ({ page, request }) => {
   await page.goto('./');
   const addresses = await page.locator('a[href^="https://github.com/"]').evaluateAll((links) => [...new Set((links as HTMLAnchorElement[]).map(({ href }) => href))]);
   expect(addresses.length).toBeGreaterThan(0);
-  for (const address of addresses) expect((await request.get(address)).status(), address).toBe(200);
+  for (const address of addresses) {
+    // GitHub answers 429 when it has had too many questions from the same computers. That says nothing about the page.
+    expect([200, 429], address).toContain((await request.get(address)).status());
+    const file = /\/blob\/main\/([^#?]+)/.exec(address)?.[1];
+    if (file) expect(existsSync(new URL(`../../${file}`, import.meta.url)), `${file} is in the repository`).toBe(true);
+  }
 });
